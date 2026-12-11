@@ -1,0 +1,44 @@
+[package]
+name = "webrtc-napi"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "webrtc.node for @triniwiz/nativescript-webrtc on Linux, Windows and Xbox."
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+default = ["napi8"]
+napi8 = ["napi/napi8"]
+# Hosts whose Node-API lacks type tags (NativeScript Windows on JavaScriptCore).
+napi7 = ["napi/napi7"]
+# Device audio through cpal instead of libwebrtc's platform ADM.
+cpal-audio = ["dep:cpal"]
+xbox = ["nsc-view/xbox", "nsc-capture/xbox", "cpal-audio"]
+
+[dependencies]
+napi = { version = "3.13.0", default-features = false, features = ["dyn-symbols", "napi8", "tokio_rt"] }
+napi-derive = "3.6.9"
+libwebrtc = "0.5.0"
+parking_lot = "0.12"
+futures = "0.3"
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "time"] }
+nsc-capture = { path = "capture" }
+nsc-view = { path = "view" }
+cpal = { version = "0.18", optional = true }
+log = "0.4"
+
+[build-dependencies]
+napi-build = "2.5.0"
+
+[profile.release-napi]
+inherits = "release"
+panic = "unwind"
+opt-level = 3
+debug = "line-tables-only"
+strip = "none"
+
+[patch.crates-io]
+# NativeScript Windows exports Node-API from nativescript.dll.
+napi-sys = { path = "vendor/napi-sys" }

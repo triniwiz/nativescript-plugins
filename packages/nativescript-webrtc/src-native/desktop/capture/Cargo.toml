@@ -1,0 +1,28 @@
+[package]
+name = "nsc-capture"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Camera capture for webrtc-napi: V4L2 on Linux, Media Foundation on Windows."
+
+[features]
+xbox = []
+
+[dependencies]
+log = "0.4"
+zune-jpeg = { version = "0.5", default-features = false, features = ["std", "x86", "neon"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { version = "0.62.2", features = [
+    "Win32_Foundation",
+    "Win32_Media_MediaFoundation",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Performance",
+    "Win32_System_Variant",
+] }
+
+[dev-dependencies]

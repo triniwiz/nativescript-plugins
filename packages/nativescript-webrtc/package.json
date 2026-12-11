@@ -1,35 +1,44 @@
 {
-	"name": "@triniwiz/nativescript-webrtc",
-	"version": "1.0.0",
-	"description": "Add a plugin description",
-	"main": "index",
-	"typings": "index.d.ts",
-	"nativescript": {
-		"platforms": {
-			"ios": "6.0.0",
-			"android": "6.0.0"
-		}
-	},
-	"repository": {
-		"type": "git",
-		"url": "https://github.com/triniwiz/nativescript-plugins.git"
-	},
-	"keywords": [
-		"NativeScript",
-		"JavaScript",
-		"TypeScript",
-		"iOS",
-		"Android"
-	],
-	"author": {
-		"name": "NativeScript",
-		"email": "oss@nativescript.org"
-	},
-	"bugs": {
-		"url": "https://github.com/triniwiz/nativescript-plugins/issues"
-	},
-	"license": "Apache-2.0",
-	"homepage": "https://github.com/triniwiz/nativescript-plugins",
-	"readmeFilename": "README.md",
-	"bootstrapper": "@nativescript/plugin-seed"
+  "name": "@triniwiz/nativescript-webrtc",
+  "version": "1.0.0",
+  "description": "WebRTC for NativeScript: peer connections, data channels, getUserMedia and native video views.",
+  "main": "index",
+  "typings": "index.d.ts",
+  "nativescript": {
+    "platforms": {
+      "ios": "8.0.0",
+      "android": "8.0.0",
+      "windows": "9.1.0",
+      "xbox": "0.1.0",
+      "linux": "0.1.0-alpha.2"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/triniwiz/nativescript-plugins.git"
+  },
+  "keywords": [
+    "NativeScript",
+    "JavaScript",
+    "TypeScript",
+    "iOS",
+    "Android",
+    "Windows",
+    "Linux",
+    "Xbox",
+    "WebRTC",
+    "RTCPeerConnection",
+    "getUserMedia",
+    "video call"
+  ],
+  "author": {
+    "name": "Osei Fortune",
+    "email": "osei@nstudio.io"
+  },
+  "bugs": {
+    "url": "https://github.com/triniwiz/nativescript-plugins/issues"
+  },
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/triniwiz/nativescript-plugins",
+  "readmeFilename": "README.md"
 }

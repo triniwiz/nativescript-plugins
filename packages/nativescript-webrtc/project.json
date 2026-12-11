@@ -14,11 +14,18 @@
 				"assets": [
 					"packages/nativescript-webrtc/*.md",
 					"packages/nativescript-webrtc/index.d.ts",
+					"packages/nativescript-webrtc/native-module.d.ts",
+					"packages/nativescript-webrtc/winui.d.ts",
 					"LICENSE",
 					{
 						"glob": "**/*",
 						"input": "packages/nativescript-webrtc/platforms/",
 						"output": "./platforms/"
+					},
+					{
+						"glob": "index.d.ts",
+						"input": "packages/nativescript-webrtc/src/",
+						"output": "./src/"
 					}
 				]
 			},
@@ -31,9 +38,13 @@
 			]
 		},
 		"build.all": {
-			"outputs": ["{workspaceRoot}/dist/packages/nativescript-webrtc"],
+			"outputs": [
+				"{workspaceRoot}/dist/packages/nativescript-webrtc"
+			],
 			"options": {
-				"commands": ["node tools/scripts/build-finish.ts nativescript-webrtc"],
+				"commands": [
+					"node tools/scripts/build-finish.ts nativescript-webrtc"
+				],
 				"parallel": false
 			},
 			"executor": "nx:run-commands",
@@ -49,7 +60,9 @@
 		},
 		"focus": {
 			"options": {
-				"commands": ["nx g @nativescript/plugin-tools:focus-packages nativescript-webrtc"],
+				"commands": [
+					"nx g @nativescript/plugin-tools:focus-packages nativescript-webrtc"
+				],
 				"parallel": false
 			},
 			"executor": "nx:run-commands"

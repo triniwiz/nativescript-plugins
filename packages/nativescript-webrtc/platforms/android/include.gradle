@@ -1,0 +1,4 @@
+dependencies {
+    implementation 'io.github.webrtc-sdk:android:150.7871.10'
+    implementation 'com.google.code.gson:gson:2.11.0'
+}
