@@ -174,27 +174,27 @@ export class TNSRTCPeerConnection {
     public createDataChannel(label: string, channelInit: TNSRTCDataChannelInit): TNSRTCDataChannel {
         const init = NSCRTCDataChannelInit.new();
         if (channelInit.id != null) {
-            init.channelInit.channelId = channelInit.id;
+            init.id = channelInit.id;
         }
 
         if (channelInit.maxPacketLifeTime != null) {
-            init.channelInit.maxPacketLifeTime = channelInit.maxPacketLifeTime;
+            init.maxPacketLifeTime = channelInit.maxPacketLifeTime;
         }
 
         if (channelInit.maxRetransmits != null) {
-            init.channelInit.maxRetransmits = channelInit.maxRetransmits;
+            init.maxRetransmits = channelInit.maxRetransmits;
         }
 
         if (channelInit.negotiate != null) {
-            init.channelInit.isNegotiated = channelInit.negotiate;
+            init.negotiated = channelInit.negotiate;
         }
 
         if (channelInit.protocol != null) {
-            init.channelInit.protocol = channelInit.protocol;
+            init.protocol = channelInit.protocol;
         }
 
         if (channelInit.ordered != null) {
-            init.channelInit.isOrdered = channelInit.ordered;
+            init.ordered = channelInit.ordered;
         }
 
         return TNSRTCDataChannel.fromNative(this.ios.createDataChannelWithLabelChannelInit(label, init));

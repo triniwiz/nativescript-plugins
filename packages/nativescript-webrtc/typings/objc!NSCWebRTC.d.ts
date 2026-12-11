@@ -81,9 +81,35 @@ declare class NSCRTCDataChannel extends NSObject {
 
 	static new(): NSCRTCDataChannel; // inherited from NSObject
 
+	readonly bufferedAmount: number;
+
+	readonly channelId: number;
+
+	readonly dataChannel: RTCDataChannel;
+
+	readonly label: string;
+
+	onBinaryMessage: (p1: NSData) => void;
+
+	onBufferedAmountChange: (p1: number, p2: number) => void;
+
+	onMessage: (p1: string) => void;
+
+	onStateChange: (p1: string) => void;
+
+	readonly readyState: string;
+
 	constructor(o: { channel: RTCDataChannel; });
 
+	attach(): void;
+
+	close(): void;
+
 	initWithChannel(channel: RTCDataChannel): this;
+
+	sendBinary(data: NSData): boolean;
+
+	sendText(text: string): boolean;
 }
 
 declare class NSCRTCDataChannelEvent extends NSObject {
@@ -109,15 +135,17 @@ declare class NSCRTCDataChannelInit extends NSObject {
 
 	readonly channelInit: RTCDataChannelConfiguration;
 
-	readonly id: number;
+	id: number;
 
-	readonly maxPacketLifeTime: number;
+	maxPacketLifeTime: number;
 
-	readonly maxRetransmits: number;
+	maxRetransmits: number;
 
-	readonly protocol: string;
+	negotiated: boolean;
 
-	toJSON(): string;
+	ordered: boolean;
+
+	protocol: string;
 }
 
 declare class NSCRTCIceCandidate extends NSObject {

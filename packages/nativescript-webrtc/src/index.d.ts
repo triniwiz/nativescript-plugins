@@ -236,7 +236,6 @@ export declare class TNSRTCDataChannel extends TNSRTCDataChannelBase {
 
     static fromNative(channel: any): TNSRTCDataChannel;
 
-    /* Linux, Windows and Xbox. */
     readonly label: string;
     readonly id: number | null;
     readonly readyState: string;
@@ -321,6 +320,8 @@ export declare class TNSRTCMediaDevices {
     static getUserMedia(constraints: TNSRTCMediaStreamConstraints): Promise<TNSRTCMediaStream>;
 
     static getDisplayMedia(constraints: TNSRTCMediaStreamConstraints): Promise<TNSRTCMediaStream>;
+
+    static enumerateDevices(): Promise<TNSMediaDevicesInfo[]>;
 }
 
 export declare class TNSRTCMediaStream extends TNSRTCMediaStreamBase {
@@ -462,6 +463,27 @@ export declare class TNSRTCAudioSource {
     createTrack(label?: string): TNSRTCAudioTrack;
 
     pushPcm(samples: Int16Array): void;
+}
+
+export interface TNSRTCVideoFrame {
+    width: number;
+    height: number;
+    /** RGBA, reused between frames: copy it to keep it past the callback. */
+    data: Uint8Array;
+    frameId: number;
+}
+
+/** Linux, Windows and Xbox. */
+export declare class TNSRTCVideoFrameReader {
+    constructor(track?: TNSRTCMediaStreamTrack | null);
+
+    track: TNSRTCMediaStreamTrack | null;
+    readonly videoWidth: number;
+    readonly videoHeight: number;
+
+    onFrame(callback: ((frame: TNSRTCVideoFrame) => void) | null): void;
+
+    dispose(): void;
 }
 
 export declare class TNSRTCRtpParameters extends TNSRTCRtpParametersBase {

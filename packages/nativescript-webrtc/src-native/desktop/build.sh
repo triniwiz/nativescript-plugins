@@ -1,9 +1,11 @@
 #!/bin/bash
 # Usage: build.sh TARGET [PROFILE]
-#   TARGET   linux (host arch) | x86_64-pc-windows-msvc | aarch64-pc-windows-msvc | xbox
+#   TARGET   linux (host arch) | linux-portable (host arch, glibc 2.28) | x86_64-pc-windows-msvc | aarch64-pc-windows-msvc | xbox
 #   PROFILE  release-napi (default) | dev
 #
 # Linux needs glib/gobject/gio headers (pkg-config or NS_SYSROOT).
+# linux-portable runs `linux` in the runtime's manylinux_2_28 image (NS_LINUX_PORTABLE_IMAGE, built from
+# linux-runtime/scripts/release.Dockerfile) via podman or docker; ship these builds.
 # Xbox needs LK_CUSTOM_WEBRTC from xbox/build_xbox.ps1; XBOX_AUDIT_BASELINE is optional.
 set -euo pipefail
 
@@ -14,8 +16,24 @@ PACKAGE="$(cd "$HERE/../.." && pwd)"
 cd "$HERE"
 
 if [ -z "$TARGET" ]; then
-    sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
     exit 1
+fi
+
+if [ "$TARGET" = linux-portable ]; then
+    ENGINE="$(command -v podman || command -v docker || true)"
+    [ -n "$ENGINE" ] || { echo "linux-portable needs podman or docker" >&2; exit 1; }
+    case "$(uname -m)" in
+        x86_64|amd64) IMAGE_ARCH=x86_64 ;;
+        aarch64|arm64) IMAGE_ARCH=aarch64 ;;
+        *) echo "unsupported architecture $(uname -m)" >&2; exit 1 ;;
+    esac
+    WORK=src-native/desktop/target/linux-portable
+    exec "$ENGINE" run --rm --user "$(id -u):$(id -g)" \
+        -v "$PACKAGE:/src" -w /src/src-native/desktop \
+        -e HOME=/tmp -e CARGO_HOME="/src/$WORK/cargo" -e CARGO_TARGET_DIR="/src/$WORK/$IMAGE_ARCH" \
+        -e CC=clang -e CXX=clang++ \
+        "${NS_LINUX_PORTABLE_IMAGE:-ns-linux-portable:$IMAGE_ARCH}" ./build.sh linux "$PROFILE"
 fi
 
 FEATURES=()

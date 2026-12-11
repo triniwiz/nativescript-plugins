@@ -3,14 +3,16 @@ import { TNSRTCDataChannel } from './TNSRTCDataChannel';
 
 export class TNSRTCDataChannelEvent extends TNSRTCDataChannelEventBase {
     private _event;
+    private _channel: TNSRTCDataChannel;
 
     constructor(event) {
         super(event);
         this._event = event;
+        this._channel = TNSRTCDataChannel.fromNative(event.channel);
     }
 
     public get channel(): TNSRTCDataChannel {
-        return TNSRTCDataChannel.fromNative(this._event.channel);
+        return this._channel;
     }
 
     public static fromNative(event) {

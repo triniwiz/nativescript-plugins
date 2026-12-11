@@ -129,6 +129,24 @@ declare module io {
 					export class NSCRTCDataChannel {
 						public static class: java.lang.Class<io.github.triniwiz.plugins.webrtc.NSCRTCDataChannel>;
 						public getDataChannel(): org.webrtc.DataChannel;
+						public getLabel(): string;
+						public getId(): number;
+						public getReadyState(): string;
+						public getBufferedAmount(): number;
+						public sendText(text: string): boolean;
+						public sendBinary(bytes: native.Array<number>): boolean;
+						public close(): void;
+						public setListener(listener: io.github.triniwiz.plugins.webrtc.NSCRTCDataChannel.Listener): void;
+					}
+					export module NSCRTCDataChannel {
+						export class Listener {
+							public static class: java.lang.Class<io.github.triniwiz.plugins.webrtc.NSCRTCDataChannel.Listener>;
+							public constructor(implementation: { onStateChange(state: string): void; onMessage(text: string): void; onBinaryMessage(data: native.Array<number>): void; onBufferedAmountChange(previousAmount: number, currentAmount: number): void });
+							public onStateChange(state: string): void;
+							public onMessage(text: string): void;
+							public onBinaryMessage(data: native.Array<number>): void;
+							public onBufferedAmountChange(previousAmount: number, currentAmount: number): void;
+						}
 					}
 				}
 			}
