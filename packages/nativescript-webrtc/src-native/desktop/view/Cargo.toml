@@ -1,0 +1,25 @@
+[package]
+name = "nsc-view"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Video views for webrtc-napi: GtkPicture on Linux, XAML SurfaceImageSource on Windows/Xbox."
+
+[features]
+xbox = []
+
+[dependencies]
+log = "0.4"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-core = "0.62"
+windows = { version = "0.62.2", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+] }

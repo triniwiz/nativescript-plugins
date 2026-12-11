@@ -1,0 +1,49 @@
+xbox: use the stdlib TaskQueue on Windows when rtc_win_xbox=true
+
+Apply in: src/   (after LiveKit's patches)       Pinned to: livekit/libwebrtc a6e44487fb2a
+Adds:     gn arg rtc_win_xbox (webrtc.gni), read by this patch and by
+          0002-xbox-null-desktop-capture.patch.
+
+Why: on target_os="win", api/task_queue:default_task_queue_factory builds
+TaskQueueWin (rtc_base/task_queue_win.cc). It runs every task queue on a USER32
+message loop (PeekMessage, MsgWaitForMultipleObjectsEx, SetTimer, KillTimer,
+DispatchMessage) and calls winmm!timeBeginPeriod. webrtc-sys always reaches it
+(src/global_task_queue.cpp calls webrtc::CreateDefaultTaskQueueFactory, and
+webrtc::CreateEnvironment does too), so webrtc.node would statically import
+user32.dll, which the Xbox build must not do. WebRTC already uses
+TaskQueueStdlib (std::thread-free: PlatformThread + rtc::Event) for
+current_os == "winuwp"; this makes the same choice for rtc_win_xbox.
+Upstream: not upstreamable as is (Chromium-only knob); keep local.
+
+diff --git a/api/task_queue/BUILD.gn b/api/task_queue/BUILD.gn
+index c40c481..c3bb144 100644
+--- a/api/task_queue/BUILD.gn
++++ b/api/task_queue/BUILD.gn
+@@ -92,7 +92,8 @@ rtc_library("default_task_queue_factory") {
+   if (is_mac || is_ios) {
+     sources += [ "default_task_queue_factory_gcd.cc" ]
+     deps += [ "../../rtc_base:rtc_task_queue_gcd" ]
+-  } else if (is_win && current_os != "winuwp" && !build_with_chromium) {
++  } else if (is_win && current_os != "winuwp" && !build_with_chromium &&
++             !rtc_win_xbox) {
+     sources += [ "default_task_queue_factory_win.cc" ]
+     deps += [ "../../rtc_base:rtc_task_queue_win" ]
+   } else {
+diff --git a/webrtc.gni b/webrtc.gni
+index 83000a5..8e12d32 100644
+--- a/webrtc.gni
++++ b/webrtc.gni
+@@ -220,6 +220,13 @@ declare_args() {
+   # dependency on the Win 10 SDK v10.0.17763.0.
+   rtc_enable_win_wgc = is_win
+ 
++  # Build for a UWP app container on Xbox (NativeScript Xbox host) while
++  # keeping target_os="win": the default TaskQueueFactory becomes the stdlib
++  # one (TaskQueueWin needs a USER32 message queue) and desktop_capture is
++  # built with its null capturers (no USER32/GDI/DWM/DXGI duplication), but
++  # with the same headers and defines, so webrtc-sys still compiles and links.
++  rtc_win_xbox = false
++
+   # Includes the dav1d decoder in the internal decoder factory when set to true.
+   rtc_include_dav1d_in_internal_decoder_factory = true
+ 

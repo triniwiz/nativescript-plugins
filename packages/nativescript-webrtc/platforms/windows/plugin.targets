@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+  <PropertyGroup>
+    <_NSWebRTCArch Condition="'$(NSLibPlatform)' != ''">$(NSLibPlatform)</_NSWebRTCArch>
+    <_NSWebRTCArch Condition="'$(_NSWebRTCArch)' == '' and ('$(Platform)' == 'ARM64' or '$(Platform)' == 'arm64')">arm64</_NSWebRTCArch>
+    <!-- x64 when $(Platform) is unset/AnyCPU during evaluation. -->
+    <_NSWebRTCArch Condition="'$(_NSWebRTCArch)' == '' or '$(_NSWebRTCArch)' == 'x86_64'">x64</_NSWebRTCArch>
+    <_NSWebRTCDir>$(MSBuildThisFileDirectory)$(_NSWebRTCArch)\</_NSWebRTCDir>
+  </PropertyGroup>
+
+  <!-- An explicit Copy: with EnableMsixTooling, Content items do not reliably reach $(OutDir). -->
+  <Target Name="CopyNativeScriptWebRTC" AfterTargets="Build">
+    <ItemGroup>
+      <_NSWebRTCFiles Include="$(_NSWebRTCDir)*.node;$(_NSWebRTCDir)*.dll" />
+    </ItemGroup>
+    <Warning Text="[@triniwiz/nativescript-webrtc] No native module for $(_NSWebRTCArch) in $(_NSWebRTCDir); build it with `src-native/desktop/build.sh x86_64-pc-windows-msvc` (or aarch64-pc-windows-msvc)." Condition="!Exists('$(_NSWebRTCDir)webrtc.node')" />
+    <Copy SourceFiles="@(_NSWebRTCFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

@@ -1,0 +1,47 @@
+build: let a non-component Windows build use the dynamic CRT (/MD)
+
+Apply in: src/build/   (Chromium build repo, webrtc-sdk/build @ d2fe8a958bfe
+          per DEPS of livekit/libwebrtc a6e44487fb2a)
+Adds:     gn arg win_use_dynamic_crt (default false = unchanged behaviour).
+
+Why: Chromium links non-component Windows builds against the static CRT (/MT,
+libcmt/libcpmt), and LiveKit's win-x64 prebuilt is /MT, which is why LiveKit's
+own repo builds Rust with -C target-feature=+crt-static. Every object compiled
+against the MSVC STL records /FAILIFMISMATCH:RuntimeLibrary=..., so mixing a /MT
+webrtc.lib with Rust's default /MD (and cc-rs's -MD for webrtc-sys) fails with
+LNK2038. On Xbox /MD is the right side to pick: the NativeScript Xbox host
+ships the OneCore vcruntime140.dll, vcruntime140_1.dll and msvcp140.dll next
+to NativeScriptXbox.exe for exactly this, and Microsoft doesn't support the
+static CRT in UWP apps. The upstream code already picks :dynamic_crt for
+current_os == "winuwp"; this extends that branch.
+Check: python audit_imports.py --check-lib <out>\lib\webrtc.lib must report
+RuntimeLibrary MD_DynamicRelease only.
+
+diff --git a/config/win/BUILD.gn b/config/win/BUILD.gn
+index 101c233..a70e678 100644
+--- a/config/win/BUILD.gn
++++ b/config/win/BUILD.gn
+@@ -42,6 +42,14 @@ declare_args() {
+   #  and with this switch, clang emits it like this:
+   #    foo/bar.cc:12:34: error: something went wrong
+   use_clang_diagnostics_format = false
++
++  # Build with the dynamic release CRT (/MD) even though this is not a
++  # component build. Rust's *-windows-msvc targets default to /MD, and the
++  # NativeScript Xbox host ships the OneCore vcruntime140/msvcp140 for /MD
++  # addons, so a static library linked into a Rust cdylib for Xbox must use it
++  # too (a /MT library fails at link time with LNK2038 RuntimeLibrary
++  # mismatch).
++  win_use_dynamic_crt = false
+ }
+ 
+ # This is included by reference in the //build/config/compiler config that
+@@ -521,7 +529,7 @@ config("default_crt") {
+     # exceptions on.
+     configs = [ ":dynamic_crt" ]
+   } else {
+-    if (current_os == "winuwp") {
++    if (current_os == "winuwp" || win_use_dynamic_crt) {
+       # https://blogs.msdn.microsoft.com/vcblog/2014/06/10/the-great-c-runtime-crt-refactoring/
+       # contains a details explanation of what is happening with the Windows
+       # CRT in Visual Studio releases related to Windows store applications.

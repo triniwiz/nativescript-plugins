@@ -1,0 +1,183 @@
+xbox: build desktop_capture with the null capturers when rtc_win_xbox=true
+
+Apply in: src/   (after 0001-xbox-stdlib-task-queue.patch, which declares
+          rtc_win_xbox)                          Pinned to: livekit/libwebrtc a6e44487fb2a
+
+Why: webrtc-sys compiles src/desktop_capturer.cpp on every desktop target,
+Windows included, and reads desktop_capture.ninja for its defines, so the
+desktop_capture target has to exist and link. Its Windows sources (GDI/DXGI
+duplication/magnifier/WGC capturers, window enumeration, PowerPoint
+full-screen detection) import user32, gdi32, dwmapi, d3d11, dxgi and shcore
+(SetProcessDpiAwareness/GetDpiForMonitor) and use desktop-duplication COM
+APIs that an app container on Xbox can't use; screen capture is meaningless on
+a console anyway.
+
+What: with rtc_win_xbox=true the target compiles the platform-neutral sources
+plus mouse_cursor_monitor_null.cc, screen_capturer_null.cc and
+window_capturer_null.cc (the files Linux uses without X11/PipeWire), drops all
+win/*.cc and WGC sources, and defines WEBRTC_DESKTOP_CAPTURE_NULL so the
+remaining WEBRTC_WIN / RTC_ENABLE_WIN_WGC branches in desktop_capturer.cc,
+desktop_capture_options.cc, full_screen_window_detector.cc and
+cropping_window_capturer.cc are compiled out. The *headers* are unchanged and
+RTC_ENABLE_WIN_WGC stays defined (rtc_enable_win_wgc=true), so
+DesktopCaptureOptions keeps the same layout and the set_allow_wgc_*() setters
+webrtc-sys calls still exist. CreateScreenCapturer/CreateGenericCapturer
+return nullptr and CreateWindowCapturer returns a capturer whose source list
+is empty, which webrtc-sys/libwebrtc already treat as "not available".
+
+diff --git a/modules/desktop_capture/BUILD.gn b/modules/desktop_capture/BUILD.gn
+index a845b09..311a166 100644
+--- a/modules/desktop_capture/BUILD.gn
++++ b/modules/desktop_capture/BUILD.gn
+@@ -285,6 +285,11 @@ if ((is_linux || is_chromeos) && rtc_use_pipewire) {
+ rtc_library("desktop_capture") {
+   visibility = [ "*" ]
+   defines = []
++  if (rtc_win_xbox) {
++    # Seen by the sources below and written to desktop_capture.ninja, so
++    # webrtc-sys compiles DesktopCaptureOptions with the same layout.
++    defines += [ "WEBRTC_DESKTOP_CAPTURE_NULL" ]
++  }
+   deps = [
+     "../../api/environment",
+     "../../api/units:time_delta",
+@@ -432,8 +437,8 @@ rtc_library("desktop_capture") {
+     ]
+   }
+ 
+-  if (!is_win && !is_mac && !rtc_use_x11_extensions && !rtc_use_pipewire &&
+-      !is_fuchsia) {
++  if ((!is_win && !is_mac && !rtc_use_x11_extensions && !rtc_use_pipewire &&
++       !is_fuchsia) || rtc_win_xbox) {
+     sources += [
+       "mouse_cursor_monitor_null.cc",
+       "screen_capturer_null.cc",
+@@ -479,7 +484,7 @@ rtc_library("desktop_capture") {
+     ]
+   }
+ 
+-  if (is_win) {
++  if (is_win && !rtc_win_xbox) {
+     sources += [
+       "cropping_window_capturer_win.cc",
+       "desktop_frame_win.cc",
+@@ -596,7 +601,7 @@ rtc_library("desktop_capture") {
+     ]
+   }
+ 
+-  if (rtc_enable_win_wgc) {
++  if (rtc_enable_win_wgc && !rtc_win_xbox) {
+     sources += [
+       "win/dxgi_desktop_frame.cc",
+       "win/dxgi_desktop_frame.h",
+diff --git a/modules/desktop_capture/cropping_window_capturer.cc b/modules/desktop_capture/cropping_window_capturer.cc
+index 1fb1928..74ceb4c 100644
+--- a/modules/desktop_capture/cropping_window_capturer.cc
++++ b/modules/desktop_capture/cropping_window_capturer.cc
+@@ -141,7 +141,7 @@ bool CroppingWindowCapturer::IsOccluded(const DesktopVector& pos) {
+   return false;
+ }
+ 
+-#if !defined(WEBRTC_WIN)
++#if !defined(WEBRTC_WIN) || defined(WEBRTC_DESKTOP_CAPTURE_NULL)
+ // CroppingWindowCapturer is implemented only for windows. On other platforms
+ // the regular window capturer is used.
+ // static
+diff --git a/modules/desktop_capture/desktop_capture_options.cc b/modules/desktop_capture/desktop_capture_options.cc
+index e5e3017..f99c3be 100644
+--- a/modules/desktop_capture/desktop_capture_options.cc
++++ b/modules/desktop_capture/desktop_capture_options.cc
+@@ -15,7 +15,7 @@
+ 
+ #if defined(WEBRTC_MAC) && !defined(WEBRTC_IOS)
+ #include "modules/desktop_capture/mac/full_screen_mac_application_handler.h"
+-#elif defined(WEBRTC_WIN)
++#elif defined(WEBRTC_WIN) && !defined(WEBRTC_DESKTOP_CAPTURE_NULL)
+ #include "modules/desktop_capture/win/full_screen_win_application_handler.h"
+ #endif
+ #if defined(WEBRTC_USE_PIPEWIRE)
+@@ -39,7 +39,7 @@ void ApplyDefaultSettings(DesktopCaptureOptions& result) {
+   result.set_full_screen_window_detector(
+       make_ref_counted<FullScreenWindowDetector>(
+           CreateFullScreenMacApplicationHandler));
+-#elif defined(WEBRTC_WIN)
++#elif defined(WEBRTC_WIN) && !defined(WEBRTC_DESKTOP_CAPTURE_NULL)
+   result.set_full_screen_window_detector(
+       make_ref_counted<FullScreenWindowDetector>(
+           CreateFullScreenWinApplicationHandler));
+diff --git a/modules/desktop_capture/desktop_capturer.cc b/modules/desktop_capture/desktop_capturer.cc
+index 243919b..d4a94db 100644
+--- a/modules/desktop_capture/desktop_capturer.cc
++++ b/modules/desktop_capture/desktop_capturer.cc
+@@ -24,11 +24,11 @@
+ #include "rtc_base/logging.h"
+ #include "system_wrappers/include/metrics.h"
+ 
+-#if defined(WEBRTC_WIN)
++#if defined(WEBRTC_WIN) && !defined(WEBRTC_DESKTOP_CAPTURE_NULL)
+ #include "modules/desktop_capture/cropping_window_capturer.h"
+ #endif  // defined(WEBRTC_WIN)
+ 
+-#if defined(RTC_ENABLE_WIN_WGC)
++#if defined(RTC_ENABLE_WIN_WGC) && !defined(WEBRTC_DESKTOP_CAPTURE_NULL)
+ #include "modules/desktop_capture/win/wgc_capturer_win.h"
+ #include "rtc_base/win/windows_version.h"
+ #endif  // defined(RTC_ENABLE_WIN_WGC)
+@@ -79,7 +79,7 @@ bool DesktopCapturer::IsOccluded(const DesktopVector& /* pos */) {
+ // static
+ std::unique_ptr<DesktopCapturer> DesktopCapturer::CreateWindowCapturer(
+     const DesktopCaptureOptions& options) {
+-#if defined(RTC_ENABLE_WIN_WGC)
++#if defined(RTC_ENABLE_WIN_WGC) && !defined(WEBRTC_DESKTOP_CAPTURE_NULL)
+   if (options.allow_wgc_window_capturer() &&
+       IsWgcSupported(CaptureType::kWindow)) {
+     RTC_LOG(LS_INFO) << "DesktopCapturer::CreateWindowCapturer "
+@@ -88,7 +88,7 @@ std::unique_ptr<DesktopCapturer> DesktopCapturer::CreateWindowCapturer(
+   }
+ #endif  // defined(RTC_ENABLE_WIN_WGC)
+ 
+-#if defined(WEBRTC_WIN)
++#if defined(WEBRTC_WIN) && !defined(WEBRTC_DESKTOP_CAPTURE_NULL)
+   if (options.allow_cropping_window_capturer()) {
+     RTC_LOG(LS_INFO)
+         << "DesktopCapturer::CreateWindowCapturer "
+@@ -111,7 +111,7 @@ std::unique_ptr<DesktopCapturer> DesktopCapturer::CreateWindowCapturer(
+ // static
+ std::unique_ptr<DesktopCapturer> DesktopCapturer::CreateScreenCapturer(
+     const DesktopCaptureOptions& options) {
+-#if defined(RTC_ENABLE_WIN_WGC)
++#if defined(RTC_ENABLE_WIN_WGC) && !defined(WEBRTC_DESKTOP_CAPTURE_NULL)
+   if (options.allow_wgc_screen_capturer() &&
+       IsWgcSupported(CaptureType::kScreen)) {
+     RTC_LOG(LS_INFO) << "DesktopCapturer::CreateScreenCapturer "
+diff --git a/modules/desktop_capture/full_screen_window_detector.cc b/modules/desktop_capture/full_screen_window_detector.cc
+index 3f0baf6..862033d 100644
+--- a/modules/desktop_capture/full_screen_window_detector.cc
++++ b/modules/desktop_capture/full_screen_window_detector.cc
+@@ -17,7 +17,7 @@
+ #include "modules/desktop_capture/full_screen_application_handler.h"
+ #include "rtc_base/time_utils.h"
+ 
+-#if defined(WEBRTC_WIN)
++#if defined(WEBRTC_WIN) && !defined(WEBRTC_DESKTOP_CAPTURE_NULL)
+ #include "modules/desktop_capture/win/full_screen_win_application_handler.h"
+ #endif
+ 
+@@ -82,7 +82,7 @@ void FullScreenWindowDetector::UpdateWindowListIfNeeded(
+     last_update_time_ms_ = TimeMillis();
+ 
+     bool should_swap_windows = true;
+-#if defined(WEBRTC_WIN)
++#if defined(WEBRTC_WIN) && !defined(WEBRTC_DESKTOP_CAPTURE_NULL)
+     bool is_original_source_window_alive =
+         ::IsWindow(reinterpret_cast<HWND>(original_source_id));
+     bool is_original_source_enumerated = false;
+@@ -134,7 +134,7 @@ void FullScreenWindowDetector::CreateFullScreenApplicationHandlerForTest(
+   if (app_handler_) {
+     return;
+   }
+-#if defined(WEBRTC_WIN)
++#if defined(WEBRTC_WIN) && !defined(WEBRTC_DESKTOP_CAPTURE_NULL)
+   app_handler_ = std::make_unique<FullScreenPowerPointHandler>(source_id);
+   app_handler_->SetSlideShowCreationStateForTest(
+       fullscreen_slide_show_started_after_capture_start);

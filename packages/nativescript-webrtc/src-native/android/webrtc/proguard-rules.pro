@@ -1,0 +1,2 @@
+-keep class io.github.triniwiz.plugins.webrtc.** { *; }
+-keep class org.webrtc.** { *; }

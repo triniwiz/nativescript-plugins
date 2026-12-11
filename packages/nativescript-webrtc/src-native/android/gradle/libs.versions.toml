@@ -1,0 +1,15 @@
+[versions]
+agp = "8.10.1"
+webrtc = "150.7871.10"
+gson = "2.11.0"
+annotation = "1.9.1"
+core = "1.16.0"
+
+[libraries]
+webrtc = { group = "io.github.webrtc-sdk", name = "android", version.ref = "webrtc" }
+gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
+androidx-annotation = { group = "androidx.annotation", name = "annotation", version.ref = "annotation" }
+androidx-core = { group = "androidx.core", name = "core", version.ref = "core" }
+
+[plugins]
+android-library = { id = "com.android.library", version.ref = "agp" }
