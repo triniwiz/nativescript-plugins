@@ -67,7 +67,7 @@ Angular: `WebRTCModule` from `@triniwiz/nativescript-webrtc/angular`. Vue: `Vue.
 
 ## Desktop
 
-The package ships prebuilt `webrtc.node` for Linux x64/arm64 (glibc 2.28+, needs glib/gio, which every GTK desktop has) and Windows x64/arm64 (no runtime dependencies beyond the OS). Xbox needs its own build.
+The package ships prebuilt `webrtc.node` for Linux x64/arm64 (glibc 2.28+, needs glib/gio, which every GTK desktop has), Windows x64/arm64 (no runtime dependencies beyond the OS) and Xbox x64.
 
 To rebuild them:
 
