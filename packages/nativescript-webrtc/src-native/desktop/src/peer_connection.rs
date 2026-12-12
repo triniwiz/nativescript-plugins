@@ -386,13 +386,11 @@ impl NSCRTCPeerConnection {
         self.inner.transceivers().into_iter().map(|inner| NSCRTCRtpTransceiver { inner }).collect()
     }
 
-    #[napi(ts_return_type = "Promise<Array<Record<string, any>>>")]
-    pub fn get_stats<'env>(&self, env: &'env Env) -> Result<PromiseRaw<'env, Vec<serde_json::Value>>> {
+    /// libwebrtc's JSON array of stats objects; timestamps are in microseconds.
+    #[napi]
+    pub fn get_stats<'env>(&self, env: &'env Env) -> Result<PromiseRaw<'env, String>> {
         let pc = self.inner.clone();
-        env.spawn_future(async move {
-            let reports = pc.get_stats().await.map_err(|e| dom_error("OperationError", e))?;
-            Ok(crate::stats::entries(reports))
-        })
+        env.spawn_future(async move { pc.get_stats_json().await.map_err(|e| dom_error("OperationError", e)) })
     }
 
     #[napi]

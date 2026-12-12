@@ -18,7 +18,6 @@ mod media_devices;
 mod peer_connection;
 mod renderer;
 mod rtp;
-mod stats;
 mod view;
 
 static FACTORY: OnceLock<PeerConnectionFactory> = OnceLock::new();

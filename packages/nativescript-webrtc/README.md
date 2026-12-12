@@ -240,7 +240,6 @@ Both can be built from the plain objects that `JSON.stringify` produces, which i
 | Transceiver direction | Can't be changed after the transceiver is created on Linux, Windows and Xbox. |
 | `replaceTrack(null)` | On Linux, Windows and Xbox the sender switches to a track with no source, so nothing is sent; `sender.track` reads `null`. |
 | `clone()` | Remote tracks throw `NotSupportedError` on Android, Linux, Windows and Xbox. |
-| `getStats()` | On Linux, Windows and Xbox a few members are missing, such as candidate `isRemote` and candidate-pair `priority`, and members that don't apply to a kind read `0`. |
 
 ## Platforms
 

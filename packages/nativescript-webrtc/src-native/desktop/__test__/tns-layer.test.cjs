@@ -151,6 +151,10 @@ test('getStats: connection, sender and receiver', async () => {
     assert.ok(outbound[0].packetsSent > 0 && outbound[0].framesEncoded > 0, JSON.stringify(outbound[0]));
     const pair = ofType(stats, 'candidate-pair').find((p) => p.nominated);
     assert.ok(pair && pair.state === 'succeeded', JSON.stringify(ofType(stats, 'candidate-pair')));
+    assert.equal(typeof pair.priority, 'number');
+    assert.equal(pair.writable, true);
+    const local = stats.find((e) => e.id === pair.localCandidateId);
+    assert.ok(local && local.isRemote === false && local.address, JSON.stringify(local));
     for (const entry of stats) {
       assert.equal(typeof entry.id, 'string');
       assert.ok(Math.abs(entry.timestamp - before) < 60000, `${entry.type} timestamp ${entry.timestamp} is not in ms`);
@@ -160,6 +164,7 @@ test('getStats: connection, sender and receiver', async () => {
     const inbound = ofType(await link.b.getStats(), 'inbound-rtp');
     assert.equal(inbound.length, 1);
     assert.ok(inbound[0].packetsReceived > 0 && inbound[0].frameWidth === 160, JSON.stringify(inbound[0]));
+    assert.ok(!('totalSamplesReceived' in inbound[0]), JSON.stringify(inbound[0]));
 
     const senderStats = await link.sender.getStats();
     assert.equal(ofType(senderStats, 'outbound-rtp').length, 1);

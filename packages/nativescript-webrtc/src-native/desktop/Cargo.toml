@@ -18,7 +18,7 @@ cpal-audio = ["dep:cpal"]
 xbox = ["nsc-view/xbox", "nsc-capture/xbox", "cpal-audio"]
 
 [dependencies]
-napi = { version = "3.13.0", default-features = false, features = ["dyn-symbols", "napi8", "serde-json-ordered", "tokio_rt"] }
+napi = { version = "3.13.0", default-features = false, features = ["dyn-symbols", "napi8", "tokio_rt"] }
 napi-derive = "3.6.9"
 libwebrtc = "0.5.0"
 parking_lot = "0.12"
@@ -28,7 +28,6 @@ nsc-capture = { path = "capture" }
 nsc-view = { path = "view" }
 cpal = { version = "0.18", optional = true }
 log = "0.4"
-serde_json = "1"
 
 [build-dependencies]
 napi-build = "2.5.0"
@@ -43,3 +42,5 @@ strip = "none"
 [patch.crates-io]
 # NativeScript Windows exports Node-API from nativescript.dll.
 napi-sys = { path = "vendor/napi-sys" }
+# Adds get_stats_json(): the crate otherwise only exposes the stats it parses.
+libwebrtc = { path = "vendor/libwebrtc" }

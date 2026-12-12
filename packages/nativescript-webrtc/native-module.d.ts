@@ -121,8 +121,6 @@ export interface NativeRtpParameters {
 	rtcpReducedSize: boolean;
 }
 
-/** W3C stats: `{ id, type, timestamp (ms), ...members }`. */
-export type NativeStatsEntry = { id: string; type: string; timestamp: number; [member: string]: any };
 
 export interface NativeRtpCodecCapability {
 	mimeType: string;
@@ -143,7 +141,7 @@ export declare class NSCRTCRtpSender {
 	replaceTrack(track: NSCMediaStreamTrack | null): void;
 	getParameters(): NativeRtpParameters;
 	setParameters(parameters: NativeRtpParameters): void;
-	getStats(): Promise<NativeStatsEntry[]>;
+	getStats(): Promise<string>;
 }
 
 export declare class NSCRTCRtpReceiver {
@@ -153,7 +151,7 @@ export declare class NSCRTCRtpReceiver {
 	readonly streamIds: string[];
 	getStreams(): NSCMediaStream[];
 	getParameters(): NativeRtpParameters;
-	getStats(): Promise<NativeStatsEntry[]>;
+	getStats(): Promise<string>;
 }
 
 export declare class NSCRTCRtpTransceiver {
@@ -197,7 +195,7 @@ export declare class NSCRTCPeerConnection {
 	getSenders(): NSCRTCRtpSender[];
 	getReceivers(): NSCRTCRtpReceiver[];
 	getTransceivers(): NSCRTCRtpTransceiver[];
-	getStats(): Promise<NativeStatsEntry[]>;
+	getStats(): Promise<string>;
 	restartIce(): void;
 	close(): void;
 }

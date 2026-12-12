@@ -1,5 +1,5 @@
 import { Native } from '../../native-module';
-import type { NSCMediaStream, NSCMediaStreamTrack, NSCRTCDataChannel, NSCRTCPeerConnection, NSCRTCRtpReceiver, NSCRTCRtpSender, NSCRTCRtpTransceiver, NativeConfiguration, NativeIceServer, NativeMediaStreamConstraints, NativeRtpCodecCapability, NativeRtpParameters, NativeSessionDescription, NativeStatsEntry, NativeTrackConstraints, NativeTrackSettings } from '../../native-module';
+import type { NSCMediaStream, NSCMediaStreamTrack, NSCRTCDataChannel, NSCRTCPeerConnection, NSCRTCRtpReceiver, NSCRTCRtpSender, NSCRTCRtpTransceiver, NativeConfiguration, NativeIceServer, NativeMediaStreamConstraints, NativeRtpCodecCapability, NativeRtpParameters, NativeSessionDescription, NativeTrackConstraints, NativeTrackSettings } from '../../native-module';
 import { TNSRTCConfigurationBase } from '../base/TNSRTCConfigurationBase';
 import { TNSRTCDataChannelBase } from '../base/TNSRTCDataChannelBase';
 import { TNSRTCDataChannelEventBase } from '../base/TNSRTCDataChannelEventBase';
@@ -47,9 +47,16 @@ function notSupported(message: string): Error {
 }
 
 // The shipped binaries may predate a native method; each is feature-detected.
-function getStats(owner: { getStats?(): Promise<NativeStatsEntry[]> }): Promise<Array<Record<string, any>>> {
+function getStats(owner: { getStats?(): Promise<string> }): Promise<Array<Record<string, any>>> {
 	if (typeof owner.getStats !== 'function') return Promise.resolve([]);
-	return wrapPromise(() => owner.getStats());
+	return wrapPromise(() => owner.getStats()).then(parseStats);
+}
+
+function parseStats(json: string): Array<Record<string, any>> {
+	if (!json) return [];
+	const entries = JSON.parse(json);
+	for (let i = 0; i < entries.length; i++) entries[i].timestamp /= 1000;
+	return entries;
 }
 
 function getCapabilities(owner: { getCapabilities?(kind: string): TNSRTCRtpCapabilities | null }, kind: string): TNSRTCRtpCapabilities | null {

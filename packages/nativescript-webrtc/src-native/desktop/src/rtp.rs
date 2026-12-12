@@ -171,13 +171,11 @@ impl NSCRTCRtpSender {
         Some(capabilities_to_js(factory().get_rtp_sender_capabilities(media_type(&kind)?)))
     }
 
-    #[napi(ts_return_type = "Promise<Array<Record<string, any>>>")]
-    pub fn get_stats<'env>(&self, env: &'env Env) -> Result<PromiseRaw<'env, Vec<serde_json::Value>>> {
+    /// libwebrtc's JSON array of stats objects; timestamps are in microseconds.
+    #[napi]
+    pub fn get_stats<'env>(&self, env: &'env Env) -> Result<PromiseRaw<'env, String>> {
         let sender = self.inner.clone();
-        env.spawn_future(async move {
-            let reports = sender.get_stats().await.map_err(|e| dom_error("OperationError", e))?;
-            Ok(crate::stats::entries(reports))
-        })
+        env.spawn_future(async move { sender.get_stats_json().await.map_err(|e| dom_error("OperationError", e)) })
     }
 
     /// Encodings are matched by index.
@@ -238,13 +236,11 @@ impl NSCRTCRtpReceiver {
         Some(capabilities_to_js(factory().get_rtp_receiver_capabilities(media_type(&kind)?)))
     }
 
-    #[napi(ts_return_type = "Promise<Array<Record<string, any>>>")]
-    pub fn get_stats<'env>(&self, env: &'env Env) -> Result<PromiseRaw<'env, Vec<serde_json::Value>>> {
+    /// libwebrtc's JSON array of stats objects; timestamps are in microseconds.
+    #[napi]
+    pub fn get_stats<'env>(&self, env: &'env Env) -> Result<PromiseRaw<'env, String>> {
         let receiver = self.inner.clone();
-        env.spawn_future(async move {
-            let reports = receiver.get_stats().await.map_err(|e| dom_error("OperationError", e))?;
-            Ok(crate::stats::entries(reports))
-        })
+        env.spawn_future(async move { receiver.get_stats_json().await.map_err(|e| dom_error("OperationError", e)) })
     }
 }
 
