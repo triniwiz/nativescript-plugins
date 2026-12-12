@@ -2,9 +2,10 @@ import { TNSRTCIceServerBase } from '../base/TNSRTCIceServerBase';
 
 export class TNSRTCIceServer extends TNSRTCIceServerBase {
 
-    constructor(urls: Array<string>, username?: string, credential?: string) {
-        super(urls, username, credential);
-        this.server = NSCRTCIceServer.alloc().initWithUrlsUsernameCredential(urls as any, username, credential);
+    constructor(urls: Array<string> | string, username?: string, credential?: string) {
+        const list = Array.isArray(urls) ? urls : [urls];
+        super(list, username, credential);
+        this.server = NSCRTCIceServer.alloc().initWithUrlsUsernameCredential(list as any, username, credential);
     }
 
     public get credential(): string {

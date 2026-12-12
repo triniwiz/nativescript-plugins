@@ -1,5 +1,7 @@
 import { TNSRTCMediaStreamTrackBase } from '../base/TNSRTCMediaStreamTrackBase';
+import { TNSMediaTrackConstraints } from '../core/TNSMediaTrackConstraints';
 import { TNSRTCMediaTrackSettings } from './TNSRTCMediaTrackSettings';
+import { toDomError } from './errors';
 
 export class TNSRTCMediaStreamTrack extends TNSRTCMediaStreamTrackBase {
     private _mediaStreamTrack;
@@ -24,15 +26,11 @@ export class TNSRTCMediaStreamTrack extends TNSRTCMediaStreamTrackBase {
     }
 
     get kind(): string {
-        const track = this._mediaStreamTrack.getMediaStreamTrack();
-        if (!track) return '';
-        let name = track.getClass().getName();
-        if (name === 'org.webrtc.VideoTrack') {
-            return 'video';
-        } else if (name === 'org.webrtc.AudioTrack') {
-            return 'audio';
-        }
-        return '';
+        return this._mediaStreamTrack.getKind() ?? '';
+    }
+
+    get label(): string {
+        return this._mediaStreamTrack.getLabel();
     }
 
     get readyState(): string {
@@ -68,6 +66,86 @@ export class TNSRTCMediaStreamTrack extends TNSRTCMediaStreamTrackBase {
     }
 
     static fromNative(mediaStreamTrack: any): TNSRTCMediaStreamTrack {
+        if (!mediaStreamTrack) return null;
+        if (mediaStreamTrack instanceof io.github.triniwiz.plugins.webrtc.NSCRTCVideoTrack) return new TNSRTCVideoTrack(mediaStreamTrack);
+        if (mediaStreamTrack instanceof io.github.triniwiz.plugins.webrtc.NSCRTCAudioTrack) return new TNSRTCAudioTrack(mediaStreamTrack);
         return new TNSRTCMediaStreamTrack(mediaStreamTrack);
+    }
+}
+
+function constraintValue(value: any) {
+    if (Array.isArray(value)) value = value[0];
+    return value && typeof value === 'object' ? value.exact ?? value.ideal ?? value.max ?? value.min : value;
+}
+
+export class TNSRTCVideoTrack extends TNSRTCMediaStreamTrack {
+    private _videoTrack;
+
+    constructor(track) {
+        super(track);
+        this._videoTrack = track;
+    }
+
+    public static fromNative(track) {
+        return track ? new TNSRTCVideoTrack(track) : null;
+    }
+
+    public get android() {
+        return this._videoTrack.getVideoTrack();
+    }
+
+    public get instance() {
+        return this._videoTrack;
+    }
+
+    public applyConstraints(constraints: TNSMediaTrackConstraints): Promise<any> {
+        return new Promise((resolve, reject) => {
+            const nativeMap = new java.util.HashMap<string, any>();
+            for (const key of ['facingMode', 'width', 'height', 'frameRate']) {
+                const value = constraintValue(constraints?.[key]);
+                if (value == null) continue;
+                nativeMap.put(key, typeof value === 'number' ? java.lang.Double.valueOf(value) : String(value));
+            }
+            this._videoTrack.applyConstraints(
+                new io.github.triniwiz.plugins.webrtc.NSCRTCMediaTrackConstraints(nativeMap),
+                new io.github.triniwiz.plugins.webrtc.NSCRTCMediaStreamTrack.NSCRTCMediaStreamTrackListener({
+                    onSuccess(): void {
+                        resolve(undefined);
+                    },
+                    onError(error: string): void {
+                        reject(toDomError(error));
+                    },
+                })
+            );
+        });
+    }
+}
+
+export class TNSRTCAudioTrack extends TNSRTCMediaStreamTrack {
+    private _audioTrack;
+
+    constructor(track) {
+        super(track);
+        this._audioTrack = track;
+    }
+
+    public static fromNative(track) {
+        return track ? new TNSRTCAudioTrack(track) : null;
+    }
+
+    public get android() {
+        return this._audioTrack.getAudioTrack();
+    }
+
+    public get instance() {
+        return this._audioTrack;
+    }
+
+    public set volume(volume: number) {
+        this._audioTrack.setVolume(volume);
+    }
+
+    public applyConstraints(constraints: TNSMediaTrackConstraints): Promise<any> {
+        return Promise.resolve();
     }
 }

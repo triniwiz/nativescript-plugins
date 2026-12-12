@@ -1,31 +1,31 @@
 import { TNSRTCSdpType } from './TNSRTCSdpType';
 
+function toNativeType(type: TNSRTCSdpType | string): NSCRTCSdpType {
+    switch (type) {
+        case TNSRTCSdpType.ANSWER:
+            return NSCRTCSdpType.ANSWER;
+        case TNSRTCSdpType.OFFER:
+            return NSCRTCSdpType.OFFER;
+        case TNSRTCSdpType.PRANSWER:
+            return NSCRTCSdpType.PRANSWER;
+        case TNSRTCSdpType.ROLLBACK:
+            return NSCRTCSdpType.ROLLBACK;
+        default:
+            return undefined;
+    }
+}
+
 export class TNSRTCSessionDescription {
 
-    private _sessionDescription;
+    private _sessionDescription: NSCRTCSessionDescription;
 
+    /** `(type, sdp)`, `({ type, sdp })` or a native NSCRTCSessionDescription. */
     constructor(...args) {
-        if (args.length === 1) {
+        if (args.length === 1 && args[0] instanceof NSCRTCSessionDescription) {
             this._sessionDescription = args[0];
         } else {
-            let type: TNSRTCSdpType = args[0];
-            let sdp: string = args[1];
-            let nativeType;
-            switch (type) {
-                case TNSRTCSdpType.ANSWER:
-                    nativeType = NSCRTCSdpType.ANSWER;
-                    break;
-                case TNSRTCSdpType.OFFER:
-                    nativeType = NSCRTCSdpType.OFFER;
-                    break;
-                case TNSRTCSdpType.PRANSWER:
-                    nativeType = NSCRTCSdpType.PRANSWER;
-                    break;
-                case TNSRTCSdpType.ROLLBACK:
-                    nativeType = NSCRTCSdpType.ROLLBACK;
-                    break;
-            }
-            this._sessionDescription = NSCRTCSessionDescription.alloc().initWithTypeDescription(nativeType, sdp);
+            const [type, sdp] = args.length === 1 ? [args[0]?.type, args[0]?.sdp] : args;
+            this._sessionDescription = NSCRTCSessionDescription.alloc().initWithTypeDescription(toNativeType(type), sdp ?? '');
         }
     }
 
@@ -38,13 +38,15 @@ export class TNSRTCSessionDescription {
                 return TNSRTCSdpType.OFFER;
             case NSCRTCSdpType.PRANSWER:
                 return TNSRTCSdpType.PRANSWER;
+            case NSCRTCSdpType.ROLLBACK:
+                return TNSRTCSdpType.ROLLBACK;
             default:
                 return null;
         }
     }
 
     public static fromNative(sdp) {
-        return new TNSRTCSessionDescription(sdp);
+        return sdp ? new TNSRTCSessionDescription(sdp) : null;
     }
 
     public get sdp(): string {
@@ -61,6 +63,10 @@ export class TNSRTCSessionDescription {
 
     public get ios() {
         return this._sessionDescription.sessionDescription;
+    }
+
+    public get android() {
+        return null;
     }
 
 }

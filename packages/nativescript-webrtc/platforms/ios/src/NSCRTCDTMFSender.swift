@@ -33,7 +33,12 @@
             
         }
         
-        @objc public func insertDTMF(tones: String, duration: Double, interToneGap: Double) {
-            _sender.insertDtmf(tones, duration: duration, interToneGap: interToneGap)
+        public var canInsertDTMF: Bool {
+            return _sender.canInsertDtmf
+        }
+
+        // duration and interToneGap are in milliseconds, as in the W3C API.
+        @objc public func insertDTMF(tones: String, duration: Double, interToneGap: Double) -> Bool {
+            return _sender.insertDtmf(tones, duration: duration / 1000, interToneGap: interToneGap / 1000)
         }
     }

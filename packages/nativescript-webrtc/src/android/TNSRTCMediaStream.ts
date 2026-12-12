@@ -70,7 +70,7 @@ export class TNSRTCMediaStream extends TNSRTCMediaStreamBase {
     }
 
     public static fromNative(stream) {
-        return new TNSRTCMediaStream(stream);
+        return stream ? new TNSRTCMediaStream(stream) : null;
     }
 
     public get instance() {

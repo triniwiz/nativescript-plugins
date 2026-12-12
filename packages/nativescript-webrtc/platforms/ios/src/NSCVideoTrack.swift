@@ -25,52 +25,35 @@ import WebRTC
     }
     
     public func applyConstraints(constraints: NSCRTCMediaTrackConstraints, listener: @escaping (_ error : String?) -> ()) {
-        if (constraints.facingMode != nil) {
-            let facingMode = constraints.facingMode;
-            let useFrontCamera = facingMode == nil || !facingMode!.elementsEqual("environment")
-            let capturer = NSCRTCMediaDevices.videoTrackcapturerMap[_videoTrack.trackId]
-            if (capturer != nil) {
-                if (!capturer!.position.elementsEqual(constraints.facingMode!)) {
-                    if (capturer?.capturer != nil) {
-                        
-                        let devices = RTCCameraVideoCapturer.captureDevices()
-                        var selectedDevice: AVCaptureDevice?
-                        let pos = useFrontCamera
-                            ? AVCaptureDevice.Position.front
-                            : AVCaptureDevice.Position.back
-                        for device in devices {
-                            if(device.position == pos){
-                                selectedDevice = device
-                                break
-                            }
-                        }
-                        
-                        let w = capturer!.width
-                        let h = capturer!.height
-                        
-                        let format = NSCRTCMediaDevices.selectFormatForDevice(device: selectedDevice!, width: Int32(w), height: Int32(h), capturer: capturer!.capturer!)
-                        let fps = NSCRTCMediaDevices.selectFpsForFormat(format: format)
-                        
-                        capturer?.capturer!.startCapture(with: selectedDevice!, format: format, fps: Int(fps)) { (e: Error?) in
-                            if(e != nil){
-                                DispatchQueue.main.async {
-                                    listener(e!.localizedDescription)
-                                }
-                            }else{
-                                capturer?.position = useFrontCamera ? "user":"environment"
-                                NSCRTCMediaDevices.videoTrackcapturerMap[self._videoTrack.trackId] = capturer
-                                DispatchQueue.main.async {
-                                    listener(nil)
-                                }
-                            }
-                        }
-                        
-                        
-                    }
+        guard let facingMode = constraints.facingMode,
+              let capturer = NSCRTCMediaDevices.videoTrackcapturerMap[_videoTrack.trackId],
+              let cameraCapturer = capturer.capturer,
+              capturer.position != facingMode else {
+            listener(nil)
+            return
+        }
+        let useFrontCamera = facingMode != "environment"
+        let pos = useFrontCamera ? AVCaptureDevice.Position.front : AVCaptureDevice.Position.back
+        guard let selectedDevice = RTCCameraVideoCapturer.captureDevices().first(where: { $0.position == pos }) else {
+            listener("OverconstrainedError: no camera matches facingMode")
+            return
+        }
+        guard let format = NSCRTCMediaDevices.selectFormat(device: selectedDevice, width: capturer.width, height: capturer.height, frameRate: capturer.frameRate, capturer: cameraCapturer) else {
+            listener("NotReadableError: the camera has no usable capture format")
+            return
+        }
+        let fps = NSCRTCMediaDevices.selectFps(format: format, frameRate: capturer.frameRate)
+        cameraCapturer.startCapture(with: selectedDevice, format: format, fps: fps) { (e: Error?) in
+            DispatchQueue.main.async {
+                if let e = e {
+                    listener("NotReadableError: \(e.localizedDescription)")
+                } else {
+                    capturer.position = useFrontCamera ? "user" : "environment"
+                    capturer.deviceId = selectedDevice.uniqueID
+                    NSCRTCMediaStreamTrack.labels[self._videoTrack.trackId] = selectedDevice.localizedName
+                    listener(nil)
                 }
-                
             }
         }
-        
     }
 }

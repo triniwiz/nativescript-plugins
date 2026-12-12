@@ -13,10 +13,6 @@ public class NSCRTCAudioTrack extends NSCRTCMediaStreamTrack {
         audioTrack = track;
     }
 
-    public void stop() {
-        audioTrack.setEnabled(false);
-    }
-
     public void setEnabled(boolean enabled) {
         audioTrack.setEnabled(enabled);
     }

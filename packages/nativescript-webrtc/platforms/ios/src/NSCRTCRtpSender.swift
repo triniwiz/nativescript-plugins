@@ -44,10 +44,7 @@ import WebRTC
     
     public var track: NSCRTCMediaStreamTrack? {
         get {
-            if(sender.track != nil){
-                return NSCRTCMediaStreamTrack(track: _sender.track!)
-            }
-            return nil
+            return NSCRTCMediaStreamTrack.wrap(_sender.track)
         }
     }
     
@@ -56,8 +53,24 @@ import WebRTC
             return NSCRTCRtpParameters(parameters: _sender.parameters)
         }
     }
+
+    // RTCRtpSender only logs a rejected update, so read the encodings back to detect one.
+    public func setParameters(parameters: NSCRTCRtpParameters) -> Bool {
+        let wanted = parameters.parameters.encodings
+        _sender.parameters = parameters.parameters
+        let applied = _sender.parameters.encodings
+        if applied.count != wanted.count {
+            return false
+        }
+        for (a, b) in zip(applied, wanted) {
+            if a.isActive != b.isActive || a.maxBitrateBps != b.maxBitrateBps || a.maxFramerate != b.maxFramerate || a.scaleResolutionDownBy != b.scaleResolutionDownBy {
+                return false
+            }
+        }
+        return true
+    }
     
-    public func replaceTrack(track: NSCRTCMediaStreamTrack) {
-        _sender.track = track.mediaStreamTrack
+    public func replaceTrack(track: NSCRTCMediaStreamTrack?) {
+        _sender.track = track?.mediaStreamTrack
     }
 }

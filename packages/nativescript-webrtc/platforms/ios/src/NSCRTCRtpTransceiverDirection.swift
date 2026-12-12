@@ -16,6 +16,7 @@ public enum NSCRTCRtpTransceiverDirection: Int, RawRepresentable {
     case SEND_ONLY
     case SEND_RECV
     case NONE
+    case STOPPED
     
     public typealias RawValue = String
     public var rawValue: RawValue {
@@ -30,6 +31,8 @@ public enum NSCRTCRtpTransceiverDirection: Int, RawRepresentable {
             return "sendrecv"
         case .NONE:
             return ""
+        case .STOPPED:
+            return "stopped"
         }
     }
     
@@ -43,6 +46,8 @@ public enum NSCRTCRtpTransceiverDirection: Int, RawRepresentable {
             self = .SEND_ONLY
         case "sendrecv":
             self = .SEND_RECV
+        case "stopped":
+            self = .STOPPED
         default:
             self = .INACTIVE
         }
@@ -58,8 +63,9 @@ public enum NSCRTCRtpTransceiverDirection: Int, RawRepresentable {
             self = .SEND_ONLY
         case .sendRecv:
             self = .SEND_RECV
+        case .stopped:
+            self = .STOPPED
         default:
-            // .stopped (and any future value) has no W3C-facing equivalent here.
             self = .INACTIVE
         }
     }
@@ -76,6 +82,8 @@ public enum NSCRTCRtpTransceiverDirection: Int, RawRepresentable {
             return RTCRtpTransceiverDirection.sendRecv
         case .NONE:
             return RTCRtpTransceiverDirection.inactive
+        case .STOPPED:
+            return RTCRtpTransceiverDirection.stopped
         }
     }
 }

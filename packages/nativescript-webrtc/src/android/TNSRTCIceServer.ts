@@ -2,19 +2,18 @@ import { TNSRTCIceServerBase } from '../base/TNSRTCIceServerBase';
 
 export class TNSRTCIceServer extends TNSRTCIceServerBase {
 
-    constructor(urls: Array<string>, username?: string, credential?: string) {
-        super(urls, username, credential);
-        const array = Array.create('java.lang.String', urls.length);
-            const length = urls.length;
-            for(let i = 0; i < length;i++){
-                array[i] = urls[i];
-            }
-        if (urls && !username && !credential) {
+    constructor(urls: Array<string> | string, username?: string, credential?: string) {
+        const list = Array.isArray(urls) ? urls : [urls];
+        super(list, username, credential);
+        const array = Array.create('java.lang.String', list.length);
+        for (let i = 0; i < list.length; i++) {
+            array[i] = String(list[i]);
+        }
+        if (username == null && credential == null) {
             this.server = new io.github.triniwiz.plugins.webrtc.NSCRTCIceServer(array);
         } else {
-            this.server = new io.github.triniwiz.plugins.webrtc.NSCRTCIceServer(array, username, credential);
+            this.server = new io.github.triniwiz.plugins.webrtc.NSCRTCIceServer(array, username ?? null, credential ?? null);
         }
-
     }
 
     public get credential(): string {
@@ -35,7 +34,7 @@ export class TNSRTCIceServer extends TNSRTCIceServerBase {
     }
 
     public get android() {
-        return this.iceServer();
+        return this.iceServer;
     }
 
     public get instance() {

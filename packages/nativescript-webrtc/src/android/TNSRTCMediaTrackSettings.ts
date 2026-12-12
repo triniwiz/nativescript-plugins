@@ -6,7 +6,7 @@ export class TNSRTCMediaTrackSettings {
     }
 
     public static fromNative(settings) {
-        return new TNSRTCMediaTrackSettings(settings);
+        return settings ? new TNSRTCMediaTrackSettings(settings) : null;
     }
 
     public get width(): number {

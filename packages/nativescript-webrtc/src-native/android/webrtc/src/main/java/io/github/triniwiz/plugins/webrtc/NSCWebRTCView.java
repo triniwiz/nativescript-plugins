@@ -51,66 +51,46 @@ public class NSCWebRTCView extends SurfaceViewRenderer {
         super.setMirror(mirror);
     }
 
-    public void setVideoTrack(VideoTrack track) {
-        if (this.track != null) {
-            track.removeSink(this);
+    private void detach() {
+        if (track instanceof VideoTrack && !track.isDisposed()) {
+            ((VideoTrack) track).removeSink(this);
         }
-        this.track = track;
-        track.addSink(this);
+        track = null;
+    }
+
+    private void attach(VideoTrack videoTrack) {
+        detach();
+        track = videoTrack;
+        videoTrack.addSink(this);
+    }
+
+    public void setVideoTrack(VideoTrack track) {
+        attach(track);
     }
 
     public void setSrcObject(NSCRTCMediaStream stream) {
-        mediaStream = stream.getStream();
-        if (mediaStream.videoTracks.size() > 0) {
-            VideoTrack track = mediaStream.videoTracks.get(0);
-            if (this.track != null) {
-                ((VideoTrack) this.track).removeSink(this);
-            }
-            this.track = track;
-            track.addSink(this);
-        }
+        setSrcObject(stream.getStream());
     }
 
     public void setSrcObject(MediaStream stream) {
         mediaStream = stream;
         if (mediaStream.videoTracks.size() > 0) {
-            VideoTrack track = mediaStream.videoTracks.get(0);
-            if (this.track != null) {
-                ((VideoTrack) this.track).removeSink(this);
-            }
-            this.track = track;
-            track.addSink(this);
+            attach(mediaStream.videoTracks.get(0));
         }
     }
 
     public void setSrcObject(NSCRTCMediaStreamTrack track) {
-        MediaStreamTrack mediaStreamTrack = track.getMediaStreamTrack();
-        if (mediaStreamTrack != null) {
-            if (mediaStreamTrack instanceof org.webrtc.AudioTrack) return;
-            if (this.track != null) {
-                ((VideoTrack) this.track).removeSink(this);
-            }
-            try {
-                this.track = mediaStreamTrack;
-                VideoTrack videoTrack = (VideoTrack) mediaStreamTrack;
-                videoTrack.addSink(this);
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }
+        setSrcObject(track.getMediaStreamTrack());
     }
 
     public void setSrcObject(MediaStreamTrack track) {
-        if (track instanceof org.webrtc.AudioTrack) return;
-        if (this.track != null) {
-            ((VideoTrack) this.track).removeSink(this);
-        }
-        try {
-            this.track = track;
-            VideoTrack videoTrack = (VideoTrack) track;
-            videoTrack.addSink(this);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        if (!(track instanceof VideoTrack)) return;
+        attach((VideoTrack) track);
+    }
+
+    public void clearSrcObject() {
+        detach();
+        mediaStream = null;
+        clearImage();
     }
 }

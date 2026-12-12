@@ -23,7 +23,13 @@ public class NSCRTCMediaTrackConstraints {
         constraints.put("facingMode", mode);
     }
 
+    @Nullable
     public String getFacingMode() {
-        return (String) constraints.get("facingMode");
+        return NSCRTCMediaDevices.stringConstraint(constraints, "facingMode");
+    }
+
+    @Nullable
+    Integer getInt(String key) {
+        return NSCRTCMediaDevices.intConstraint(constraints, key);
     }
 }

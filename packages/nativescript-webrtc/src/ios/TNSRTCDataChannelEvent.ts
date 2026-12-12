@@ -16,6 +16,6 @@ export class TNSRTCDataChannelEvent extends TNSRTCDataChannelEventBase {
     }
 
     public static fromNative(event) {
-        return new TNSRTCDataChannelEvent(event);
+        return event ? new TNSRTCDataChannelEvent(event) : null;
     }
 }

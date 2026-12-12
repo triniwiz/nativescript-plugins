@@ -1,13 +1,22 @@
 import { TNSRTCMediaStreamConstraints } from './TNSRTCMediaStreamConstraints';
 import { TNSRTCMediaStream } from './TNSRTCMediaStream';
 import { TNSMediaDevicesInfo } from '../core/TNSMediaDevicesInfo';
+import { toDomError } from './utils';
+
+function toNativeConstraints(constraints: TNSRTCMediaStreamConstraints | { audio?: any; video?: any }) {
+    if (constraints instanceof TNSRTCMediaStreamConstraints) {
+        return constraints.instance;
+    }
+    return new TNSRTCMediaStreamConstraints(constraints?.audio, constraints?.video).instance;
+}
 
 export class TNSRTCMediaDevices {
+    /** Requests camera/microphone access as needed; rejects with NotAllowedError, NotFoundError, OverconstrainedError or NotReadableError. */
     public static getUserMedia(constraints: TNSRTCMediaStreamConstraints): Promise<TNSRTCMediaStream> {
         return new Promise((resolve, reject) => {
-            NSCRTCMediaDevices.getUserMediaWithConstraintsListener(constraints.instance, (stream: NSCRTCMediaStream, error) => {
+            NSCRTCMediaDevices.getUserMediaWithConstraintsListener(toNativeConstraints(constraints), (stream: NSCRTCMediaStream, error) => {
                 if (error) {
-                    reject(error);
+                    reject(toDomError(error));
                 } else {
                     resolve(TNSRTCMediaStream.fromNative(stream));
                 }
@@ -17,9 +26,9 @@ export class TNSRTCMediaDevices {
 
     public static getDisplayMedia(constraints: TNSRTCMediaStreamConstraints): Promise<TNSRTCMediaStream> {
         return new Promise((resolve, reject) => {
-            NSCRTCMediaDevices.getDisplayMediaWithConstraintsListener(constraints.instance, (stream: NSCRTCMediaStream, error) => {
+            NSCRTCMediaDevices.getDisplayMediaWithConstraintsListener(toNativeConstraints(constraints), (stream: NSCRTCMediaStream, error) => {
                 if (error) {
-                    reject(error);
+                    reject(toDomError(error, 'NotAllowedError'));
                 } else {
                     resolve(TNSRTCMediaStream.fromNative(stream));
                 }

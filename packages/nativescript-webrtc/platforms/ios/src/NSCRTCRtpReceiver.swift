@@ -23,4 +23,16 @@ import WebRTC
             return _rtpReceiver
         }
     }
+
+    public var id: String {
+        return _rtpReceiver.receiverId
+    }
+
+    public var track: NSCRTCMediaStreamTrack? {
+        return NSCRTCMediaStreamTrack.wrap(_rtpReceiver.track)
+    }
+
+    public var parameters: NSCRTCRtpParameters {
+        return NSCRTCRtpParameters(parameters: _rtpReceiver.parameters)
+    }
 }

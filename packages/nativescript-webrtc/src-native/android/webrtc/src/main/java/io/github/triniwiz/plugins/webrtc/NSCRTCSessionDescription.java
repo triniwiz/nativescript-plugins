@@ -29,6 +29,9 @@ public class NSCRTCSessionDescription {
             case PRANSWER:
                 sdpType = SessionDescription.Type.PRANSWER;
                 break;
+            case ROLLBACK:
+                sdpType = SessionDescription.Type.ROLLBACK;
+                break;
             default:
                 sdpType = null;
         }
@@ -43,6 +46,8 @@ public class NSCRTCSessionDescription {
                 return NSCRTCSdpType.ANSWER;
             case PRANSWER:
                 return NSCRTCSdpType.PRANSWER;
+            case ROLLBACK:
+                return NSCRTCSdpType.ROLLBACK;
             default:
                 return null;
         }

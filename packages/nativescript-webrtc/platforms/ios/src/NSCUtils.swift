@@ -18,6 +18,31 @@ import AVFoundation
     public static func getLongUUID() -> Int64 {
         return 0
     }
+
+    // "<DOMException name>: <message>", parsed back into Error.name on the JS side.
+    // RTCPeerConnectionErrorDomain carries webrtc::RTCErrorType as the code where libwebrtc provides one.
+    static func domError(_ error: Error, fallback: String = "OperationError") -> String {
+        let nsError = error as NSError
+        let message = nsError.localizedDescription
+        var name = fallback
+        if nsError.domain.hasSuffix("RTCPeerConnectionErrorDomain") || nsError.domain.hasSuffix("RTCRtpTransceiverErrorDomain") {
+            switch nsError.code {
+            case 6:
+                name = "InvalidStateError"
+            case 7:
+                name = "InvalidModificationError"
+            default:
+                break
+            }
+        }
+        if name == fallback {
+            let lower = message.lowercased()
+            if lower.contains("wrong state") || lower.contains("closed") || lower.contains("shut down") {
+                name = "InvalidStateError"
+            }
+        }
+        return "\(name): \(message)"
+    }
 }
 
 @objc(NSCAVCaptureState)

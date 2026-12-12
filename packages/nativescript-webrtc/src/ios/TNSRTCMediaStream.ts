@@ -15,6 +15,10 @@ export class TNSRTCMediaStream extends TNSRTCMediaStreamBase {
         return this._stream ? this._stream.getId : null;
     }
 
+    public get active(): boolean {
+        return this.tracks.some((track) => track.readyState === 'live');
+    }
+
     public get videoTracks(): Array<TNSRTCVideoTrack> {
         const array = [];
         const nativeArray = this._stream ? this._stream.videoTracks : [];
@@ -72,7 +76,7 @@ export class TNSRTCMediaStream extends TNSRTCMediaStreamBase {
     }
 
     public static fromNative(stream) {
-        return new TNSRTCMediaStream(stream);
+        return stream ? new TNSRTCMediaStream(stream) : null;
     }
 
     public get instance() {

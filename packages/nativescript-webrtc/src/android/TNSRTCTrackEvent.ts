@@ -14,19 +14,15 @@ export class TNSRTCTrackEvent extends TNSRTCTrackEventBase {
     constructor(event) {
         super(event);
         this._event = event;
-        const track = this._event.getMediaTrack();
-        this._mediaTrack = track ? TNSRTCMediaStreamTrack.fromNative(track) : null;
-        const transceiver = this._event.getTransceiver();
-        this._transceiver = transceiver ? TNSRTCRtpTransceiver.fromNative(transceiver) : null;
-        const receiver = event.getReceiver();
-        this._receiver = receiver ? TNSRTCRtpReceiver.fromNative(receiver) : null;
+        this._mediaTrack = TNSRTCMediaStreamTrack.fromNative(event.getMediaTrack());
+        this._transceiver = TNSRTCRtpTransceiver.fromNative(event.getTransceiver());
+        this._receiver = TNSRTCRtpReceiver.fromNative(event.getReceiver());
         const array = [];
-        const nativeArray = this._event.getStreams();
+        const nativeArray = event.getStreams();
         if (nativeArray) {
             const size = nativeArray.size();
             for (let i = 0; i < size; i++) {
-                const stream = nativeArray.get(i);
-                array.push(TNSRTCMediaStream.fromNative(stream));
+                array.push(TNSRTCMediaStream.fromNative(nativeArray.get(i)));
             }
         }
         this._streams = array;
@@ -53,6 +49,6 @@ export class TNSRTCTrackEvent extends TNSRTCTrackEventBase {
     }
 
     public static fromNative(event) {
-        return new TNSRTCTrackEvent(event);
+        return event ? new TNSRTCTrackEvent(event) : null;
     }
 }
