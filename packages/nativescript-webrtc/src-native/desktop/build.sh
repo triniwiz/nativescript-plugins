@@ -136,7 +136,11 @@ else
 fi
 
 if [ "$TARGET" = xbox ]; then
-    PY=$(command -v python3 || command -v python || true)
+    PY=
+    # the Microsoft Store alias resolves but exits 49 without running anything
+    for c in python3 python; do
+        if command -v "$c" >/dev/null && "$c" --version >/dev/null 2>&1; then PY=$(command -v "$c"); break; fi
+    done
     if [ -n "$PY" ]; then
         "$PY" -I "$HERE/xbox/audit_imports.py" "$PLATFORM_DIR" ${XBOX_AUDIT_BASELINE:+--baseline "$XBOX_AUDIT_BASELINE"}
     else

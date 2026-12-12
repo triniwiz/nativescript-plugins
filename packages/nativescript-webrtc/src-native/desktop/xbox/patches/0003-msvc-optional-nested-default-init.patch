@@ -1,0 +1,25 @@
+build: construct RtpStreamConfig::Rtx explicitly for newer MSVC STLs
+
+Apply in: src/                                   Pinned to: livekit/libwebrtc a6e44487fb2a
+
+Why: RtpStreamConfig declares std::optional<Rtx> while Rtx, a nested struct
+with default member initializers, is still incomplete. The MSVC STL in
+14.5x constrains optional::emplace() on is_constructible_v<Rtx>, which clang
+evaluates and caches as false there, so emplace() with no arguments fails to
+compile in rtp_config.cc.
+
+What: emplace a value-initialized Rtx, which only needs the move constructor.
+
+diff --git a/call/rtp_config.cc b/call/rtp_config.cc
+index 3e04b3b..83bc9bc 100644
+--- a/call/rtp_config.cc
++++ b/call/rtp_config.cc
+@@ -255,7 +255,7 @@ RtpStreamConfig RtpConfig::GetStreamConfig(size_t index) const {
+   stream_config.raw_payload = raw_payload;
+   if (!rtx.ssrcs.empty()) {
+     RTC_DCHECK_EQ(ssrcs.size(), rtx.ssrcs.size());
+-    auto& stream_config_rtx = stream_config.rtx.emplace();
++    auto& stream_config_rtx = stream_config.rtx.emplace(RtpStreamConfig::Rtx());
+     stream_config_rtx.ssrc = rtx.ssrcs[index];
+     stream_config_rtx.payload_type = rtx.payload_type;
+   }

@@ -11,8 +11,8 @@
         m150_release branch);
       * LiveKit's four Windows patches are taken from the webrtc-sys crate in the Cargo registry
         (or downloaded at the pinned rust-sdks commit) and SHA-256 checked;
-      * three Xbox patches from .\patches: stdlib TaskQueue (no USER32 message loop), null desktop
-        capture, and /MD (dynamic CRT) for a non-component build;
+      * four patches from .\patches: stdlib TaskQueue (no USER32 message loop), null desktop
+        capture, /MD (dynamic CRT) for a non-component build, and a fix for newer MSVC STLs;
       * Xbox gn args (see README.md for the reason behind each);
       * post-build checks: the ninja files carry the expected defines and webrtc.lib is /MD only.
 
@@ -71,7 +71,7 @@ $LiveKitPatches = [ordered]@{
     'ssl_verify_callback_with_native_handle' = '55042fe99107439e88e56cddec4f5caf8c8a92e72f2e035ac8e37d52aaecb20c'
     'external_audio_source'                 = 'bda540981b17d38bf8be1b256c1ed862880a140a834162b914cdc376cb5a4abc'
 }
-$XboxSrcPatches   = @('0001-xbox-stdlib-task-queue.patch', '0002-xbox-null-desktop-capture.patch')
+$XboxSrcPatches   = @('0001-xbox-stdlib-task-queue.patch', '0002-xbox-null-desktop-capture.patch', '0003-msvc-optional-nested-default-init.patch')
 $XboxBuildPatches = @('0001-win-dynamic-crt.patch')
 $HostCrtVersion   = [version]'14.52.37029.0'  # msvcp140.dll the Xbox host ships (Dec 2026)
 
@@ -265,6 +265,10 @@ foreach ($p in $LiveKitPatches.Keys) {
 Step 'Xbox patches'
 foreach ($p in $XboxSrcPatches) { Apply-Patch (Join-Path $PatchDir $p) $src }
 foreach ($p in $XboxBuildPatches) { Apply-Patch (Join-Path $PatchDir "build\$p") (Join-Path $src 'build') }
+
+# The sync hook only takes commits with a Gerrit Change-Id, which LiveKit's lack: it writes commit
+# time 0, and the link /TIMESTAMP derived from that is negative, which lld-link rejects.
+Invoke-Checked 'python3.bat' @((Join-Path $src 'build\util\lastchange.py'), '-s', $src, '--filter=.', '-o', (Join-Path $src 'build\util\LASTCHANGE'))
 
 # ---------------------------------------------------------------------------------------------
 Step "gn gen $OutName"
