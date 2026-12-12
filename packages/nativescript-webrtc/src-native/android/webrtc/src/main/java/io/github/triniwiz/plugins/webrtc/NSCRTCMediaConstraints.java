@@ -27,6 +27,13 @@ public class NSCRTCMediaConstraints {
 
     public NSCRTCMediaConstraints() { }
 
+    public boolean hasMandatory(String key) {
+        for (KeyValue keyValue : mandatory) {
+            if (keyValue.key.equals(key)) return true;
+        }
+        return false;
+    }
+
     public String toJSON(){
         Gson gson = new Gson();
         return gson.toJson(this);

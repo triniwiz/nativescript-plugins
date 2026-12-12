@@ -8,6 +8,14 @@ import { TNSRTCDataChannelInit } from '../core/TNSRTCDataChannelInit';
 import { TNSRTCDataChannel } from './TNSRTCDataChannel';
 import { TNSRTCMediaConstraints } from '../core/TNSRTCMediaConstraints';
 import { TNSRTCDataChannelEvent, TNSRTCMediaStream, TNSRTCTrackEvent } from './';
+
+function toNativeConstraints(mediaConstraints: TNSRTCMediaConstraints) {
+    const constraints = NSCRTCMediaConstraints.new();
+    const pairs = (list: TNSRTCMediaConstraints['mandatory']) => NSArray.arrayWithArray((list ?? []).map((c) => NSCRTCKeyValue.alloc().initWithKeyValue(c.key, c.value)));
+    constraints.mandatory = pairs(mediaConstraints?.mandatory);
+    constraints.optional = pairs(mediaConstraints?.optional);
+    return constraints;
+}
 import { TNSRTCConfiguration } from './TNSRTCConfiguration';
 
 declare var NSCRTCPeerConnection, NSCRTCSdpType, NSCRTCPeerConnectionState,
@@ -202,20 +210,7 @@ export class TNSRTCPeerConnection {
 
     public createAnswer(mediaConstraints: TNSRTCMediaConstraints): Promise<TNSRTCSessionDescription> {
         return new Promise((resolve, reject) => {
-            const constraints = NSCRTCMediaConstraints.new();
-            if (mediaConstraints.mandatory) {
-                for (let constraint of mediaConstraints.mandatory) {
-                    const keyValue = NSCRTCKeyValue.alloc().initWithKeyValue(constraint.key, constraint.value);
-                    constraints.mandatory.arrayByAddingObject(keyValue);
-                }
-            }
-
-            if (mediaConstraints.optional) {
-                for (let constraint of mediaConstraints.optional) {
-                    const keyValue = NSCRTCKeyValue.alloc().initWithKeyValue(constraint.key, constraint.value);
-                    constraints.mandatory.arrayByAddingObject(keyValue);
-                }
-            }
+            const constraints = toNativeConstraints(mediaConstraints);
             this.ios.createAnswerWithMediaConstraintsListener(constraints, (sdp, error) => {
                 if (error) {
                     reject(error);
@@ -227,20 +222,7 @@ export class TNSRTCPeerConnection {
     }
 
     public createOffer(mediaConstraints: TNSRTCMediaConstraints): Promise<TNSRTCSessionDescription> {
-        const constraints = NSCRTCMediaConstraints.new();
-        if (mediaConstraints.mandatory) {
-            for (let constraint of mediaConstraints.mandatory) {
-                const keyValue = NSCRTCKeyValue.alloc().initWithKeyValue(constraint.key, constraint.value);
-                constraints.mandatory.arrayByAddingObject(keyValue);
-            }
-        }
-
-        if (mediaConstraints.optional) {
-            for (let constraint of mediaConstraints.optional) {
-                const keyValue = NSCRTCKeyValue.alloc().initWithKeyValue(constraint.key, constraint.value);
-                constraints.mandatory.arrayByAddingObject(keyValue);
-            }
-        }
+        const constraints = toNativeConstraints(mediaConstraints);
 
         return new Promise((resolve, reject) => {
             this.ios.createOfferWithMediaConstraintsListener(constraints, (sdp, error) => {

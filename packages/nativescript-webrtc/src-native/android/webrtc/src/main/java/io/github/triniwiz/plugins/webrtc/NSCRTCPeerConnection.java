@@ -1,6 +1,8 @@
 package io.github.triniwiz.plugins.webrtc;
 
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 
 import org.webrtc.AudioTrack;
@@ -44,6 +46,8 @@ public class NSCRTCPeerConnection {
     static PeerConnectionFactory factory;
     private Context context;
     static final ExecutorService executor = Executors.newSingleThreadExecutor();
+    // WebRTC reports on its own threads; JS listeners run on the main thread.
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private NSCOnConnectionStateChangeListener onConnectionStateChangeListener;
     private NSCOnTrackListener onTrackListener;
     private NSCOnRemoveTrackListener onRemoveTrackListener;
@@ -87,23 +91,23 @@ public class NSCRTCPeerConnection {
         executor.execute(() -> connection = factory.createPeerConnection(configuration.getConfiguration(), new PeerConnection.Observer() {
             @Override
             public void onConnectionChange(PeerConnection.PeerConnectionState newState) {
-                if (onConnectionStateChangeListener != null) {
-                    onConnectionStateChangeListener.onChange();
-                }
+                MAIN.post(() -> {
+                    if (onConnectionStateChangeListener != null) onConnectionStateChangeListener.onChange();
+                });
             }
 
             @Override
             public void onSignalingChange(PeerConnection.SignalingState signalingState) {
-                if (onSignalingStateChangeListener != null) {
-                    onSignalingStateChangeListener.onSignalingStateChange();
-                }
+                MAIN.post(() -> {
+                    if (onSignalingStateChangeListener != null) onSignalingStateChangeListener.onSignalingStateChange();
+                });
             }
 
             @Override
             public void onIceConnectionChange(PeerConnection.IceConnectionState iceConnectionState) {
-                if (onIceConnectionChangeListener != null) {
-                    onIceConnectionChangeListener.onChange();
-                }
+                MAIN.post(() -> {
+                    if (onIceConnectionChangeListener != null) onIceConnectionChangeListener.onChange();
+                });
             }
 
             @Override
@@ -112,16 +116,16 @@ public class NSCRTCPeerConnection {
 
             @Override
             public void onIceGatheringChange(PeerConnection.IceGatheringState iceGatheringState) {
-                if (onIceGatheringStateChangeListener != null) {
-                    onIceGatheringStateChangeListener.onIceGatheringStateChange();
-                }
+                MAIN.post(() -> {
+                    if (onIceGatheringStateChangeListener != null) onIceGatheringStateChangeListener.onIceGatheringStateChange();
+                });
             }
 
             @Override
             public void onIceCandidate(IceCandidate iceCandidate) {
-                if (onIceCandidateListener != null) {
-                    onIceCandidateListener.onIceCandidate(new NSCRTCIceCandidate(iceCandidate));
-                }
+                MAIN.post(() -> {
+                    if (onIceCandidateListener != null) onIceCandidateListener.onIceCandidate(new NSCRTCIceCandidate(iceCandidate));
+                });
             }
 
             @Override
@@ -131,30 +135,31 @@ public class NSCRTCPeerConnection {
 
             @Override
             public void onAddStream(MediaStream mediaStream) {
-                if (onAddStreamListener != null) {
-                    onAddStreamListener.onAddStream(new NSCRTCMediaStream(mediaStream));
-                }
+                MAIN.post(() -> {
+                    if (onAddStreamListener != null) onAddStreamListener.onAddStream(new NSCRTCMediaStream(mediaStream));
+                });
             }
 
             @Override
             public void onRemoveStream(MediaStream mediaStream) {
-                if (onRemoveStreamListener != null) {
-                    onRemoveStreamListener.onRemoveStream(new NSCRTCMediaStream(mediaStream));
-                }
+                MAIN.post(() -> {
+                    if (onRemoveStreamListener != null) onRemoveStreamListener.onRemoveStream(new NSCRTCMediaStream(mediaStream));
+                });
             }
 
             @Override
             public void onDataChannel(DataChannel dataChannel) {
-                if (onDataChannelListener != null) {
-                    onDataChannelListener.onDataChannel(new NSCRTCDataChannelEvent(new NSCRTCDataChannel(dataChannel)));
-                }
+                final NSCRTCDataChannelEvent event = new NSCRTCDataChannelEvent(new NSCRTCDataChannel(dataChannel));
+                MAIN.post(() -> {
+                    if (onDataChannelListener != null) onDataChannelListener.onDataChannel(event);
+                });
             }
 
             @Override
             public void onRenegotiationNeeded() {
-                if (onNegotiationNeededListener != null) {
-                    onNegotiationNeededListener.onNegotiationNeeded();
-                }
+                MAIN.post(() -> {
+                    if (onNegotiationNeededListener != null) onNegotiationNeededListener.onNegotiationNeeded();
+                });
             }
 
             @Override
@@ -166,10 +171,10 @@ public class NSCRTCPeerConnection {
             @Override
             public void onTrack(RtpTransceiver rtpTransceiver) {
                 remoteTransceivers.put(NSCUtils.getUUID(), rtpTransceiver);
-                if (onTrackListener != null) {
-                    NSCRTCTrackEvent event = new NSCRTCTrackEvent(new NSCRTCRtpReceiver(rtpTransceiver.getReceiver()), null, new NSCRTCMediaStreamTrack(rtpTransceiver.getReceiver().track()), new NSCRTCRtpTransceiver(rtpTransceiver));
-                    onTrackListener.onTrack(event);
-                }
+                final NSCRTCTrackEvent event = new NSCRTCTrackEvent(new NSCRTCRtpReceiver(rtpTransceiver.getReceiver()), null, new NSCRTCMediaStreamTrack(rtpTransceiver.getReceiver().track()), new NSCRTCRtpTransceiver(rtpTransceiver));
+                MAIN.post(() -> {
+                    if (onTrackListener != null) onTrackListener.onTrack(event);
+                });
             }
         }));
     }
@@ -381,18 +386,18 @@ public class NSCRTCPeerConnection {
         executor.execute(() -> {
             if (connection != null) {
 
-                if (!mediaConstraints.mandatory.contains(new NSCRTCMediaConstraints.KeyValue("OfferToReceiveVideo", "true")) || !mediaConstraints.mandatory.contains(new NSCRTCMediaConstraints.KeyValue("OfferToReceiveVideo", "false"))) {
+                if (!mediaConstraints.hasMandatory("OfferToReceiveVideo")) {
                     mediaConstraints.mandatory.add(new NSCRTCMediaConstraints.KeyValue("OfferToReceiveVideo", "true"));
                 }
 
-                if (!mediaConstraints.mandatory.contains(new NSCRTCMediaConstraints.KeyValue("OfferToReceiveAudio", "true")) || !mediaConstraints.mandatory.contains(new NSCRTCMediaConstraints.KeyValue("OfferToReceiveAudio", "false"))) {
+                if (!mediaConstraints.hasMandatory("OfferToReceiveAudio")) {
                     mediaConstraints.mandatory.add(new NSCRTCMediaConstraints.KeyValue("OfferToReceiveAudio", "true"));
                 }
 
                 connection.createAnswer(new SdpObserver() {
                     @Override
                     public void onCreateSuccess(SessionDescription sessionDescription) {
-                        listener.onSuccess(NSCRTCSessionDescription.fromRTCSessionDescription(sessionDescription));
+                        MAIN.post(() -> listener.onSuccess(NSCRTCSessionDescription.fromRTCSessionDescription(sessionDescription)));
                     }
 
                     @Override
@@ -402,7 +407,7 @@ public class NSCRTCPeerConnection {
 
                     @Override
                     public void onCreateFailure(String s) {
-                        listener.onError(s);
+                        MAIN.post(() -> listener.onError(s));
                     }
 
                     @Override
@@ -418,18 +423,18 @@ public class NSCRTCPeerConnection {
         executor.execute(() -> {
             if (connection != null) {
 
-                if (!mediaConstraints.mandatory.contains(new NSCRTCMediaConstraints.KeyValue("OfferToReceiveVideo", "true")) || !mediaConstraints.mandatory.contains(new NSCRTCMediaConstraints.KeyValue("OfferToReceiveVideo", "false"))) {
+                if (!mediaConstraints.hasMandatory("OfferToReceiveVideo")) {
                     mediaConstraints.mandatory.add(new NSCRTCMediaConstraints.KeyValue("OfferToReceiveVideo", "true"));
                 }
 
-                if (!mediaConstraints.mandatory.contains(new NSCRTCMediaConstraints.KeyValue("OfferToReceiveAudio", "true")) || !mediaConstraints.mandatory.contains(new NSCRTCMediaConstraints.KeyValue("OfferToReceiveAudio", "false"))) {
+                if (!mediaConstraints.hasMandatory("OfferToReceiveAudio")) {
                     mediaConstraints.mandatory.add(new NSCRTCMediaConstraints.KeyValue("OfferToReceiveAudio", "true"));
                 }
 
                 connection.createOffer(new SdpObserver() {
                     @Override
                     public void onCreateSuccess(SessionDescription sessionDescription) {
-                        listener.onSuccess(NSCRTCSessionDescription.fromRTCSessionDescription(sessionDescription));
+                        MAIN.post(() -> listener.onSuccess(NSCRTCSessionDescription.fromRTCSessionDescription(sessionDescription)));
                     }
 
                     @Override
@@ -439,7 +444,7 @@ public class NSCRTCPeerConnection {
 
                     @Override
                     public void onCreateFailure(String s) {
-                        listener.onError(s);
+                        MAIN.post(() -> listener.onError(s));
                     }
 
                     @Override
@@ -461,7 +466,7 @@ public class NSCRTCPeerConnection {
 
                     @Override
                     public void onSetSuccess() {
-                        listener.onSuccess();
+                        MAIN.post(() -> listener.onSuccess());
                     }
 
                     @Override
@@ -471,7 +476,7 @@ public class NSCRTCPeerConnection {
 
                     @Override
                     public void onSetFailure(String s) {
-                        listener.onError(s);
+                        MAIN.post(() -> listener.onError(s));
                     }
                 }, sdp.getSessionDescription());
             }
@@ -489,7 +494,7 @@ public class NSCRTCPeerConnection {
 
                     @Override
                     public void onSetSuccess() {
-                        listener.onSuccess();
+                        MAIN.post(() -> listener.onSuccess());
                     }
 
                     @Override
@@ -499,7 +504,7 @@ public class NSCRTCPeerConnection {
 
                     @Override
                     public void onSetFailure(String s) {
-                        listener.onError(s);
+                        MAIN.post(() -> listener.onError(s));
                     }
                 }, sdp.getSessionDescription());
             }

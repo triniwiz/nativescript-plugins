@@ -51,24 +51,20 @@ public class NSCRTCMediaDevices: NSObject {
             return
         }
         
-        if (!NSCAVCaptureState.isAudioDisabled() && constraints.isAudioEnabled) {
+        if constraints.isAudioEnabled {
+            if NSCAVCaptureState.isAudioDisabled() {
+                listener(nil,ErrorDomain.audioPermissionDenied.rawValue)
+                return
+            }
             let audioTrackId = UUID().uuidString
             let audioSource = factory.audioSource(with: RTCMediaConstraints.init(mandatoryConstraints: nil, optionalConstraints: nil))
             let audioTrack = factory.audioTrack(with: audioSource, trackId: audioTrackId)
             audioTrack.isEnabled = true
             localStream.addAudioTrack(audioTrack)
-            if(NSCAVCaptureState.isVideoDisabled()){
-                listener(NSCRTCMediaStream(mediaStream: localStream) ,nil)
-                return
-            }
-            
             if !constraints.isVideoEnabled {
                 listener(NSCRTCMediaStream(mediaStream: localStream) ,nil)
                 return
             }
-        } else {
-            listener(nil,ErrorDomain.audioPermissionDenied.rawValue)
-            return
         }
         
         
@@ -141,6 +137,11 @@ public class NSCRTCMediaDevices: NSObject {
                 }
             }
             
+            guard let selectedDevice = selectedDevice ?? devices.first else {
+                listener(nil, "NotFoundError: requested camera not found")
+                return
+            }
+
             var w: Int
             var h: Int
             
@@ -170,12 +171,12 @@ public class NSCRTCMediaDevices: NSObject {
             
             
             
-            let format = selectFormatForDevice(device: selectedDevice!, width: Int32(w), height: Int32(h), capturer: capturer)
+            let format = selectFormatForDevice(device: selectedDevice, width: Int32(w), height: Int32(h), capturer: capturer)
             let fps = selectFpsForFormat(format: format)
             
             localStream.addVideoTrack(videoTrack)
             
-            capturer.startCapture(with: selectedDevice!, format: format, fps: Int(fps)) { (e: Error?) in
+            capturer.startCapture(with: selectedDevice, format: format, fps: Int(fps)) { (e: Error?) in
                 if(e != nil){
                     DispatchQueue.main.async {
                         listener(nil , e!.localizedDescription)
