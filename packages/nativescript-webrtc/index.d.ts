@@ -42,3 +42,4 @@ export declare class WebRTCView extends View {
 }
 
 export * from './src';
+export * from './src/web';

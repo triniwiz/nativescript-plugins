@@ -94,7 +94,7 @@ import WebRTC
         connection.setLocalDescription(sdp.sessionDescription) { (error) in
             DispatchQueue.main.async {
                 if(error != nil){
-                    listener(error!.localizedDescription)
+                    listener(NSCUtils.domError(error!))
                 }else{
                     listener(nil)
                 }
@@ -115,7 +115,7 @@ import WebRTC
         _connection.setRemoteDescription(sdp.sessionDescription) { (error) in
             DispatchQueue.main.async {
                 if(error != nil){
-                    listener(error!.localizedDescription)
+                    listener(NSCUtils.domError(error!))
                 }else{
                     listener(nil)
                 }
@@ -128,29 +128,88 @@ import WebRTC
             return NSCRTCPeerConnectionState(state: connection.connectionState)
         }
     }
+
+    public var iceConnectionState: String {
+        switch _connection.iceConnectionState {
+        case .new:
+            return "new"
+        case .checking:
+            return "checking"
+        case .connected:
+            return "connected"
+        case .completed:
+            return "completed"
+        case .failed:
+            return "failed"
+        case .disconnected:
+            return "disconnected"
+        case .closed:
+            return "closed"
+        default:
+            return "new"
+        }
+    }
+
+    public var iceGatheringState: String {
+        switch _connection.iceGatheringState {
+        case .gathering:
+            return "gathering"
+        case .complete:
+            return "complete"
+        default:
+            return "new"
+        }
+    }
+
+    public var signalingState: String {
+        switch _connection.signalingState {
+        case .stable:
+            return "stable"
+        case .haveLocalOffer:
+            return "have-local-offer"
+        case .haveLocalPrAnswer:
+            return "have-local-pranswer"
+        case .haveRemoteOffer:
+            return "have-remote-offer"
+        case .haveRemotePrAnswer:
+            return "have-remote-pranswer"
+        case .closed:
+            return "closed"
+        default:
+            return "stable"
+        }
+    }
     
     
     private var onConnectionStateChangeListener: (() -> Void)?
+
+    private var onIceConnectionStateChangeListener: (() -> Void)?
+
+    public func onIceConnectionStateChange(_ listener: (() -> Void)?) {
+        onIceConnectionStateChangeListener = listener
+    }
+
+    private var announcedStreams = Set<String>()
     
-    public func onConnectionStateChange(_ listener : @escaping () -> Void){
+    public func onConnectionStateChange(_ listener: (() -> Void)?) {
         onConnectionStateChangeListener = listener
     }
     
     private var onTrackListener: ((NSCRTCTrackEvent) -> ())?
     
-    public func onTrack(_ listener :@escaping (NSCRTCTrackEvent) -> Void){
+    public func onTrack(_ listener: ((NSCRTCTrackEvent) -> Void)?) {
         onTrackListener = listener
     }
     
     private var onRemoveTrackListener: (()-> Void)?
     
-    public func onRemoveTrack(_ listener : @escaping () -> Void) {
+    public func onRemoveTrack(_ listener: (() -> Void)?) {
         onRemoveTrackListener = listener
     }
     
     private var onRemoveStreamListener:((NSCRTCMediaStream) -> Void)?
     
-    public func onRemoveStream(_ listener: @escaping (NSCRTCMediaStream) -> Void) {
+    public func onRemoveStream(_ listener: ((NSCRTCMediaStream) -> Void)?) {
         onRemoveStreamListener = listener
     }
     
@@ -158,63 +217,67 @@ import WebRTC
     private var onIceGatheringStateChangeListener:(() -> Void)?
     
     
-    public func onIceGatheringStateChange(_ listener:  @escaping () -> Void ) {
+    public func onIceGatheringStateChange(_ listener: (() -> Void)?) {
         onIceGatheringStateChangeListener = listener
     }
     
     
     private var onAddStreamListener:((NSCRTCMediaStream)->Void)?
     
-    public func onAddStream(_ listener : @escaping (NSCRTCMediaStream)-> Void) {
+    public func onAddStream(_ listener: ((NSCRTCMediaStream)-> Void)?) {
         onAddStreamListener = listener
     }
     
     
     private var onNegotiationNeededListener:(()->Void)?
     
-    public func onNegotiationNeeded(_ listener : @escaping ()->Void) {
+    public func onNegotiationNeeded(_ listener: (()->Void)?) {
         onNegotiationNeededListener = listener
     }
     
     private var onSignalingStateChangeListener:(()->Void)?
     
-    public func onSignalingStateChange(_ listener :@escaping ()->Void) {
+    public func onSignalingStateChange(_ listener: (()->Void)?) {
         onSignalingStateChangeListener = listener
     }
     
     private var onIceCandidateListener:((NSCRTCIceCandidate)->Void)?
     
-    public func onIceCandidate(_ listener :@escaping (NSCRTCIceCandidate)->Void) {
+    public func onIceCandidate(_ listener: ((NSCRTCIceCandidate)->Void)?) {
         onIceCandidateListener = listener
     }
     
     
     private var onDataChannelListener:((NSCRTCDataChannelEvent)->Void)?
     
-    public func onDataChannel(_ listener :@escaping (NSCRTCDataChannelEvent)->Void) {
+    public func onDataChannel(_ listener: ((NSCRTCDataChannelEvent)->Void)?) {
         onDataChannelListener = listener
     }
     
     
-    public func peerConnection(_ peerConnection: RTCPeerConnection, didStartReceivingOn transceiver:
-        RTCRtpTransceiver) {
+    // Raised here rather than in didStartReceivingOn, which carries no streams.
+    public func peerConnection(_ peerConnection: RTCPeerConnection, didAdd rtpReceiver: RTCRtpReceiver, streams mediaStreams: [RTCMediaStream]) {
         DispatchQueue.main.async {
-            if(self.onTrackListener != nil){
-                self.onTrackListener!(NSCRTCTrackEvent(receiver:NSCRTCRtpReceiver(rtpReceiver:  transceiver.receiver), streams: nil, mediaTrack: (transceiver.receiver.track != nil ? NSCRTCMediaStreamTrack(track: transceiver.receiver.track!): nil), transceiver:NSCRTCRtpTransceiver(rtpTransceiver: transceiver)))
+            let unifiedPlan = self.configuration.configuration.sdpSemantics == .unifiedPlan
+            let streams = mediaStreams.map { NSCRTCMediaStream(mediaStream: $0) }
+            if let listener = self.onTrackListener {
+                let receiverId = rtpReceiver.receiverId
+                let transceiver = unifiedPlan ? self._connection.transceivers.first(where: { $0.receiver.receiverId == receiverId }) : nil
+                listener(NSCRTCTrackEvent(receiver: NSCRTCRtpReceiver(rtpReceiver: rtpReceiver, connection: peerConnection), streams: streams, mediaTrack: NSCRTCMediaStreamTrack.wrap(rtpReceiver.track), transceiver: transceiver.map { NSCRTCRtpTransceiver(rtpTransceiver: $0, connection: peerConnection) }))
+            }
+            // Unified Plan has no didAdd(stream:); announce each remote stream once.
+            if unifiedPlan {
+                for stream in streams where !self.announcedStreams.contains(stream.id) {
+                    self.announcedStreams.insert(stream.id)
+                    self.onAddStreamListener?(stream)
+                }
             }
         }
     }
     
-    
-    public func peerConnection(_ peerConnection: RTCPeerConnection, didAdd rtpReceiver: RTCRtpReceiver, streams mediaStreams: [RTCMediaStream]) {
-        // Unified Plan reports remote tracks through didStartReceivingOn above.
-    }
-    
     public func peerConnection(_ peerConnection: RTCPeerConnection, didChange newState: RTCIceConnectionState) {
         DispatchQueue.main.async {
-            if(self.onConnectionStateChangeListener != nil){
-                self.onConnectionStateChangeListener!()
-            }
+            self.onIceConnectionStateChangeListener?()
         }
     }
     
@@ -290,7 +353,9 @@ import WebRTC
     
     
     public func peerConnection(_ peerConnection: RTCPeerConnection, didRemove rtpReceiver: RTCRtpReceiver) {
-        
+        DispatchQueue.main.async {
+            self.onRemoveTrackListener?()
+        }
     }
     public var defaultIceServers: Array<NSCRTCIceServer> {
         get{
@@ -311,11 +376,89 @@ import WebRTC
     }
     
     public func addIceCandidate(candidate: NSCRTCIceCandidate) {
-        _connection.add(candidate.iceCandidate)
+        _connection.add(candidate.iceCandidate) { _ in }
+    }
+
+    public func addIceCandidate(candidate: NSCRTCIceCandidate, listener: @escaping (String?) -> Void) {
+        _connection.add(candidate.iceCandidate) { (error) in
+            DispatchQueue.main.async {
+                if let error = error {
+                    listener(NSCUtils.domError(error))
+                } else {
+                    listener(nil)
+                }
+            }
+        }
     }
     
-    public func addTrack(track: NSCRTCMediaStreamTrack, streamIds: [String]) {
-        _connection.add(track.mediaStreamTrack, streamIds: streamIds)
+    public func addTrack(track: NSCRTCMediaStreamTrack, streamIds: [String]) -> NSCRTCRtpSender? {
+        guard let sender = _connection.add(track.mediaStreamTrack, streamIds: streamIds) else {
+            return nil
+        }
+        return NSCRTCRtpSender(sender: sender, connection: _connection)
+    }
+
+    public func removeTrack(sender: NSCRTCRtpSender) -> Bool {
+        return _connection.removeTrack(sender.sender)
+    }
+
+    private static func transceiverInit(direction: String?, streamIds: [String]?) -> RTCRtpTransceiverInit {
+        let config = RTCRtpTransceiverInit()
+        switch direction {
+        case "sendonly":
+            config.direction = .sendOnly
+        case "recvonly":
+            config.direction = .recvOnly
+        case "inactive":
+            config.direction = .inactive
+        default:
+            config.direction = .sendRecv
+        }
+        if let streamIds = streamIds {
+            config.streamIds = streamIds
+        }
+        return config
+    }
+
+    public func addTransceiver(track: NSCRTCMediaStreamTrack, direction: String?, streamIds: [String]?) -> NSCRTCRtpTransceiver? {
+        let config = NSCRTCPeerConnection.transceiverInit(direction: direction, streamIds: streamIds)
+        guard let transceiver = _connection.addTransceiver(with: track.mediaStreamTrack, init: config) else {
+            return nil
+        }
+        return NSCRTCRtpTransceiver(rtpTransceiver: transceiver, connection: _connection)
+    }
+
+    public func addTransceiver(kind: String, direction: String?, streamIds: [String]?) -> NSCRTCRtpTransceiver? {
+        let type: RTCRtpMediaType
+        switch kind {
+        case "audio":
+            type = .audio
+        case "video":
+            type = .video
+        default:
+            return nil
+        }
+        let config = NSCRTCPeerConnection.transceiverInit(direction: direction, streamIds: streamIds)
+        guard let transceiver = _connection.addTransceiver(of: type, init: config) else {
+            return nil
+        }
+        return NSCRTCRtpTransceiver(rtpTransceiver: transceiver, connection: _connection)
+    }
+
+    public func getStats(listener: @escaping (String) -> Void) {
+        _connection.statistics(completionHandler: NSCUtils.statsListener(listener))
+    }
+
+    public func restartIce() {
+        _connection.restartIce()
+    }
+
+    public func setConfiguration(config: NSCRTCConfiguration) -> Bool {
+        if _connection.setConfiguration(config.configuration) {
+            configuration = config
+            return true
+        }
+        return false
     }
     
     public func close() {
@@ -332,49 +475,60 @@ import WebRTC
     }
     
     public func dispose() {
-        
+        onConnectionStateChangeListener = nil
+        onIceConnectionStateChangeListener = nil
+        onTrackListener = nil
+        onRemoveTrackListener = nil
+        onRemoveStreamListener = nil
+        onIceGatheringStateChangeListener = nil
+        onAddStreamListener = nil
+        onNegotiationNeededListener = nil
+        onSignalingStateChangeListener = nil
+        onIceCandidateListener = nil
+        onDataChannelListener = nil
     }
     
     
-    public func createAnswer(mediaConstraints: NSCRTCMediaConstraints, listener: @escaping (NSCRTCSessionDescription?, String?) -> Void) {
-        if(!mediaConstraints.mandatory.contains(where: { $0.key == "OfferToReceiveVideo" })){
+    // nil constraints add nothing (W3C defaults); otherwise OfferToReceive* default to true.
+    private static func offerAnswerConstraints(_ mediaConstraints: NSCRTCMediaConstraints?) -> RTCMediaConstraints {
+        guard let mediaConstraints = mediaConstraints else {
+            return RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)
+        }
+        let isSet = { (key: String) -> Bool in
+            mediaConstraints.mandatory.contains(where: { $0.key == key }) || mediaConstraints.optional.contains(where: { $0.key == key })
+        }
+        if(!isSet("OfferToReceiveVideo")){
             mediaConstraints.mandatory.append(NSCRTCMediaConstraints.NSCRTCKeyValue(key: "OfferToReceiveVideo", value: "true"))
         }
         
-        if(!mediaConstraints.mandatory.contains(where: { $0.key == "OfferToReceiveAudio" })){
+        if(!isSet("OfferToReceiveAudio")){
             mediaConstraints.mandatory.append(NSCRTCMediaConstraints.NSCRTCKeyValue(key: "OfferToReceiveAudio", value: "true"))
         }
-        
-        _connection.answer(for: mediaConstraints.mediaConstraints) { (sdp, error) in
+        return mediaConstraints.mediaConstraints
+    }
+    
+    public func createAnswer(mediaConstraints: NSCRTCMediaConstraints?, listener: @escaping (NSCRTCSessionDescription?, String?) -> Void) {
+        _connection.answer(for: NSCRTCPeerConnection.offerAnswerConstraints(mediaConstraints)) { (sdp, error) in
             // libwebrtc calls this on its signaling thread: running JS there deadlocks against a
             // synchronous call (e.g. addIceCandidate) the main thread makes into that thread.
             DispatchQueue.main.async {
-                if(error != nil){
-                    listener(nil,error?.localizedDescription)
+                if let sdp = sdp, error == nil {
+                    listener(NSCRTCSessionDescription(sdp: sdp),nil)
                 }else{
-                    listener(NSCRTCSessionDescription(sdp: sdp!),nil)
+                    listener(nil, error.map { NSCUtils.domError($0) } ?? "OperationError: createAnswer failed")
                 }
             }
         }
     }
     
     
-    public func createOffer(mediaConstraints: NSCRTCMediaConstraints, listener: @escaping (NSCRTCSessionDescription?, String?) -> Void) {
-        
-        
-        if(!mediaConstraints.mandatory.contains(where: { $0.key == "OfferToReceiveVideo" })){
-            mediaConstraints.mandatory.append(NSCRTCMediaConstraints.NSCRTCKeyValue(key: "OfferToReceiveVideo", value: "true"))
-        }
-        
-        if(!mediaConstraints.mandatory.contains(where: { $0.key == "OfferToReceiveAudio" })){
-            mediaConstraints.mandatory.append(NSCRTCMediaConstraints.NSCRTCKeyValue(key: "OfferToReceiveAudio", value: "true"))
-        }
-        _connection.offer(for: mediaConstraints.mediaConstraints) { (sdp, error) in
+    public func createOffer(mediaConstraints: NSCRTCMediaConstraints?, listener: @escaping (NSCRTCSessionDescription?, String?) -> Void) {
+        _connection.offer(for: NSCRTCPeerConnection.offerAnswerConstraints(mediaConstraints)) { (sdp, error) in
             DispatchQueue.main.async {
-                if(error != nil){
-                    listener(nil,error?.localizedDescription)
+                if let sdp = sdp, error == nil {
+                    listener(NSCRTCSessionDescription(sdp: sdp),nil)
                 }else{
-                    listener(NSCRTCSessionDescription(sdp: sdp!),nil)
+                    listener(nil, error.map { NSCUtils.domError($0) } ?? "OperationError: createOffer failed")
                 }
             }
         }
@@ -390,10 +544,22 @@ import WebRTC
         get {
             var list: [NSCRTCRtpSender] = []
             for sender in _connection.senders {
-                list.append(NSCRTCRtpSender(sender: sender))
+                list.append(NSCRTCRtpSender(sender: sender, connection: _connection))
             }
             return list
         }
+    }
+
+    public var receivers: Array<NSCRTCRtpReceiver> {
+        return _connection.receivers.map { NSCRTCRtpReceiver(rtpReceiver: $0, connection: _connection) }
+    }
+
+    // libwebrtc aborts if transceivers are read under Plan B.
+    public var transceivers: Array<NSCRTCRtpTransceiver> {
+        if configuration.configuration.sdpSemantics != .unifiedPlan {
+            return []
+        }
+        return _connection.transceivers.map { NSCRTCRtpTransceiver(rtpTransceiver: $0, connection: _connection) }
     }
 }
 

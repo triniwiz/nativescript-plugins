@@ -98,8 +98,29 @@ import WebRTC
     }
     
     public func setVideoTrack(track: RTCVideoTrack?){
+        if let current = self.track, let videoView = self.videoView {
+            current.remove(videoView)
+        }
         self.track = track
         self.setupTrack()
+    }
+
+    public func clearSrcObject() {
+        if let current = self.track, let videoView = self.videoView {
+            current.remove(videoView)
+        }
+        self.track = nil
+        self.mediaStream = nil
+        // RTCMTLVideoView keeps showing its last frame, so swap in a fresh one.
+        guard let old = self.videoView else {
+            return
+        }
+        let fresh = RTCMTLVideoView(frame: self.bounds)
+        fresh.delegate = self
+        fresh.videoContentMode = old.videoContentMode
+        old.removeFromSuperview()
+        self.videoView = fresh
+        self.addSubview(fresh)
     }
     
     

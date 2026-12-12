@@ -15,6 +15,7 @@ import { Utils, View } from '@nativescript/core';
 import { fromObject } from '@nativescript/core';
 
 import { TNSRTCMediaStream, TNSRTCMediaStreamTrack } from './src/ios';
+import { resolveViewSource } from './src/web/view-source';
 
 export {
     IceConnectionState,
@@ -32,6 +33,7 @@ export {
 } from './common';
 
 export * from './src/ios';
+export * from './src/web';
 
 interface RTCDataChannelDelegate {
 }
@@ -39,12 +41,16 @@ interface RTCDataChannelDelegate {
 interface RTCPeerConnectionDelegate {
 }
 
-declare var RTCSdpType, RTCSessionDescription, RTCIceCandidate, RTCIceConnectionState, RTCMediaConstraints,
+declare var RTCSdpType, RTCIceConnectionState, RTCMediaConstraints,
     RTCConfiguration, RTCContinualGatheringPolicy, RTCTcpCandidatePolicy, RTCRtcpMuxPolicy, RTCEncryptionKeyType,
     RTCDefaultVideoDecoderFactory, RTCDefaultVideoEncoderFactory, RTCPeerConnectionFactory, RTCIceServer, RTCDataBuffer,
     RTCDataChannelConfiguration, RTCCameraVideoCapturer, RTCAudioSession, RTCDataChannelDelegate,
     RTCPeerConnectionDelegate, RTCDataChannelState, RTCIceGatheringState, RTCSignalingState, RTCEAGLVideoView,
     RTCMediaStream;
+
+// The web polyfill replaces these globals with the spec classes.
+const NativeRTCSessionDescription = (global as any).RTCSessionDescription;
+const NativeRTCIceCandidate = (global as any).RTCIceCandidate;
 
 enum ErrorDomain {
     videoPermissionDenied = 'Video permission denied',
@@ -216,7 +222,7 @@ export class WebRTC extends Common {
 
     public handleAnswerReceived(answer: WebRTCSdp) {
         if (!this.connection || !answer) return;
-        const sessionDescription = RTCSessionDescription.alloc().initWithTypeSdp(
+        const sessionDescription = NativeRTCSessionDescription.alloc().initWithTypeSdp(
             RTCSdpType.Answer,
             answer.sdp
         );
@@ -233,7 +239,7 @@ export class WebRTC extends Common {
     }
 
     public addIceCandidate(iceCandidate: WebRTCIceCandidate) {
-        const nativeIceCandidate = RTCIceCandidate.alloc().initWithSdpSdpMLineIndexSdpMid(
+        const nativeIceCandidate = NativeRTCIceCandidate.alloc().initWithSdpSdpMLineIndexSdpMid(
             iceCandidate.sdp,
             iceCandidate.sdpMLineIndex,
             iceCandidate.sdpMid
@@ -248,7 +254,7 @@ export class WebRTC extends Common {
 
     public createAnswerForOfferReceived(sdp: WebRTCSdp) {
         if (!this.connection || !sdp) return;
-        const sessionDescription = RTCSessionDescription.alloc().initWithTypeSdp(
+        const sessionDescription = NativeRTCSessionDescription.alloc().initWithTypeSdp(
             RTCSdpType.Offer,
             sdp.sdp
         );
@@ -1050,10 +1056,19 @@ export class WebRTCView extends View {
         if (this.nativeView && this._scaling) {
             this.nativeView.setScalingWithScale(this._scaling);
         }
+        if (this._mirror != null) this.mirror = this._mirror;
+        if (this._srcObject) this.srcObject = this._srcObject;
+    }
+
+    private _mirror: boolean;
+
+    get mirror(): boolean {
+        return !!this._mirror;
     }
 
     set mirror(mirror: boolean) {
-        this.nativeView.setMirrorWithMirror(mirror);
+        this._mirror = !!mirror;
+        this.nativeView?.setMirrorWithMirror(this._mirror);
     }
 
     set videoTrack(track) {
@@ -1084,9 +1099,19 @@ export class WebRTCView extends View {
         this._scaling = nativeScaling;
     }
 
+    private _srcObject: any = null;
+
+    get srcObject(): any {
+        return this._srcObject;
+    }
+
     set srcObject(value: any) {
+        this._srcObject = value ?? null;
+        value = resolveViewSource(this, value, () => (this.srcObject = this._srcObject));
         if (!this.nativeView) return;
-        if (value instanceof TNSRTCMediaStream) {
+        if (value == null) {
+            this.nativeView.clearSrcObject?.();
+        } else if (value instanceof TNSRTCMediaStream) {
             this.nativeView.setSrcObjectWithStream(value.instance);
         } else if (value instanceof RTCMediaStream) {
             this.nativeView.setSrcObjectWith(value);

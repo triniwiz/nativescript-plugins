@@ -12,16 +12,11 @@ export class TNSRTCConfiguration extends TNSRTCConfigurationBase {
     constructor(options?: TNSRTCConfigurationOptions) {
         super(options);
         if (options != null) {
-            if (Array.isArray(options.iceServers)) {
-                let count = options.iceServers.length;
-                let nativeArray = [];
-                for (let i = 0; i < count; i++) {
-                    const server = options.iceServers[i] as TNSRTCIceServer;
-                    nativeArray.push(server.instance);
-                }
+            if (Array.isArray(options.iceServers) && options.iceServers.length) {
+                const nativeArray = (options.iceServers as any[]).map((server) => (server instanceof TNSRTCIceServer ? server : new TNSRTCIceServer(server.urls ?? server.url, server.username, server.credential)).instance);
                 this._configuration = NSCRTCConfiguration.alloc().initWithIceServers(nativeArray as any);
             } else {
-                this._configuration = NSCRTCConfiguration.alloc();
+                this._configuration = NSCRTCConfiguration.new();
             }
 
             if (options.bundlePolicy != null) {
@@ -91,5 +86,9 @@ export class TNSRTCConfiguration extends TNSRTCConfigurationBase {
 
     public get ios() {
         return this._configuration.configuration;
+    }
+
+    public get android() {
+        return null;
     }
 }

@@ -1,7 +1,7 @@
 {
   "name": "@triniwiz/nativescript-webrtc",
-  "version": "1.1.0",
-  "description": "WebRTC for NativeScript: peer connections, data channels, getUserMedia and native video views.",
+  "version": "1.2.0",
+  "description": "WebRTC for NativeScript with the browser API: RTCPeerConnection, RTCDataChannel, MediaStream and navigator.mediaDevices on iOS, Android, Linux, Windows and Xbox.",
   "main": "index",
   "typings": "index.d.ts",
   "nativescript": {
@@ -28,6 +28,8 @@
     "Xbox",
     "WebRTC",
     "RTCPeerConnection",
+    "RTCDataChannel",
+    "MediaStream",
     "getUserMedia",
     "video call"
   ],

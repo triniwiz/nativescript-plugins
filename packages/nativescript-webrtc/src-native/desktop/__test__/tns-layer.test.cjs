@@ -105,3 +105,166 @@ test('TNSRTCVideoFrameReader: reads pushed frames as RGBA', async () => {
     track.stop();
   }
 });
+
+async function loopback() {
+  const a = new T.TNSRTCPeerConnection(new T.TNSRTCConfiguration({ iceServers: [new T.TNSRTCIceServer(['stun:127.0.0.1:9'])] }));
+  const b = new T.TNSRTCPeerConnection(new T.TNSRTCConfiguration({ iceServers: [new T.TNSRTCIceServer(['stun:127.0.0.1:9'])] }));
+  a.onIceCandidate((c) => b.addIceCandidate(c).catch(() => {}));
+  b.onIceCandidate((c) => a.addIceCandidate(c).catch(() => {}));
+  const source = new T.TNSRTCVideoSource(160, 120);
+  const track = source.createTrack('pattern');
+  const sender = a.addTrack(track, ['s1']);
+  const px = new Uint8Array(160 * 120 * 4).fill(200);
+  const pump = setInterval(() => source.pushRgba(px, 160, 120), 33);
+  const gotTrack = new Promise((r) => b.onTrack(r));
+  const offer = await a.createOffer();
+  await a.setLocalDescription(offer);
+  await b.setRemoteDescription(offer);
+  const answer = await b.createAnswer();
+  await b.setLocalDescription(answer);
+  await a.setRemoteDescription(answer);
+  const event = await timeout(gotTrack, 10000, 'track');
+  const connected = new Promise((r) => {
+    const check = () => a.connectionState === 'connected' && r();
+    a.onConnectionStateChange(check);
+    check();
+  });
+  await timeout(connected, 10000, 'connected');
+  return {
+    a, b, track, sender, receiver: event.receiver, remoteTrack: event.mediaTrack,
+    close() { clearInterval(pump); track.stop(); a.dispose(); b.dispose(); },
+  };
+}
+
+const ofType = (entries, type) => entries.filter((e) => e.type === type);
+
+test('getStats: connection, sender and receiver', async () => {
+  const link = await loopback();
+  try {
+    await new Promise((r) => setTimeout(r, 1500));
+    const before = Date.now();
+    const stats = await link.a.getStats();
+    assert.ok(Array.isArray(stats));
+    const outbound = ofType(stats, 'outbound-rtp');
+    assert.equal(outbound.length, 1);
+    assert.equal(outbound[0].kind, 'video');
+    assert.ok(outbound[0].packetsSent > 0 && outbound[0].framesEncoded > 0, JSON.stringify(outbound[0]));
+    const transport = ofType(stats, 'transport')[0];
+    const pair = stats.find((e) => e.id === transport?.selectedCandidatePairId);
+    assert.ok(pair && pair.state === 'succeeded', JSON.stringify(ofType(stats, 'candidate-pair')));
+    assert.equal(typeof pair.priority, 'number');
+    assert.equal(pair.writable, true);
+    const local = stats.find((e) => e.id === pair.localCandidateId);
+    assert.ok(local && local.isRemote === false && local.address, JSON.stringify(local));
+    for (const entry of stats) {
+      assert.equal(typeof entry.id, 'string');
+      assert.ok(Math.abs(entry.timestamp - before) < 60000, `${entry.type} timestamp ${entry.timestamp} is not in ms`);
+    }
+    assert.ok(stats.some((e) => e.id === outbound[0].codecId && e.type === 'codec'));
+
+    const inbound = ofType(await link.b.getStats(), 'inbound-rtp');
+    assert.equal(inbound.length, 1);
+    assert.ok(inbound[0].packetsReceived > 0 && inbound[0].frameWidth === 160, JSON.stringify(inbound[0]));
+    assert.ok(!('totalSamplesReceived' in inbound[0]), JSON.stringify(inbound[0]));
+
+    const senderStats = await link.sender.getStats();
+    assert.equal(ofType(senderStats, 'outbound-rtp').length, 1);
+    assert.equal(ofType(senderStats, 'inbound-rtp').length, 0);
+    const receiverStats = await link.receiver.getStats();
+    assert.equal(ofType(receiverStats, 'inbound-rtp').length, 1);
+    assert.equal(ofType(receiverStats, 'outbound-rtp').length, 0);
+  } finally {
+    link.close();
+  }
+});
+
+test('clone: independent tracks on one source', async () => {
+  const source = new T.TNSRTCVideoSource(64, 48);
+  const track = source.createTrack('original');
+  const copy = track.clone();
+  assert.ok(copy instanceof T.TNSRTCVideoTrack);
+  assert.notEqual(copy.id, track.id);
+  assert.equal(copy.label, 'original');
+  assert.equal(copy.kind, 'video');
+  assert.equal(copy.readyState, 'live');
+  copy.enabled = false;
+  assert.equal(track.enabled, true);
+  copy.enabled = true;
+
+  const reader = new T.TNSRTCVideoFrameReader(track);
+  const copyReader = new T.TNSRTCVideoFrameReader(copy);
+  const px = new Uint8Array(64 * 48 * 4).fill(128);
+  const pump = setInterval(() => source.pushRgba(px, 64, 48), 20);
+  const frames = (r, n) => timeout(new Promise((resolve) => { let count = 0; r.onFrame(() => ++count === n && resolve()); }), 5000, 'frames');
+  try {
+    await Promise.all([frames(reader, 2), frames(copyReader, 2)]);
+    copy.stop();
+    assert.equal(copy.readyState, 'ended');
+    assert.equal(track.readyState, 'live');
+    await frames(reader, 3);
+    const ended = copy.clone();
+    assert.equal(ended.readyState, 'ended');
+    assert.notEqual(ended.id, copy.id);
+  } finally {
+    clearInterval(pump);
+    reader.dispose();
+    copyReader.dispose();
+    track.stop();
+  }
+
+  const audio = new T.TNSRTCAudioSource(48000, 1).createTrack('tone');
+  const audioCopy = audio.clone();
+  assert.ok(audioCopy instanceof T.TNSRTCAudioTrack);
+  audio.stop();
+  assert.equal(audioCopy.readyState, 'live');
+  audioCopy.stop();
+});
+
+test('clone: remote tracks throw NotSupportedError', async () => {
+  const link = await loopback();
+  try {
+    assert.throws(() => link.remoteTrack.clone(), (e) => e.name === 'NotSupportedError');
+  } finally {
+    link.close();
+  }
+});
+
+test('getCapabilities', () => {
+  for (const Owner of [T.TNSRTCRtpSender, T.TNSRTCRtpReceiver]) {
+    const video = Owner.getCapabilities('video');
+    assert.ok(video.codecs.some((c) => c.mimeType === 'video/VP8' && c.clockRate === 90000 && c.channels === undefined));
+    assert.ok(video.headerExtensions.length > 0 && video.headerExtensions.every((h) => typeof h.uri === 'string'));
+    const audio = Owner.getCapabilities('audio');
+    assert.ok(audio.codecs.some((c) => c.mimeType === 'audio/opus' && c.clockRate === 48000 && c.channels === 2));
+    assert.equal(Owner.getCapabilities('data'), null);
+  }
+});
+
+test('setCodecPreferences reorders the offer', async () => {
+  const pc = new T.TNSRTCPeerConnection(new T.TNSRTCConfiguration({ iceServers: [new T.TNSRTCIceServer(['stun:127.0.0.1:9'])] }));
+  try {
+    const transceiver = pc.addTransceiver('video');
+    const codecs = T.TNSRTCRtpReceiver.getCapabilities('video').codecs;
+    const firstCodec = async () => {
+      const sdp = (await pc.createOffer()).sdp.split('\r\n');
+      const pt = sdp.find((l) => l.startsWith('m=video')).split(' ')[3];
+      return sdp.find((l) => l.startsWith(`a=rtpmap:${pt} `)).split(' ')[1].split('/')[0];
+    };
+    assert.equal(await firstCodec(), 'VP8');
+    const vp9 = codecs.filter((c) => c.mimeType.toLowerCase() === 'video/vp9');
+    assert.ok(vp9.length > 0);
+    transceiver.setCodecPreferences([...vp9, ...codecs.filter((c) => !vp9.includes(c))]);
+    assert.equal(await firstCodec(), 'VP9');
+    transceiver.setCodecPreferences([{ ...vp9[0], mimeType: 'VIDEO/vp9' }]);
+    assert.equal(await firstCodec(), 'VP9');
+    transceiver.setCodecPreferences([]);
+    assert.equal(await firstCodec(), 'VP8');
+
+    assert.throws(() => transceiver.setCodecPreferences([{ mimeType: 'video/bogus', clockRate: 90000 }]), (e) => e.name === 'InvalidModificationError');
+    assert.throws(() => transceiver.setCodecPreferences([{ mimeType: 'video/VP8', clockRate: 48000 }]), (e) => e.name === 'InvalidModificationError');
+    assert.throws(() => transceiver.setCodecPreferences([{ ...vp9[0], sdpFmtpLine: 'profile-id=9' }]), (e) => e.name === 'InvalidModificationError');
+    assert.equal(await firstCodec(), 'VP8');
+  } finally {
+    pc.dispose();
+  }
+});

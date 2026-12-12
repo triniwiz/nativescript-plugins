@@ -62,6 +62,8 @@ declare class NSCRTCDTMFSender extends NSObject {
 
 	static new(): NSCRTCDTMFSender; // inherited from NSObject
 
+	readonly canInsertDTMF: boolean;
+
 	readonly sender: RTCDtmfSender;
 
 	readonly toneBuffer: string;
@@ -72,7 +74,7 @@ declare class NSCRTCDTMFSender extends NSObject {
 
 	initWithSender(sender: RTCDtmfSender): this;
 
-	insertDTMFWithTonesDurationInterToneGap(tones: string, duration: number, interToneGap: number): void;
+	insertDTMFWithTonesDurationInterToneGap(tones: string, duration: number, interToneGap: number): boolean;
 }
 
 declare class NSCRTCDataChannel extends NSObject {
@@ -341,6 +343,8 @@ declare class NSCRTCMediaStreamTrack extends NSObject {
 
 	readonly kind: string;
 
+	readonly label: string;
+
 	readonly mediaStreamTrack: RTCMediaStreamTrack;
 
 	readonly mute: boolean;
@@ -348,6 +352,8 @@ declare class NSCRTCMediaStreamTrack extends NSObject {
 	readonly readyState: string;
 
 	readonly settings: NSCRTCMediaTrackSettings;
+
+	clone(): NSCRTCMediaStreamTrack;
 
 	dispose(): void;
 
@@ -375,6 +381,8 @@ declare class NSCRTCMediaTrackSettings extends NSObject {
 
 	readonly aspectRatio: number;
 
+	readonly deviceId: string;
+
 	readonly facingMode: string;
 
 	readonly frameRate: number;
@@ -400,11 +408,21 @@ declare class NSCRTCPeerConnection extends NSObject implements RTCDataChannelDel
 
 	readonly defaultIceServers: NSArray<NSCRTCIceServer>;
 
+	readonly iceConnectionState: string;
+
+	readonly iceGatheringState: string;
+
 	readonly localDescription: NSCRTCSessionDescription;
+
+	readonly receivers: NSArray<NSCRTCRtpReceiver>;
 
 	readonly remoteDescription: NSCRTCSessionDescription;
 
 	readonly senders: NSArray<NSCRTCRtpSender>;
+
+	readonly signalingState: string;
+
+	readonly transceivers: NSArray<NSCRTCRtpTransceiver>;
 
 	readonly debugDescription: string; // inherited from NSObjectProtocol
 
@@ -422,7 +440,13 @@ declare class NSCRTCPeerConnection extends NSObject implements RTCDataChannelDel
 
 	addIceCandidateWithCandidate(candidate: NSCRTCIceCandidate): void;
 
-	addTrackWithTrackStreamIds(track: NSCRTCMediaStreamTrack, streamIds: NSArray<string> | string[]): void;
+	addIceCandidateWithCandidateListener(candidate: NSCRTCIceCandidate, listener: (p1: string) => void): void;
+
+	addTrackWithTrackStreamIds(track: NSCRTCMediaStreamTrack, streamIds: NSArray<string> | string[]): NSCRTCRtpSender;
+
+	addTransceiverWithKindDirectionStreamIds(kind: string, direction: string, streamIds: NSArray<string> | string[]): NSCRTCRtpTransceiver;
+
+	addTransceiverWithTrackDirectionStreamIds(track: NSCRTCMediaStreamTrack, direction: string, streamIds: NSArray<string> | string[]): NSCRTCRtpTransceiver;
 
 	class(): typeof NSObject;
 
@@ -444,6 +468,8 @@ declare class NSCRTCPeerConnection extends NSObject implements RTCDataChannelDel
 
 	dispose(): void;
 
+	getStatsWithListener(listener: (p1: string) => void): void;
+
 	initWithConfig(config: NSCRTCConfiguration): this;
 
 	isEqual(object: any): boolean;
@@ -461,6 +487,8 @@ declare class NSCRTCPeerConnection extends NSObject implements RTCDataChannelDel
 	onDataChannel(listener: (p1: NSCRTCDataChannelEvent) => void): void;
 
 	onIceCandidate(listener: (p1: NSCRTCIceCandidate) => void): void;
+
+	onIceConnectionStateChange(listener: () => void): void;
 
 	onIceGatheringStateChange(listener: () => void): void;
 
@@ -512,11 +540,17 @@ declare class NSCRTCPeerConnection extends NSObject implements RTCDataChannelDel
 
 	remoteDescriptionWithSdpListener(sdp: NSCRTCSessionDescription, listener: (p1: string) => void): void;
 
+	removeTrackWithSender(sender: NSCRTCRtpSender): boolean;
+
 	respondsToSelector(aSelector: string): boolean;
+
+	restartIce(): void;
 
 	retainCount(): number;
 
 	self(): this;
+
+	setConfigurationWithConfig(config: NSCRTCConfiguration): boolean;
 }
 
 declare const enum NSCRTCPeerConnectionState {
@@ -560,9 +594,19 @@ declare class NSCRTCRtpReceiver extends NSObject {
 
 	static new(): NSCRTCRtpReceiver; // inherited from NSObject
 
+	readonly id: string;
+
+	readonly parameters: NSCRTCRtpParameters;
+
 	readonly rtpReceiver: RTCRtpReceiver;
 
+	readonly track: NSCRTCMediaStreamTrack;
+
+	static capabilitiesWithKind(kind: string): string;
+
 	constructor(o: { rtpReceiver: RTCRtpReceiver; });
+
+	getStatsWithListener(listener: (p1: string) => void): void;
 
 	initWithRtpReceiver(rtpReceiver: RTCRtpReceiver): this;
 }
@@ -583,13 +627,19 @@ declare class NSCRTCRtpSender extends NSObject {
 
 	readonly track: NSCRTCMediaStreamTrack;
 
+	static capabilitiesWithKind(kind: string): string;
+
 	constructor(o: { sender: RTCRtpSender; });
 
 	dispose(): void;
 
+	getStatsWithListener(listener: (p1: string) => void): void;
+
 	initWithSender(sender: RTCRtpSender): this;
 
 	replaceTrackWithTrack(track: NSCRTCMediaStreamTrack): void;
+
+	setParametersWithParameters(parameters: NSCRTCRtpParameters): boolean;
 }
 
 declare class NSCRTCRtpTransceiver extends NSObject {
@@ -601,6 +651,8 @@ declare class NSCRTCRtpTransceiver extends NSObject {
 	readonly currentDirection: NSCRTCRtpTransceiverDirection;
 
 	direction: NSCRTCRtpTransceiverDirection;
+
+	readonly kind: string;
 
 	readonly mid: string;
 
@@ -617,6 +669,10 @@ declare class NSCRTCRtpTransceiver extends NSObject {
 	initWithRtpTransceiver(rtpTransceiver: RTCRtpTransceiver): this;
 
 	stop(): void;
+
+	updateCodecPreferences(codecs: string): string;
+
+	updateDirection(direction: string): string;
 }
 
 declare const enum NSCRTCRtpTransceiverDirection {
@@ -629,7 +685,9 @@ declare const enum NSCRTCRtpTransceiverDirection {
 
 	SEND_RECV = 3,
 
-	NONE = 4
+	NONE = 4,
+
+	STOPPED = 5
 }
 
 declare const enum NSCRTCSdpSemantics {
@@ -735,6 +793,8 @@ declare class NSCWebRTCView extends UIView implements RTCVideoViewDelegate {
 	static appearanceWhenContainedInInstancesOfClasses(containerTypes: NSArray<typeof NSObject> | typeof NSObject[]): NSCWebRTCView; // inherited from UIAppearance
 
 	static new(): NSCWebRTCView; // inherited from NSObject
+
+	clearSrcObject(): void;
 
 	setMirrorWithMirror(mirror: boolean): void;
 

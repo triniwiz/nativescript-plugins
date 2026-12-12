@@ -42,3 +42,5 @@ strip = "none"
 [patch.crates-io]
 # NativeScript Windows exports Node-API from nativescript.dll.
 napi-sys = { path = "vendor/napi-sys" }
+# Adds get_stats_json(): the crate otherwise only exposes the stats it parses.
+libwebrtc = { path = "vendor/libwebrtc" }

@@ -11,7 +11,7 @@ export class TNSRTCAudioTrack extends TNSRTCMediaStreamTrack {
     }
 
     public static fromNative(track) {
-        return new TNSRTCAudioTrack(track);
+        return track ? new TNSRTCAudioTrack(track) : null;
     }
 
     public get ios() {
@@ -22,6 +22,10 @@ export class TNSRTCAudioTrack extends TNSRTCMediaStreamTrack {
         return this._audioTrack;
     }
 
+    public get volume(): number {
+        return this._audioTrack.volume;
+    }
+
     public set volume(volume: number) {
         this._audioTrack.volume = volume;
     }
@@ -30,3 +34,5 @@ export class TNSRTCAudioTrack extends TNSRTCMediaStreamTrack {
         return Promise.resolve();
     }
 }
+
+TNSRTCMediaStreamTrack._register('audio', (track) => new TNSRTCAudioTrack(track));

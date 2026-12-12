@@ -12,9 +12,30 @@ import WebRTC
 @objc(NSCRTCRtpSender)
 @objcMembers public class NSCRTCRtpSender: NSObject {
     private var _sender: RTCRtpSender
+    weak var connection: RTCPeerConnection?
     
     public init(sender:RTCRtpSender) {
         _sender = sender
+    }
+
+    @nonobjc init(sender: RTCRtpSender, connection: RTCPeerConnection) {
+        _sender = sender
+        self.connection = connection
+    }
+
+    public func getStats(listener: @escaping (String) -> Void) {
+        guard let connection = connection else {
+            listener("[]")
+            return
+        }
+        connection.statistics(for: _sender, completionHandler: NSCUtils.statsListener(listener))
+    }
+
+    public static func capabilities(kind: String) -> String? {
+        guard let kind = NSCUtils.mediaKind(kind) else {
+            return nil
+        }
+        return NSCUtils.capabilitiesJSON(NSCRTCPeerConnection.factory.rtpSenderCapabilities(forKind: kind))
     }
     
     public var sender:RTCRtpSender {
@@ -44,10 +65,7 @@ import WebRTC
     
     public var track: NSCRTCMediaStreamTrack? {
         get {
-            if(sender.track != nil){
-                return NSCRTCMediaStreamTrack(track: _sender.track!)
-            }
-            return nil
+            return NSCRTCMediaStreamTrack.wrap(_sender.track)
         }
     }
     
@@ -56,8 +74,24 @@ import WebRTC
             return NSCRTCRtpParameters(parameters: _sender.parameters)
         }
     }
+
+    // RTCRtpSender only logs a rejected update, so read the encodings back to detect one.
+    public func setParameters(parameters: NSCRTCRtpParameters) -> Bool {
+        let wanted = parameters.parameters.encodings
+        _sender.parameters = parameters.parameters
+        let applied = _sender.parameters.encodings
+        if applied.count != wanted.count {
+            return false
+        }
+        for (a, b) in zip(applied, wanted) {
+            if a.isActive != b.isActive || a.maxBitrateBps != b.maxBitrateBps || a.maxFramerate != b.maxFramerate || a.scaleResolutionDownBy != b.scaleResolutionDownBy {
+                return false
+            }
+        }
+        return true
+    }
     
-    public func replaceTrack(track: NSCRTCMediaStreamTrack) {
-        _sender.track = track.mediaStreamTrack
+    public func replaceTrack(track: NSCRTCMediaStreamTrack?) {
+        _sender.track = track?.mediaStreamTrack
     }
 }

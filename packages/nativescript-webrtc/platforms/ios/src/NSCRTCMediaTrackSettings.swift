@@ -54,7 +54,7 @@ import Foundation
         }
     }
     
-    public var aspectRatio: Int {
+    public var aspectRatio: Double {
         get {
             if isVideo && capture != nil {
                 return capture!.aspectRatio
@@ -63,6 +63,13 @@ import Foundation
         }
     }
     
+    public var deviceId: String {
+        if isVideo, let capture = capture {
+            return capture.deviceId
+        }
+        return ""
+    }
+
     public var facingMode: String {
         get {
             if isVideo && capture != nil {

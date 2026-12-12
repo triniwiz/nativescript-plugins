@@ -1,5 +1,4 @@
 import { TNSRTCSessionDescription } from './TNSRTCSessionDescription';
-import { TNSRTCSdpType } from './TNSRTCSdpType';
 import { TNSRTCPeerConnectionState } from './TNSRTCPeerConnectionState';
 import { TNSRTCIceServer } from './TNSRTCIceServer';
 import { TNSRTCIceCandidate } from './TNSRTCIceCandidate';
@@ -7,20 +6,38 @@ import { TNSRTCMediaStreamTrack } from './TNSRTCMediaStreamTrack';
 import { TNSRTCDataChannelInit } from '../core/TNSRTCDataChannelInit';
 import { TNSRTCDataChannel } from './TNSRTCDataChannel';
 import { TNSRTCMediaConstraints } from '../core/TNSRTCMediaConstraints';
-import { TNSRTCDataChannelEvent, TNSRTCMediaStream, TNSRTCTrackEvent } from './';
+import { TNSRTCRtpTransceiverDirection } from '../core/TNSRTCRtpTransceiverDirection';
+import { TNSRTCDataChannelEvent } from './TNSRTCDataChannelEvent';
+import { TNSRTCMediaStream } from './TNSRTCMediaStream';
+import { TNSRTCTrackEvent } from './TNSRTCTrackEvent';
+import { TNSRTCRtpSender } from './TNSRTCRtpSender';
+import { TNSRTCRtpReceiver } from './TNSRTCRtpReceiver';
+import { TNSRTCRtpTransceiver } from './TNSRTCRtpTransceiver';
+import { TNSRTCConfiguration } from './TNSRTCConfiguration';
+import { domError, nativeStats, toDomError } from './utils';
 
-function toNativeConstraints(mediaConstraints: TNSRTCMediaConstraints) {
+/** `undefined` keeps W3C defaults; otherwise OfferToReceiveAudio/Video default to true on the native side. */
+function toNativeConstraints(mediaConstraints?: TNSRTCMediaConstraints): NSCRTCMediaConstraints {
+    if (mediaConstraints == null) return null;
     const constraints = NSCRTCMediaConstraints.new();
-    const pairs = (list: TNSRTCMediaConstraints['mandatory']) => NSArray.arrayWithArray((list ?? []).map((c) => NSCRTCKeyValue.alloc().initWithKeyValue(c.key, c.value)));
-    constraints.mandatory = pairs(mediaConstraints?.mandatory);
-    constraints.optional = pairs(mediaConstraints?.optional);
+    const pairs = (list: TNSRTCMediaConstraints['mandatory']) => NSArray.arrayWithArray((list ?? []).map((c) => NSCRTCKeyValue.alloc().initWithKeyValue(c.key, String(c.value))));
+    constraints.mandatory = pairs(mediaConstraints.mandatory);
+    constraints.optional = pairs(mediaConstraints.optional);
     return constraints;
 }
-import { TNSRTCConfiguration } from './TNSRTCConfiguration';
 
-declare var NSCRTCPeerConnection, NSCRTCSdpType, NSCRTCPeerConnectionState,
-    NSCRTCIceCandidate, NSCRTCMediaConstraints, NSCRTCDataChannelInit,
-    NSCRTCKeyValue;
+function toArray<T, R>(list: NSArray<T>, map: (item: T) => R): R[] {
+    const out: R[] = [];
+    const size = list ? list.count : 0;
+    for (let i = 0; i < size; i++) {
+        out.push(map(list.objectAtIndex(i)));
+    }
+    return out;
+}
+
+function toSessionDescription(sdp: TNSRTCSessionDescription | { type: string; sdp: string }): TNSRTCSessionDescription {
+    return sdp instanceof TNSRTCSessionDescription ? sdp : new TNSRTCSessionDescription(sdp);
+}
 
 export class TNSRTCPeerConnection {
     ios: NSCRTCPeerConnection;
@@ -28,52 +45,25 @@ export class TNSRTCPeerConnection {
     constructor(config?: TNSRTCConfiguration) {
         const configuration = config && config instanceof TNSRTCConfiguration ? config : new TNSRTCConfiguration();
         this.ios = NSCRTCPeerConnection.alloc().initWithConfig(configuration.instance);
+        if (!this.ios) {
+            throw domError('InvalidAccessError', 'The configuration is not valid');
+        }
+    }
+
+    public get instance() {
+        return this.ios;
+    }
+
+    public get android() {
+        return null;
     }
 
     public get localDescription(): TNSRTCSessionDescription {
-        const localDescription = this.ios.localDescription;
-        if (localDescription) {
-            let type: TNSRTCSdpType;
-            switch (localDescription.type) {
-                case NSCRTCSdpType.ANSWER:
-                    type = TNSRTCSdpType.ANSWER;
-                    break;
-                case NSCRTCSdpType.OFFER:
-                    type = TNSRTCSdpType.OFFER;
-                    break;
-                case NSCRTCSdpType.PRANSWER:
-                    type = TNSRTCSdpType.PRANSWER;
-                    break;
-                case NSCRTCSdpType.ROLLBACK:
-                    type = TNSRTCSdpType.ROLLBACK;
-                    break;
-            }
-            return new TNSRTCSessionDescription(type, localDescription.sdp);
-        }
-        return null;
+        return TNSRTCSessionDescription.fromNative(this.ios.localDescription);
     }
 
     public get remoteDescription(): TNSRTCSessionDescription {
-        const remoteDescription = this.ios.remoteDescription;
-        if (remoteDescription) {
-            let type: TNSRTCSdpType;
-            switch (remoteDescription.type) {
-                case NSCRTCSdpType.ANSWER:
-                    type = TNSRTCSdpType.ANSWER;
-                    break;
-                case NSCRTCSdpType.OFFER:
-                    type = TNSRTCSdpType.OFFER;
-                    break;
-                case NSCRTCSdpType.PRANSWER:
-                    type = TNSRTCSdpType.PRANSWER;
-                    break;
-                case NSCRTCSdpType.ROLLBACK:
-                    type = TNSRTCSdpType.ROLLBACK;
-                    break;
-            }
-            return new TNSRTCSessionDescription(type, remoteDescription.sdp);
-        }
-        return null;
+        return TNSRTCSessionDescription.fromNative(this.ios.remoteDescription);
     }
 
     public get connectionState(): TNSRTCPeerConnectionState {
@@ -95,91 +85,155 @@ export class TNSRTCPeerConnection {
         }
     }
 
+    public get iceConnectionState(): string {
+        return this.ios.iceConnectionState;
+    }
+
+    public get iceGatheringState(): string {
+        return this.ios.iceGatheringState;
+    }
+
+    public get signalingState(): string {
+        return this.ios.signalingState;
+    }
+
     public onConnectionStateChange(callback: () => void): void {
-        this.ios.onConnectionStateChange(() => {
-            callback();
-        });
+        this.ios.onConnectionStateChange(callback ? () => callback() : null);
+    }
+
+    public onIceConnectionStateChange(callback: () => void): void {
+        this.ios.onIceConnectionStateChange(callback ? () => callback() : null);
     }
 
     public onTrack(callback: (track: TNSRTCTrackEvent) => void): void {
-        this.ios.onTrack(track => {
-            callback(TNSRTCTrackEvent.fromNative(track));
-        });
+        this.ios.onTrack(callback ? (event) => callback(TNSRTCTrackEvent.fromNative(event)) : null);
     }
 
     public onRemoveTrackListener(callback: () => void): void {
-        this.ios.onRemoveTrack(() => {
-            callback();
-        });
+        this.ios.onRemoveTrack(callback ? () => callback() : null);
     }
 
     public onRemoveStream(callback: (stream: TNSRTCMediaStream) => void): void {
-        this.ios.onRemoveStream((nativeStream) => {
-            callback(TNSRTCMediaStream.fromNative(nativeStream));
-        });
+        this.ios.onRemoveStream(callback ? (nativeStream) => callback(TNSRTCMediaStream.fromNative(nativeStream)) : null);
     }
 
     public onIceGatheringStateChange(callback: any): void {
-        this.ios.onIceGatheringStateChange(() => {
-            callback();
-        });
+        this.ios.onIceGatheringStateChange(callback ? () => callback() : null);
     }
 
-    public onAddStream(callback: any): void {
-        this.ios.onAddStream((nativeStream) => {
-            callback(TNSRTCMediaStream.fromNative(nativeStream));
-        });
+    public onAddStream(callback: (stream: TNSRTCMediaStream) => void): void {
+        this.ios.onAddStream(callback ? (nativeStream) => callback(TNSRTCMediaStream.fromNative(nativeStream)) : null);
     }
 
     public onNegotiationNeeded(callback: () => void): void {
-        this.ios.onNegotiationNeeded(() => {
-            callback();
-        });
+        this.ios.onNegotiationNeeded(callback ? () => callback() : null);
     }
 
     public onSignalingStateChange(callback: () => void): void {
-        this.ios.onSignalingStateChange(() => {
-            callback();
-        });
+        this.ios.onSignalingStateChange(callback ? () => callback() : null);
     }
 
     public onIceCandidate(callback: (candidate: TNSRTCIceCandidate) => void): void {
-        this.ios.onIceCandidate((nativeCandidate) => {
-            callback(TNSRTCIceCandidate.fromNative(nativeCandidate));
-        });
+        this.ios.onIceCandidate(callback ? (nativeCandidate) => callback(TNSRTCIceCandidate.fromNative(nativeCandidate)) : null);
     }
 
     public onDataChannel(callback: (channel: TNSRTCDataChannelEvent) => void): any {
-        this.ios.onDataChannel((event) => {
-            callback(TNSRTCDataChannelEvent.fromNative(event));
+        this.ios.onDataChannel(callback ? (event) => callback(TNSRTCDataChannelEvent.fromNative(event)) : null);
+    }
+
+    public defaultIceServers(): Array<TNSRTCIceServer> {
+        return toArray(this.ios.defaultIceServers, (server) => new TNSRTCIceServer(toArray(server.urls, (url) => url), server.username, server.credential));
+    }
+
+    /** Resolves immediately for an empty (end-of-candidates) candidate. */
+    public addIceCandidate(candidate: TNSRTCIceCandidate): Promise<void> {
+        const c = candidate instanceof TNSRTCIceCandidate ? candidate : TNSRTCIceCandidate.fromNative(candidate);
+        if (!c || !c.sdp) {
+            return Promise.resolve();
+        }
+        return new Promise((resolve, reject) => {
+            this.ios.addIceCandidateWithCandidateListener(c.instance, (error) => {
+                if (error) {
+                    reject(toDomError(error));
+                } else {
+                    resolve();
+                }
+            });
         });
     }
 
-
-    public defaultIceServers(): Array<TNSRTCIceServer> {
-        const nativeServers = this.ios.defaultIceServers;
-        const size = nativeServers.count;
-        const servers: Array<TNSRTCIceServer> = [];
-        for (let i = 0; i < size; i++) {
-            const nativeServer = nativeServers.objectAtIndex(i);
-            servers.push(new TNSRTCIceServer(nativeServer.urls as any, nativeServer.username, nativeServer.credential));
+    private _checkOpen(method: string) {
+        if (this.ios.signalingState === 'closed') {
+            throw domError('InvalidStateError', `Failed to execute '${method}' on 'RTCPeerConnection': The RTCPeerConnection's signalingState is 'closed'.`);
         }
-        return servers;
     }
 
-    public addIceCandidate(candidate: TNSRTCIceCandidate) {
-        this.ios.addIceCandidateWithCandidate(NSCRTCIceCandidate.alloc().initWithSdpSdpMidSdpMLineIndex(candidate.sdp, candidate.sdpMid, candidate.sdpMLineIndex));
+    public addTrack(track: TNSRTCMediaStreamTrack, streamIds: Array<string> = []): TNSRTCRtpSender {
+        this._checkOpen('addTrack');
+        const sender = this.ios.addTrackWithTrackStreamIds(track.instance, streamIds as any);
+        if (!sender) {
+            throw domError('InvalidAccessError', 'A sender already exists for the track.');
+        }
+        return TNSRTCRtpSender.fromNative(sender);
     }
 
-    public addTrack(track: TNSRTCMediaStreamTrack, streamIds: Array<string>) {
-        this.ios.addTrackWithTrackStreamIds(track.mediaStreamTrack, streamIds as any);
+    public removeTrack(sender: TNSRTCRtpSender): void {
+        this._checkOpen('removeTrack');
+        this.ios.removeTrackWithSender(sender.instance);
+    }
+
+    public addTransceiver(trackOrKind: TNSRTCMediaStreamTrack | 'audio' | 'video', init?: { direction?: TNSRTCRtpTransceiverDirection; streamIds?: string[] }): TNSRTCRtpTransceiver {
+        this._checkOpen('addTransceiver');
+        const direction = init?.direction ?? null;
+        const streamIds = init?.streamIds ?? null;
+        let transceiver: NSCRTCRtpTransceiver;
+        if (trackOrKind instanceof TNSRTCMediaStreamTrack) {
+            transceiver = this.ios.addTransceiverWithTrackDirectionStreamIds(trackOrKind.instance, direction, streamIds as any);
+        } else {
+            if (trackOrKind !== 'audio' && trackOrKind !== 'video') {
+                throw new TypeError(`The provided value '${trackOrKind}' is not a valid enum value of type MediaStreamTrackKind.`);
+            }
+            transceiver = this.ios.addTransceiverWithKindDirectionStreamIds(trackOrKind, direction, streamIds as any);
+        }
+        if (!transceiver) {
+            throw domError('InvalidAccessError', 'Failed to add the transceiver.');
+        }
+        return TNSRTCRtpTransceiver.fromNative(transceiver);
+    }
+
+    public getSenders(): TNSRTCRtpSender[] {
+        return toArray(this.ios.senders, (sender) => TNSRTCRtpSender.fromNative(sender));
+    }
+
+    public getReceivers(): TNSRTCRtpReceiver[] {
+        return toArray(this.ios.receivers, (receiver) => TNSRTCRtpReceiver.fromNative(receiver));
+    }
+
+    public getTransceivers(): TNSRTCRtpTransceiver[] {
+        return toArray(this.ios.transceivers, (transceiver) => TNSRTCRtpTransceiver.fromNative(transceiver));
+    }
+
+    public getStats(): Promise<Array<Record<string, any>>> {
+        return nativeStats((listener) => this.ios.getStatsWithListener(listener));
+    }
+
+    public restartIce(): void {
+        this.ios.restartIce();
+    }
+
+    public setConfiguration(config: TNSRTCConfiguration): void {
+        this._checkOpen('setConfiguration');
+        if (!this.ios.setConfigurationWithConfig(config.instance)) {
+            throw domError('InvalidModificationError', 'The configuration could not be applied.');
+        }
     }
 
     public close() {
         this.ios.close();
     }
 
-    public createDataChannel(label: string, channelInit: TNSRTCDataChannelInit): TNSRTCDataChannel {
+    public createDataChannel(label: string, channelInit: TNSRTCDataChannelInit = {}): TNSRTCDataChannel {
+        this._checkOpen('createDataChannel');
         const init = NSCRTCDataChannelInit.new();
         if (channelInit.id != null) {
             init.id = channelInit.id;
@@ -205,15 +259,18 @@ export class TNSRTCPeerConnection {
             init.ordered = channelInit.ordered;
         }
 
-        return TNSRTCDataChannel.fromNative(this.ios.createDataChannelWithLabelChannelInit(label, init));
+        const channel = this.ios.createDataChannelWithLabelChannelInit(label, init);
+        if (!channel) {
+            throw domError('OperationError', 'Failed to create the data channel.');
+        }
+        return TNSRTCDataChannel.fromNative(channel);
     }
 
-    public createAnswer(mediaConstraints: TNSRTCMediaConstraints): Promise<TNSRTCSessionDescription> {
+    public createAnswer(mediaConstraints?: TNSRTCMediaConstraints): Promise<TNSRTCSessionDescription> {
         return new Promise((resolve, reject) => {
-            const constraints = toNativeConstraints(mediaConstraints);
-            this.ios.createAnswerWithMediaConstraintsListener(constraints, (sdp, error) => {
+            this.ios.createAnswerWithMediaConstraintsListener(toNativeConstraints(mediaConstraints), (sdp, error) => {
                 if (error) {
-                    reject(error);
+                    reject(toDomError(error));
                 } else {
                     resolve(TNSRTCSessionDescription.fromNative(sdp));
                 }
@@ -221,13 +278,11 @@ export class TNSRTCPeerConnection {
         });
     }
 
-    public createOffer(mediaConstraints: TNSRTCMediaConstraints): Promise<TNSRTCSessionDescription> {
-        const constraints = toNativeConstraints(mediaConstraints);
-
+    public createOffer(mediaConstraints?: TNSRTCMediaConstraints): Promise<TNSRTCSessionDescription> {
         return new Promise((resolve, reject) => {
-            this.ios.createOfferWithMediaConstraintsListener(constraints, (sdp, error) => {
+            this.ios.createOfferWithMediaConstraintsListener(toNativeConstraints(mediaConstraints), (sdp, error) => {
                 if (error) {
-                    reject(error);
+                    reject(toDomError(error));
                 } else {
                     resolve(TNSRTCSessionDescription.fromNative(sdp));
                 }
@@ -237,9 +292,9 @@ export class TNSRTCPeerConnection {
 
     public setLocalDescription(sdp: TNSRTCSessionDescription): Promise<any> {
         return new Promise((resolve, reject) => {
-            this.ios.localDescriptionWithSdpListener(sdp.instance, (error) => {
+            this.ios.localDescriptionWithSdpListener(toSessionDescription(sdp).instance, (error) => {
                 if (error) {
-                    reject(error);
+                    reject(toDomError(error));
                 } else {
                     resolve(undefined);
                 }
@@ -249,9 +304,9 @@ export class TNSRTCPeerConnection {
 
     public setRemoteDescription(sdp: TNSRTCSessionDescription): Promise<any> {
         return new Promise((resolve, reject) => {
-            this.ios.remoteDescriptionWithSdpListener(sdp.instance, (error) => {
+            this.ios.remoteDescriptionWithSdpListener(toSessionDescription(sdp).instance, (error) => {
                 if (error) {
-                    reject(error);
+                    reject(toDomError(error));
                 } else {
                     resolve(undefined);
                 }
@@ -259,7 +314,9 @@ export class TNSRTCPeerConnection {
         });
     }
 
+    /** Closes the connection and drops every callback. */
     public dispose() {
+        this.ios.close();
         this.ios.dispose();
     }
 

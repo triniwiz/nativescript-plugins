@@ -47,11 +47,11 @@ import WebRTC
     public var tracks: Array<NSCRTCMediaStreamTrack> {
         var tracks:[NSCRTCMediaStreamTrack] = []
         for track in _mediaStream.audioTracks {
-            tracks.append(NSCRTCMediaStreamTrack(track: track))
+            tracks.append(NSCRTCAudioTrack(track))
         }
         
         for track in _mediaStream.videoTracks {
-            tracks.append(NSCRTCMediaStreamTrack(track: track))
+            tracks.append(NSCRTCVideoTrack(track))
         }
         
         return tracks;

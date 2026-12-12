@@ -8,44 +8,42 @@ import org.webrtc.DataChannel;
  * Created by triniwiz on 1/8/19
  */
 public class NSCRTCDataChannelInit {
-    private boolean ordered = true;
-    private int maxPacketLifeTime;
-    private int maxRetransmits;
-    private String protocol = "";
-    private boolean negotiated = false;
-    private int id;
+    // Callers configure the returned object in place, so it has to be the same instance every time.
+    private final DataChannel.Init init = new DataChannel.Init();
 
     public NSCRTCDataChannelInit() {
     }
 
     public DataChannel.Init getInit() {
-        DataChannel.Init init = new DataChannel.Init();
-        init.id = id;
-        init.ordered = ordered;
-        init.maxRetransmits = maxRetransmits;
-        init.maxRetransmitTimeMs = maxPacketLifeTime;
-        init.protocol = protocol;
         return init;
     }
 
     public int getId() {
-        return id;
+        return init.id;
     }
 
     public int getMaxPacketLifeTime() {
-        return maxPacketLifeTime;
+        return init.maxRetransmitTimeMs;
     }
 
     public int getMaxRetransmits() {
-        return maxRetransmits;
+        return init.maxRetransmits;
     }
 
     public String getProtocol() {
-        return protocol;
+        return init.protocol;
+    }
+
+    public boolean isOrdered() {
+        return init.ordered;
+    }
+
+    public boolean isNegotiated() {
+        return init.negotiated;
     }
 
     public String toJSON() {
         Gson gson = new Gson();
-        return gson.toJson(this);
+        return gson.toJson(init);
     }
 }

@@ -1,14 +1,21 @@
 import { TNSRTCMediaStreamTrackBase } from '../base/TNSRTCMediaStreamTrackBase';
 import { TNSRTCMediaTrackSettings } from './TNSRTCMediaTrackSettings';
 
+type TrackFactory = (track: NSCRTCMediaStreamTrack) => TNSRTCMediaStreamTrack;
+
+// TNSRTCVideoTrack/TNSRTCAudioTrack extend this class, so they register themselves instead of being imported here.
+const factories: { [kind: string]: TrackFactory } = {};
+
 export class TNSRTCMediaStreamTrack extends TNSRTCMediaStreamTrackBase {
-    private _mediaStreamTrack;
-    private _mediaStreamTrackSettings;
+    private _mediaStreamTrack: NSCRTCMediaStreamTrack;
 
     constructor(mediaStreamTrack: any) {
         super(mediaStreamTrack);
         this._mediaStreamTrack = mediaStreamTrack;
-        this._mediaStreamTrackSettings = TNSRTCMediaTrackSettings.fromNative(mediaStreamTrack.settings);
+    }
+
+    static _register(kind: string, factory: TrackFactory) {
+        factories[kind] = factory;
     }
 
     get id(): string {
@@ -27,6 +34,10 @@ export class TNSRTCMediaStreamTrack extends TNSRTCMediaStreamTrackBase {
         return this._mediaStreamTrack.kind;
     }
 
+    get label(): string {
+        return this._mediaStreamTrack.label;
+    }
+
     get readyState(): string {
         return this._mediaStreamTrack.readyState;
     }
@@ -37,6 +48,10 @@ export class TNSRTCMediaStreamTrack extends TNSRTCMediaStreamTrackBase {
 
     get ios() {
         return this._mediaStreamTrack.mediaStreamTrack;
+    }
+
+    get android() {
+        return null;
     }
 
     get instance() {
@@ -55,11 +70,17 @@ export class TNSRTCMediaStreamTrack extends TNSRTCMediaStreamTrackBase {
         this._mediaStreamTrack.stop();
     }
 
+    clone(): TNSRTCMediaStreamTrack {
+        return TNSRTCMediaStreamTrack.fromNative(this._mediaStreamTrack.clone());
+    }
+
     get settings(): TNSRTCMediaTrackSettings {
-        return this._mediaStreamTrackSettings;
+        return TNSRTCMediaTrackSettings.fromNative(this._mediaStreamTrack.settings);
     }
 
     static fromNative(mediaStreamTrack: any): TNSRTCMediaStreamTrack {
-        return new TNSRTCMediaStreamTrack(mediaStreamTrack);
+        if (!mediaStreamTrack) return null;
+        const factory = factories[mediaStreamTrack.kind];
+        return factory ? factory(mediaStreamTrack) : new TNSRTCMediaStreamTrack(mediaStreamTrack);
     }
 }

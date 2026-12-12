@@ -16,9 +16,11 @@ import type { IceServer as IceServerOptions } from './common';
 import { fromObject } from '@nativescript/core';
 import { View } from '@nativescript/core';
 import { TNSRTCMediaStream, TNSRTCMediaStreamTrack } from './src/android';
+import { resolveViewSource } from './src/web/view-source';
 import { Application, AndroidApplication, AndroidActivityResultEventData, AndroidActivityRequestPermissionsEventData, Utils } from '@nativescript/core';
 
 export * from './src/android';
+export * from './src/web';
 export {
     IceConnectionState,
     IceServer,
@@ -562,11 +564,21 @@ export class WebRTCView extends View {
         if (this.nativeView && this._scaling) {
             this.nativeView.setScaling(this._scaling);
         }
+        if (this._mirror != null) this.mirror = this._mirror;
+        if (this._srcObject) this.srcObject = this._srcObject;
+    }
+
+    private _mirror: boolean;
+    private _srcObject: any = null;
+
+    get mirror(): boolean {
+        return !!this._mirror;
     }
 
     set mirror(mirror: boolean) {
+        this._mirror = !!mirror;
         if (this.nativeView) {
-            this.nativeView.setMirror(mirror);
+            this.nativeView.setMirror(this._mirror);
         }
     }
 
@@ -602,8 +614,17 @@ export class WebRTCView extends View {
         }
     }
 
+    get srcObject(): any {
+        return this._srcObject;
+    }
+
     set srcObject(value: any) {
-        if (value instanceof TNSRTCMediaStream || value instanceof TNSRTCMediaStreamTrack) {
+        this._srcObject = value ?? null;
+        value = resolveViewSource(this, value, () => (this.srcObject = this._srcObject));
+        if (!this.nativeView) return;
+        if (value == null) {
+            this.nativeView.clearSrcObject?.();
+        } else if (value instanceof TNSRTCMediaStream || value instanceof TNSRTCMediaStreamTrack) {
             this.nativeView.setSrcObject(value.instance);
         } else if (value instanceof org.webrtc.MediaStream) {
             this.nativeView.setSrcObject(value);

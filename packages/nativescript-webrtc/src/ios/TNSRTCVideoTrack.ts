@@ -1,5 +1,6 @@
 import { TNSRTCMediaStreamTrack } from './TNSRTCMediaStreamTrack';
 import { TNSMediaTrackConstraints } from '../core/TNSMediaTrackConstraints';
+import { toDomError } from './utils';
 
 export class TNSRTCVideoTrack extends TNSRTCMediaStreamTrack {
     private _videoTrack;
@@ -10,7 +11,7 @@ export class TNSRTCVideoTrack extends TNSRTCMediaStreamTrack {
     }
 
     public static fromNative(track) {
-        return new TNSRTCVideoTrack(track);
+        return track ? new TNSRTCVideoTrack(track) : null;
     }
 
     public get ios() {
@@ -24,13 +25,17 @@ export class TNSRTCVideoTrack extends TNSRTCMediaStreamTrack {
     public applyConstraints(constraints: TNSMediaTrackConstraints): Promise<any> {
         return new Promise((resolve, reject) => {
             const obj = {};
-            if (constraints.facingMode) {
-                obj['facingMode'] = constraints.facingMode;
+            let facingMode: any = constraints?.facingMode;
+            if (facingMode && typeof facingMode === 'object') {
+                facingMode = Array.isArray(facingMode) ? facingMode[0] : (facingMode.exact ?? facingMode.ideal);
+            }
+            if (facingMode) {
+                obj['facingMode'] = facingMode;
             }
             const nativeConstraints = NSCRTCMediaTrackConstraints.alloc().initWithConstraints(obj as any);
             this._videoTrack.applyConstraintsWithConstraintsListener(nativeConstraints, (error) => {
                 if (error) {
-                    reject(error);
+                    reject(toDomError(error));
                 } else {
                     resolve(undefined);
                 }
@@ -38,3 +43,5 @@ export class TNSRTCVideoTrack extends TNSRTCMediaStreamTrack {
         });
     }
 }
+
+TNSRTCMediaStreamTrack._register('video', (track) => new TNSRTCVideoTrack(track));

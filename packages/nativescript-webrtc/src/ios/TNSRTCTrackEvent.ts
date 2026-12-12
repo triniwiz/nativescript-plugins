@@ -5,20 +5,28 @@ import { TNSRTCRtpReceiver } from './TNSRTCRtpReceiver';
 import { TNSRTCMediaStream } from './TNSRTCMediaStream';
 
 export class TNSRTCTrackEvent extends TNSRTCTrackEventBase {
-    private _event;
+    private _event: NSCRTCTrackEvent;
+    private _mediaTrack: TNSRTCMediaStreamTrack;
+    private _streams: TNSRTCMediaStream[];
 
-    constructor(event) {
+    constructor(event: NSCRTCTrackEvent) {
         super(event);
         this._event = event;
-
+        this._mediaTrack = TNSRTCMediaStreamTrack.fromNative(event.mediaTrack);
+        this._streams = [];
+        const nativeStreams = event.streams;
+        const size = nativeStreams ? nativeStreams.count : 0;
+        for (let i = 0; i < size; i++) {
+            this._streams.push(TNSRTCMediaStream.fromNative(nativeStreams.objectAtIndex(i)));
+        }
     }
 
     public get track(): TNSRTCMediaStreamTrack {
-        return this.mediaTrack;
+        return this._mediaTrack;
     }
 
     public get mediaTrack(): TNSRTCMediaStreamTrack {
-        return TNSRTCMediaStreamTrack.fromNative(this._event.mediaTrack);
+        return this._mediaTrack;
     }
 
     public get transceiver(): TNSRTCRtpTransceiver {
@@ -30,19 +38,10 @@ export class TNSRTCTrackEvent extends TNSRTCTrackEventBase {
     }
 
     public get streams(): Array<TNSRTCMediaStream> {
-        const array = [];
-        const nativeArray = this._event.streams;
-        if (!nativeArray) return array;
-        const size = nativeArray.count;
-        for (let i = 0; i < size; i++) {
-            const stream = nativeArray.objectAtIndex(i);
-            array.push(TNSRTCMediaStream.fromNative(stream));
-        }
-        return array;
-
+        return this._streams;
     }
 
-    public static fromNative(event) {
-        return new TNSRTCTrackEvent(event);
+    public static fromNative(event: NSCRTCTrackEvent) {
+        return event ? new TNSRTCTrackEvent(event) : null;
     }
 }

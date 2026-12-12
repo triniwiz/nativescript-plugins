@@ -9,7 +9,7 @@ export class TNSRTCDTMFSender extends TNSRTCDTMFSenderBase {
     }
 
     public static fromNative(sender) {
-        return new TNSRTCDTMFSender(sender);
+        return sender ? new TNSRTCDTMFSender(sender) : null;
     }
 
     dispose(): void {

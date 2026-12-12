@@ -5,11 +5,11 @@ export class TNSRTCIceCandidate extends TNSRTCIceCandidateBase {
 
     constructor(sdp: string, sdpMid: string | null, sdpMLineIndex: number) {
         super(sdp, sdpMid, sdpMLineIndex);
-        this._iceCandidate = new io.github.triniwiz.plugins.webrtc.NSCRTCIceCandidate(sdp, sdpMid, sdpMLineIndex);
+        this._iceCandidate = new io.github.triniwiz.plugins.webrtc.NSCRTCIceCandidate(sdp ?? '', sdpMid ?? null, sdpMLineIndex ?? 0);
     }
 
     public static fromNative(candidate) {
-        return new TNSRTCIceCandidate(candidate.getSdp(), candidate.getSdpMid(), candidate.getSdpMLineIndex());
+        return candidate ? new TNSRTCIceCandidate(candidate.getSdp(), candidate.getSdpMid(), candidate.getSdpMLineIndex()) : null;
     }
 
     get candidate(): string {

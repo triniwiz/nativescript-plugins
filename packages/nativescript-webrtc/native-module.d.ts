@@ -83,6 +83,8 @@ export declare class NSCMediaStreamTrack {
 	readonly readyState: 'live' | 'ended';
 	readonly remote: boolean;
 	getSettings(): NativeTrackSettings;
+	/** Same source, new id; throws `NotSupportedError` for remote tracks. */
+	clone(): NSCMediaStreamTrack;
 	stop(): void;
 }
 
@@ -119,20 +121,37 @@ export interface NativeRtpParameters {
 	rtcpReducedSize: boolean;
 }
 
+
+export interface NativeRtpCodecCapability {
+	mimeType: string;
+	clockRate: number;
+	channels?: number;
+	sdpFmtpLine?: string;
+}
+
+export interface NativeRtpCapabilities {
+	codecs: NativeRtpCodecCapability[];
+	headerExtensions: { uri: string }[];
+}
+
 export declare class NSCRTCRtpSender {
 	private constructor();
+	static getCapabilities(kind: string): NativeRtpCapabilities | null;
 	readonly track: NSCMediaStreamTrack | null;
 	replaceTrack(track: NSCMediaStreamTrack | null): void;
 	getParameters(): NativeRtpParameters;
 	setParameters(parameters: NativeRtpParameters): void;
+	getStats(): Promise<string>;
 }
 
 export declare class NSCRTCRtpReceiver {
 	private constructor();
+	static getCapabilities(kind: string): NativeRtpCapabilities | null;
 	readonly track: NSCMediaStreamTrack;
 	readonly streamIds: string[];
 	getStreams(): NSCMediaStream[];
 	getParameters(): NativeRtpParameters;
+	getStats(): Promise<string>;
 }
 
 export declare class NSCRTCRtpTransceiver {
@@ -144,6 +163,8 @@ export declare class NSCRTCRtpTransceiver {
 	readonly sender: NSCRTCRtpSender;
 	readonly receiver: NSCRTCRtpReceiver;
 	stop(): void;
+	/** Throws `InvalidModificationError` for a codec missing from the receiver capabilities; `[]` resets. */
+	setCodecPreferences(codecs: NativeRtpCodecCapability[]): void;
 }
 
 /**
@@ -174,6 +195,7 @@ export declare class NSCRTCPeerConnection {
 	getSenders(): NSCRTCRtpSender[];
 	getReceivers(): NSCRTCRtpReceiver[];
 	getTransceivers(): NSCRTCRtpTransceiver[];
+	getStats(): Promise<string>;
 	restartIce(): void;
 	close(): void;
 }

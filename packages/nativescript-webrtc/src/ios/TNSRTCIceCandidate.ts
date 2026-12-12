@@ -8,8 +8,10 @@ export class TNSRTCIceCandidate extends TNSRTCIceCandidateBase {
         this._iceCandidate = NSCRTCIceCandidate.alloc().initWithSdpSdpMidSdpMLineIndex(sdp, sdpMid, sdpMLineIndex);
     }
 
+    /** Accepts a native NSCRTCIceCandidate or a plain `{ candidate, sdpMid, sdpMLineIndex }`. */
     public static fromNative(candidate) {
-        return new TNSRTCIceCandidate(candidate.sdp, candidate.sdpMid, candidate.sdpMLineIndex);
+        if (!candidate) return null;
+        return new TNSRTCIceCandidate(candidate.candidate ?? candidate.sdp, candidate.sdpMid ?? null, candidate.sdpMLineIndex ?? 0);
     }
 
     get candidate(): string {
@@ -29,7 +31,11 @@ export class TNSRTCIceCandidate extends TNSRTCIceCandidateBase {
     }
 
     get usernameFragment(): string {
-        return this._iceCandidate.usernameFragment;
+        const sdp = this._iceCandidate.sdp ?? '';
+        const index = sdp.indexOf(' ufrag ');
+        if (index === -1) return null;
+        const end = sdp.indexOf(' ', index + 7);
+        return sdp.substring(index + 7, end === -1 ? sdp.length : end);
     }
 
     get serverUrl(): string {
@@ -38,6 +44,10 @@ export class TNSRTCIceCandidate extends TNSRTCIceCandidateBase {
 
     get ios() {
         return this._iceCandidate.iceCandidate;
+    }
+
+    get android() {
+        return null;
     }
 
     get instance() {

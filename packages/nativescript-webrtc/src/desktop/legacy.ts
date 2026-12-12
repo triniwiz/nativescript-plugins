@@ -3,6 +3,7 @@ import { Native } from '../../native-module';
 import type { NSCMediaStreamTrack } from '../../native-module';
 import { Common, IceConnectionState, IceServer, IceGatheringState, Quality, SignalingState, WebRTCDataChannelMessageType, WebRTCDataChannelState, WebRTCIceCandidate, WebRTCOptions, WebRTCSdp, WebRTCSdpType } from '../../common';
 import { TNSRTCConfiguration, TNSRTCDataChannel, TNSRTCIceCandidate, TNSRTCIceServer, TNSRTCMediaDevices, TNSRTCMediaStream, TNSRTCMediaStreamConstraints, TNSRTCMediaStreamTrack, TNSRTCPeerConnection, TNSRTCRtpSender, TNSRTCSessionDescription } from './webrtc';
+import { resolveViewSource } from '../web/view-source';
 
 const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
@@ -360,7 +361,15 @@ export abstract class WebRTCViewBase extends View {
 		return this._stream;
 	}
 
+	private _srcObject: any = null;
+
+	get srcObject(): any {
+		return this._srcObject;
+	}
+
 	set srcObject(value: any) {
+		this._srcObject = value ?? null;
+		value = resolveViewSource(this, value, () => (this.srcObject = this._srcObject));
 		if (value instanceof TNSRTCMediaStream) {
 			this._setTrack(value.instance.getVideoTracks()[0] ?? null);
 		} else if (value instanceof TNSRTCMediaStreamTrack) {

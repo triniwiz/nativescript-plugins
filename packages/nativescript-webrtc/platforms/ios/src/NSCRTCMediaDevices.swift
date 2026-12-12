@@ -30,7 +30,8 @@ public class NSCRTCMediaDevices: NSObject {
         public var height: Int = 0
         public var screenSharing = false
         public var frameRate: Int = 25
-        public var aspectRatio: Int = 0
+        public var aspectRatio: Double = 0
+        public var deviceId: String = ""
         
         
         init(capturer: RTCCameraVideoCapturer?, position: String) {
@@ -40,166 +41,209 @@ public class NSCRTCMediaDevices: NSObject {
         
     }
     
+    private static func pick(_ value: Any?) -> Any? {
+        if let dict = value as? [String: Any] {
+            return dict["exact"] ?? dict["ideal"] ?? dict["max"] ?? dict["min"]
+        }
+        if let list = value as? [Any] {
+            return list.first
+        }
+        return value
+    }
+
+    private static func intValue(_ value: Any?) -> Int? {
+        return (pick(value) as? NSNumber)?.intValue
+    }
+
+    private static func stringValue(_ value: Any?) -> String? {
+        return pick(value) as? String
+    }
+
+    private static func isExact(_ constraints: [String: Any], _ key: String) -> Bool {
+        if (constraints[key + "Exact"] as? NSNumber)?.boolValue == true {
+            return true
+        }
+        return (constraints[key] as? [String: Any])?["exact"] != nil
+    }
+
+    private static func selectCamera(_ constraints: [String: Any]) -> (AVCaptureDevice?, String?) {
+        let devices = RTCCameraVideoCapturer.captureDevices()
+        if devices.isEmpty {
+            return (nil, "NotFoundError: no camera available")
+        }
+        if let deviceId = stringValue(constraints["deviceId"]), !deviceId.isEmpty {
+            // Older releases reported the capture device index as the deviceId.
+            if let match = devices.enumerated().first(where: { $0.element.uniqueID == deviceId || String($0.offset) == deviceId }) {
+                return (match.element, nil)
+            }
+            if isExact(constraints, "deviceId") {
+                return (nil, "OverconstrainedError: no camera matches deviceId")
+            }
+        }
+        let facingMode = stringValue(constraints["facingMode"])
+        let position: AVCaptureDevice.Position = facingMode == "environment" ? .back : .front
+        if let match = devices.first(where: { $0.position == position }) {
+            return (match, nil)
+        }
+        if facingMode != nil && isExact(constraints, "facingMode") {
+            return (nil, "OverconstrainedError: no camera matches facingMode")
+        }
+        return (devices.first, nil)
+    }
+
+    private static func requestAccess(_ type: AVMediaType, needed: Bool, _ done: @escaping (Bool) -> Void) {
+        if !needed {
+            done(true)
+            return
+        }
+        switch AVCaptureDevice.authorizationStatus(for: type) {
+        case .authorized:
+            done(true)
+        case .notDetermined:
+            AVCaptureDevice.requestAccess(for: type) { granted in
+                DispatchQueue.main.async {
+                    done(granted)
+                }
+            }
+        default:
+            done(false)
+        }
+    }
+
+    private static func microphoneLabel() -> String {
+        let session = AVAudioSession.sharedInstance()
+        return session.currentRoute.inputs.first?.portName ?? session.availableInputs?.first?.portName ?? "Microphone"
+    }
+
+    // Values may be plain or W3C-style ({ exact, ideal, max, min }); the JS side also flattens them.
     @objc public static func getUserMedia(constraints:NSCRTCMediaStreamConstraints,
                                           listener: @escaping (_ stream : NSCRTCMediaStream?, _ error : String?) -> ()){
         let factory = NSCRTCPeerConnection.factory
+        let wantAudio = constraints.isAudioEnabled
+        let wantVideo = constraints.isVideoEnabled
         
+        if !wantAudio && !wantVideo {
+            listener(NSCRTCMediaStream(mediaStream: factory.mediaStream(withStreamId: UUID().uuidString)) ,nil)
+            return
+        }
+
+        let video = constraints.videoConstraints ?? [:]
+        var camera: AVCaptureDevice?
+        if wantVideo {
+            let (device, error) = selectCamera(video)
+            if let error = error {
+                listener(nil, error)
+                return
+            }
+            camera = device
+        }
+
+        requestAccess(.audio, needed: wantAudio) { audioGranted in
+            if !audioGranted {
+                listener(nil, "NotAllowedError: \(ErrorDomain.audioPermissionDenied.rawValue)")
+                return
+            }
+            requestAccess(.video, needed: wantVideo) { videoGranted in
+                if !videoGranted {
+                    listener(nil, "NotAllowedError: \(ErrorDomain.videoPermissionDenied.rawValue)")
+                    return
+                }
+                startUserMedia(factory: factory, audio: wantAudio, camera: camera, video: video, listener: listener)
+            }
+        }
+    }
+
+    private static func startUserMedia(factory: RTCPeerConnectionFactory, audio: Bool, camera: AVCaptureDevice?, video: [String: Any], listener: @escaping (_ stream : NSCRTCMediaStream?, _ error : String?) -> ()) {
         let localStream = factory.mediaStream(withStreamId: UUID().uuidString)
-        
-        if !constraints.isAudioEnabled && !constraints.isVideoEnabled {
+
+        if audio {
+            let audioSource = factory.audioSource(with: RTCMediaConstraints.init(mandatoryConstraints: nil, optionalConstraints: nil))
+            let audioTrack = factory.audioTrack(with: audioSource, trackId: UUID().uuidString)
+            audioTrack.isEnabled = true
+            NSCRTCMediaStreamTrack.labels[audioTrack.trackId] = microphoneLabel()
+            localStream.addAudioTrack(audioTrack)
+        }
+
+        guard let camera = camera else {
             listener(NSCRTCMediaStream(mediaStream: localStream) ,nil)
             return
         }
-        
-        if constraints.isAudioEnabled {
-            if NSCAVCaptureState.isAudioDisabled() {
-                listener(nil,ErrorDomain.audioPermissionDenied.rawValue)
-                return
-            }
-            let audioTrackId = UUID().uuidString
-            let audioSource = factory.audioSource(with: RTCMediaConstraints.init(mandatoryConstraints: nil, optionalConstraints: nil))
-            let audioTrack = factory.audioTrack(with: audioSource, trackId: audioTrackId)
-            audioTrack.isEnabled = true
-            localStream.addAudioTrack(audioTrack)
-            if !constraints.isVideoEnabled {
-                listener(NSCRTCMediaStream(mediaStream: localStream) ,nil)
-                return
-            }
-        }
-        
-        
-        if (!NSCAVCaptureState.isVideoDisabled() && constraints.isVideoEnabled) {
-            let videoSource = factory.videoSource()
-            let capturer = RTCCameraVideoCapturer(delegate: videoSource)
-            
-            let videoTrack = factory.videoTrack(with: videoSource, trackId: UUID().uuidString)
-            videoTrack.isEnabled = true;
-            
-            
-            var useFrontCamera = true
-            if (constraints.videoConstraints != nil && constraints.videoConstraints!["facingMode"] != nil) {
-                let facingMode = constraints.videoConstraints!["facingMode"] as? String
-                useFrontCamera = facingMode == nil || facingMode != "environment"
-            }
-            
-            
-            var width: Any?
-            var height: Any?
-            var minWidth = -1
-            var minHeight = -1
-            var idealWidth = -1
-            var idealHeight = -1
-            var maxWidth = -1
-            var maxHeight = -1
-            // var frameRate = DEFAULT_FPS;
-            if (constraints.videoConstraints != nil && (constraints.videoConstraints!["width"] != nil) && (constraints.videoConstraints!["height"] != nil)) {
-                width = constraints.videoConstraints!["width"]
-                height = constraints.videoConstraints!["height"]
-                // let rate = constraints.videoConstraints!["frameRate"] as? Int
-                // frameRate = rate ?? DEFAULT_FPS
-                
-                if (width != nil && type(of: width) ==  type(of: NSDictionary.self)) {
-                    let widthMap = width as! [AnyHashable:AnyHashable]
-                    if ((widthMap["min"]) != nil) {
-                        minWidth = widthMap["min"] as! Int
-                    }
-                    if ((widthMap["ideal"]) != nil) {
-                        idealWidth = widthMap["ideal"] as! Int
-                    }
-                    if ((widthMap["max"]) != nil) {
-                        maxWidth = widthMap["max"] as! Int
-                    }
-                }
-                if (height != nil && type(of: height) == type(of: NSDictionary.self)) {
-                    let heightMap = height as! [AnyHashable:AnyHashable]
-                    if ((heightMap["min"]) != nil) {
-                        minHeight = heightMap["min"] as! Int
-                    }
-                    if ((heightMap["ideal"]) != nil) {
-                        idealHeight = heightMap["ideal"] as! Int
-                    }
-                    if ((heightMap["max"]) != nil) {
-                        maxHeight = heightMap["max"] as! Int
-                    }
-                }
-            }
-            
-            
-            let devices = RTCCameraVideoCapturer.captureDevices()
-            var selectedDevice: AVCaptureDevice?
-            let pos = useFrontCamera
-                ? AVCaptureDevice.Position.front
-                : AVCaptureDevice.Position.back
-            for device in devices {
-                if(device.position == pos){
-                    selectedDevice = device
-                    break
-                }
-            }
-            
-            guard let selectedDevice = selectedDevice ?? devices.first else {
-                listener(nil, "NotFoundError: requested camera not found")
-                return
-            }
 
-            var w: Int
-            var h: Int
-            
-            if (width != nil && type(of: width) == type(of: Int.self)) {
-                w = width as! Int
-            } else if (maxWidth > -1) {
-                w = maxWidth
-            } else if (idealWidth > -1) {
-                w = idealWidth
-            } else if (minWidth > -1) {
-                w = minWidth
-            } else {
-                w = DEFAULT_WIDTH
-            }
-            
-            if (height != nil && type(of: height) == type(of: Int.self)) {
-                h =  height as! Int
-            } else if (maxHeight > -1) {
-                h = maxHeight
-            } else if (idealHeight > -1) {
-                h = idealHeight
-            } else if (minHeight > -1) {
-                h = minHeight
-            } else {
-                h = DEFAULT_HEIGHT
-            }
-            
-            
-            
-            let format = selectFormatForDevice(device: selectedDevice, width: Int32(w), height: Int32(h), capturer: capturer)
-            let fps = selectFpsForFormat(format: format)
-            
-            localStream.addVideoTrack(videoTrack)
-            
-            capturer.startCapture(with: selectedDevice, format: format, fps: Int(fps)) { (e: Error?) in
-                if(e != nil){
-                    DispatchQueue.main.async {
-                        listener(nil , e!.localizedDescription)
-                    }
-                }else{
-                    let cap = NSCCapturer(capturer: capturer, position: useFrontCamera ? "user":"environment")
-                    cap.width = w
-                    cap.height = h
-                    cap.aspectRatio = w/h
-                    cap.frameRate = Int(fps)
-                    self.videoTrackcapturerMap[videoTrack.trackId] = cap
-                    DispatchQueue.main.async {
-                        listener(NSCRTCMediaStream(mediaStream: localStream) ,nil)
-                    }
-                }
-            }
-            
-            
-        } else {
-            listener(nil,ErrorDomain.videoPermissionDenied.rawValue)
+        let videoSource = factory.videoSource()
+        let capturer = RTCCameraVideoCapturer(delegate: videoSource)
+        let videoTrack = factory.videoTrack(with: videoSource, trackId: UUID().uuidString)
+        videoTrack.isEnabled = true
+
+        let width = intValue(video["width"])
+        let height = intValue(video["height"])
+        let frameRate = intValue(video["frameRate"])
+
+        guard let format = selectFormat(device: camera, width: width, height: height, frameRate: frameRate, capturer: capturer) else {
+            listener(nil, "NotReadableError: the camera has no usable capture format")
             return
         }
-        
+        let fps = selectFps(format: format, frameRate: frameRate)
+        let dimensions = CMVideoFormatDescriptionGetDimensions(format.formatDescription)
+        let portrait = (height ?? 0) > (width ?? 0)
+
+        localStream.addVideoTrack(videoTrack)
+
+        capturer.startCapture(with: camera, format: format, fps: fps) { (e: Error?) in
+            DispatchQueue.main.async {
+                if let e = e {
+                    listener(nil, "NotReadableError: \(e.localizedDescription)")
+                    return
+                }
+                let cap = NSCCapturer(capturer: capturer, position: camera.position == .back ? "environment" : "user")
+                cap.width = Int(portrait ? dimensions.height : dimensions.width)
+                cap.height = Int(portrait ? dimensions.width : dimensions.height)
+                cap.aspectRatio = cap.height > 0 ? Double(cap.width) / Double(cap.height) : 0
+                cap.frameRate = fps
+                cap.deviceId = camera.uniqueID
+                self.videoTrackcapturerMap[videoTrack.trackId] = cap
+                NSCRTCMediaStreamTrack.labels[videoTrack.trackId] = camera.localizedName
+                listener(NSCRTCMediaStream(mediaStream: localStream) ,nil)
+            }
+        }
+    }
+
+    // Closest format to the requested size (either orientation) that can reach the requested frame rate.
+    static func selectFormat(device: AVCaptureDevice, width: Int?, height: Int?, frameRate: Int?, capturer: RTCCameraVideoCapturer) -> AVCaptureDevice.Format? {
+        let w = width ?? height.map { $0 * 4 / 3 } ?? DEFAULT_WIDTH
+        let h = height ?? width.map { $0 * 3 / 4 } ?? DEFAULT_HEIGHT
+        let long = Int32(max(w, h))
+        let short = Int32(min(w, h))
+        var selected: AVCaptureDevice.Format?
+        var best = Int32.max
+        for format in RTCCameraVideoCapturer.supportedFormats(for: device) {
+            let dimension = CMVideoFormatDescriptionGetDimensions(format.formatDescription)
+            var diff = abs(long - dimension.width) + abs(short - dimension.height)
+            if let frameRate = frameRate, selectFpsForFormat(format: format) < Double(frameRate) {
+                diff += 100_000
+            }
+            let pixelFormat = CMFormatDescriptionGetMediaSubType(format.formatDescription)
+            if diff < best {
+                selected = format
+                best = diff
+            } else if diff == best && pixelFormat == capturer.preferredOutputPixelFormat() {
+                selected = format
+            }
+        }
+        return selected
+    }
+
+    static func selectFps(format: AVCaptureDevice.Format, frameRate: Int?) -> Int {
+        var minRate = Double.greatestFiniteMagnitude
+        var maxRate = 0.0
+        for range in format.videoSupportedFrameRateRanges {
+            minRate = min(minRate, range.minFrameRate)
+            maxRate = max(maxRate, range.maxFrameRate)
+        }
+        if maxRate <= 0 {
+            return DEFAULT_FPS
+        }
+        let target = Double(frameRate ?? 30)
+        return Int(min(max(target, minRate), maxRate))
     }
     
     @available(iOS 11.0, *)
@@ -371,7 +415,6 @@ public class NSCRTCMediaDevices: NSObject {
         let encoder = JSONEncoder()
         if(!NSCAVCaptureState.isVideoDisabled()){
             let captureDevices = RTCCameraVideoCapturer.captureDevices()
-            var i = 0
             for captureDevice in captureDevices {
                 var device: [String:String] = [:]
                 if(captureDevice.position == AVCaptureDevice.Position.front){
@@ -382,7 +425,7 @@ public class NSCRTCMediaDevices: NSObject {
                     device["facing"] = "environment"
                 }
 
-                device["deviceId"] =  String(i)
+                device["deviceId"] =  captureDevice.uniqueID
                 device["groupId"]  = ""
                 device["label"] = captureDevice.localizedName
                 device["kind"] = "videoinput"
@@ -393,7 +436,6 @@ public class NSCRTCMediaDevices: NSObject {
                         devices.append(raw)
                     }
                 } catch {}
-                i += 1
             }
         }
 

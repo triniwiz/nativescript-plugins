@@ -386,6 +386,13 @@ impl NSCRTCPeerConnection {
         self.inner.transceivers().into_iter().map(|inner| NSCRTCRtpTransceiver { inner }).collect()
     }
 
+    /// libwebrtc's JSON array of stats objects; timestamps are in microseconds.
+    #[napi]
+    pub fn get_stats<'env>(&self, env: &'env Env) -> Result<PromiseRaw<'env, String>> {
+        let pc = self.inner.clone();
+        env.spawn_future(async move { pc.get_stats_json().await.map_err(|e| dom_error("OperationError", e)) })
+    }
+
     #[napi]
     pub fn restart_ice(&self) {
         self.inner.restart_ice();

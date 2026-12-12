@@ -50,10 +50,10 @@ public class NSCRTCMediaStream {
     public List<NSCRTCMediaStreamTrack> getTracks(){
         List<NSCRTCMediaStreamTrack> tracks = new ArrayList<>();
         for(AudioTrack track: stream.audioTracks){
-            tracks.add(new NSCRTCMediaStreamTrack(track));
+            tracks.add(NSCRTCMediaStreamTrack.wrap(track));
         }
         for (VideoTrack track: stream.videoTracks){
-            tracks.add(new NSCRTCMediaStreamTrack(track));
+            tracks.add(NSCRTCMediaStreamTrack.wrap(track));
         }
         return tracks;
     }
