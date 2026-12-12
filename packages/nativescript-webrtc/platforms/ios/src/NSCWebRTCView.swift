@@ -16,14 +16,14 @@ import WebRTC
         
     }
     
-    private var videoView: RTCEAGLVideoView?
+    private var videoView: RTCMTLVideoView?
     private var mirror: Bool = false
     private var track: RTCVideoTrack?
     private var mediaStream: NSCRTCMediaStream?
     
     public convenience init(){
         self.init(frame: .zero)
-        self.videoView = RTCEAGLVideoView(frame: frame)
+        self.videoView = RTCMTLVideoView(frame: frame)
         if(self.videoView != nil){
             self.videoView!.delegate = self
             self.videoView!.frame = self.bounds
@@ -33,7 +33,7 @@ import WebRTC
     
     public override init(frame: CGRect) {
         super.init(frame: frame)
-        self.videoView = RTCEAGLVideoView(frame: frame)
+        self.videoView = RTCMTLVideoView(frame: frame)
         if(self.videoView != nil){
             self.videoView!.delegate = self
             self.videoView!.frame = self.bounds
@@ -48,7 +48,7 @@ import WebRTC
     
     public required init?(coder aDecoder: NSCoder) {
         super.init(coder: aDecoder)
-        self.videoView = RTCEAGLVideoView(coder: aDecoder)
+        self.videoView = RTCMTLVideoView(frame: self.bounds)
         if(self.videoView != nil){
             self.videoView!.delegate = self
             self.videoView!.frame = self.bounds
@@ -68,13 +68,13 @@ import WebRTC
         switch scale {
         case .fill:
             self.contentMode = .scaleAspectFill
-            self.videoView?.contentMode = .scaleAspectFill
+            self.videoView?.videoContentMode = .scaleAspectFill
         case .fit:
             self.contentMode = .scaleAspectFit
-            self.videoView?.contentMode = .scaleAspectFit
+            self.videoView?.videoContentMode = .scaleAspectFit
         default:
             self.contentMode = .scaleToFill
-            self.videoView?.contentMode = .scaleToFill
+            self.videoView?.videoContentMode = .scaleToFill
         }
         self.videoView?.setNeedsLayout()
         self.setNeedsLayout()
@@ -87,13 +87,8 @@ import WebRTC
     }
     
     public func setMirror(mirror: Bool){
-        if (self.mirror) {
-            self.mirror = true
-            self.transform = CGAffineTransform(scaleX: -1.0, y: 1.0);
-        } else {
-            self.transform = CGAffineTransform(scaleX: 1.0, y: 1.0);
-            self.mirror = false;
-        }
+        self.mirror = mirror
+        self.transform = mirror ? CGAffineTransform(scaleX: -1.0, y: 1.0) : .identity
     }
     
     private func setupTrack(){

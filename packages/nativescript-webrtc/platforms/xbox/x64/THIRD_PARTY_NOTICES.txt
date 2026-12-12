@@ -1,0 +1,22 @@
+@triniwiz/nativescript-webrtc for Linux, Windows and Xbox (webrtc.node) includes third-party software.
+
+--------------------------------------------------------------------------------
+WebRTC (libwebrtc) -- https://webrtc.googlesource.com/src
+BSD 3-Clause License, with Google's additional IP rights grant (PATENTS). Its bundled
+third-party components (BoringSSL, libyuv, Opus, libvpx, dav1d/libaom, abseil, usrsctp, ...)
+and their licenses are listed in LIBWEBRTC_LICENSES.md.
+
+--------------------------------------------------------------------------------
+Rust crates linked into webrtc.node (license as published on crates.io):
+
+  libwebrtc, webrtc-sys, webrtc-sys-build (LiveKit)  Apache-2.0
+  napi, napi-sys, napi-derive (napi-rs)              MIT
+  tokio, futures, parking_lot, log, libc             MIT or Apache-2.0
+  cxx (bridge used by webrtc-sys)                    MIT or Apache-2.0
+  zune-jpeg, zune-core (MJPEG camera decoding)       MIT or Apache-2.0 or Zlib
+  windows, windows-core (Windows, Xbox)              MIT or Apache-2.0
+  cpal (Xbox audio)                                  Apache-2.0
+
+--------------------------------------------------------------------------------
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+MIT License: https://opensource.org/license/mit

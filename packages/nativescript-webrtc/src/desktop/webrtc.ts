@@ -1138,3 +1138,69 @@ export class TNSRTCAudioSource {
 		this._source.pushPcm(samples);
 	}
 }
+
+export interface TNSRTCVideoFrame {
+	width: number;
+	height: number;
+	/** RGBA, reused between frames: copy it to keep it past the callback. */
+	data: Uint8Array;
+	frameId: number;
+}
+
+/** Linux/Windows/Xbox only. */
+export class TNSRTCVideoFrameReader {
+	private _renderer = new Native.NSCVideoRenderer();
+	private _track: TNSRTCMediaStreamTrack | null = null;
+	private _buffer: Uint8Array | null = null;
+	private _callback: ((frame: TNSRTCVideoFrame) => void) | null = null;
+
+	constructor(track?: TNSRTCMediaStreamTrack | null) {
+		const ref = new WeakRef(this);
+		this._renderer.setEventHandler((e) => e.type === 'frame' && ref.deref()?._read());
+		if (track) this.track = track;
+	}
+
+	get track(): TNSRTCMediaStreamTrack | null {
+		return this._track;
+	}
+
+	set track(track: TNSRTCMediaStreamTrack | null) {
+		this._track = track && track.kind === 'video' ? track : null;
+		this._renderer.setTrack(this._track ? this._track.instance : null);
+	}
+
+	get videoWidth(): number {
+		return this._renderer.videoWidth;
+	}
+
+	get videoHeight(): number {
+		return this._renderer.videoHeight;
+	}
+
+	onFrame(callback: ((frame: TNSRTCVideoFrame) => void) | null): void {
+		this._callback = callback;
+	}
+
+	private _read() {
+		const callback = this._callback;
+		const width = this._renderer.videoWidth;
+		const height = this._renderer.videoHeight;
+		const size = width * height * 4;
+		if (!callback || !size) {
+			this._renderer.acknowledge();
+			return;
+		}
+		if (!this._buffer || this._buffer.length < size) {
+			this._buffer = new Uint8Array(size);
+		}
+		if (!this._renderer.readPixels(this._buffer)) return;
+		callback({ width, height, data: this._buffer.length === size ? this._buffer : this._buffer.subarray(0, size), frameId: this._renderer.frameId });
+	}
+
+	dispose(): void {
+		this._callback = null;
+		this._track = null;
+		this._renderer.setTrack(null);
+		this._renderer.dispose();
+	}
+}

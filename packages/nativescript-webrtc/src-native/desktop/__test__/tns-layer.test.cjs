@@ -81,3 +81,27 @@ test('TNSRTC* loopback: data channel, video track, addstream, descriptions', asy
     b.dispose();
   }
 });
+
+test('TNSRTCVideoFrameReader: reads pushed frames as RGBA', async () => {
+  const source = new T.TNSRTCVideoSource(64, 48);
+  const track = source.createTrack('reader');
+  const reader = new T.TNSRTCVideoFrameReader(track);
+  const px = new Uint8Array(64 * 48 * 4);
+  for (let i = 0; i < px.length; i += 4) px.set([255, 0, 0, 255], i);
+  const pump = setInterval(() => source.pushRgba(px, 64, 48), 20);
+  try {
+    const frames = [];
+    await timeout(new Promise((resolve) => reader.onFrame((f) => { frames.push({ ...f, data: f.data.slice(0, 4) }); if (frames.length === 3) resolve(); })), 5000, 'frames');
+    const f = frames[2];
+    assert.equal(f.width, 64);
+    assert.equal(f.height, 48);
+    assert.ok(f.frameId > frames[0].frameId);
+    assert.ok(f.data[0] > 200 && f.data[1] < 60 && f.data[2] < 60, 'red pixel: ' + [...f.data]);
+    reader.track = null;
+    assert.equal(reader.track, null);
+  } finally {
+    clearInterval(pump);
+    reader.dispose();
+    track.stop();
+  }
+});

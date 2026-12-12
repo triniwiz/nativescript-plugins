@@ -10,63 +10,41 @@ import Foundation
 import WebRTC
 
 @objc(NSCRTCDataChannelInit)
-@objcMembers public class NSCRTCDataChannelInit: NSObject, Decodable, Encodable {
-    private var _ordered: Bool = true;
-    private var _maxPacketLifeTime: Int32
-    private var _maxRetransmits: Int32
-    private var _protocol: String = "";
-    private var _negotiated: Bool = false;
-    private var _id: Int32
-    
-    public override init() {
-        let _init = RTCDataChannelConfiguration()
-        _id = _init.channelId
-        _maxRetransmits = _init.maxRetransmits
-        _maxPacketLifeTime = _init.maxPacketLifeTime
-        _protocol = _init.protocol
-    }
-    
-    public var channelInit: RTCDataChannelConfiguration {
-        let _init = RTCDataChannelConfiguration()
-        _init.channelId = _id;
-        _init.isOrdered = _ordered;
-        _init.maxRetransmits = _maxRetransmits
-        _init.maxPacketLifeTime = _maxPacketLifeTime
-        _init.protocol = _protocol;
-        return _init
-    }
-    
+@objcMembers public class NSCRTCDataChannelInit: NSObject {
+    // The SDK's maxPacketLifeTime/maxRetransmits getters abort when unset, so they are tracked here and only ever written.
+    public let channelInit = RTCDataChannelConfiguration()
+
     public var id: Int32 {
-        get{
-            return _id
-        }
+        get { channelInit.channelId }
+        set { channelInit.channelId = newValue }
     }
-    
-    public var maxPacketLifeTime: Int32 {
-        get {
-            return _maxPacketLifeTime
-        }
+
+    public var ordered: Bool {
+        get { channelInit.isOrdered }
+        set { channelInit.isOrdered = newValue }
     }
-    
-    public var maxRetransmits:Int32 {
-        get {
-            return _maxRetransmits
-        }
+
+    public var negotiated: Bool {
+        get { channelInit.isNegotiated }
+        set { channelInit.isNegotiated = newValue }
     }
-    
+
     public var `protocol`: String {
-        get{
-            return _protocol
+        get { channelInit.protocol }
+        set { channelInit.protocol = newValue }
+    }
+
+    /// -1 when unset.
+    public var maxPacketLifeTime: Int32 = -1 {
+        didSet {
+            if maxPacketLifeTime >= 0 { channelInit.maxPacketLifeTime = maxPacketLifeTime }
         }
     }
-    
-    public func toJSON()-> String {
-        let encoder = JSONEncoder()
-        do{
-            let json = try encoder.encode(self)
-            return String(data: json, encoding: .utf8) ?? ""
-        }catch{
-            return ""
+
+    /// -1 when unset.
+    public var maxRetransmits: Int32 = -1 {
+        didSet {
+            if maxRetransmits >= 0 { channelInit.maxRetransmits = maxRetransmits }
         }
     }
 }
