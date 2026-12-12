@@ -149,7 +149,8 @@ test('getStats: connection, sender and receiver', async () => {
     assert.equal(outbound.length, 1);
     assert.equal(outbound[0].kind, 'video');
     assert.ok(outbound[0].packetsSent > 0 && outbound[0].framesEncoded > 0, JSON.stringify(outbound[0]));
-    const pair = ofType(stats, 'candidate-pair').find((p) => p.nominated);
+    const transport = ofType(stats, 'transport')[0];
+    const pair = stats.find((e) => e.id === transport?.selectedCandidatePairId);
     assert.ok(pair && pair.state === 'succeeded', JSON.stringify(ofType(stats, 'candidate-pair')));
     assert.equal(typeof pair.priority, 'number');
     assert.equal(pair.writable, true);
