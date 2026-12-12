@@ -137,7 +137,9 @@ test('loopback: implicit setLocalDescription, tracks, identity, data channels', 
     const params = sender.getParameters();
     assert.ok(params.transactionId);
     assert.ok(Array.isArray(params.encodings));
-    assert.equal((await a.getStats()).size, 0);
+    const report = await a.getStats();
+    const types = [...report.values()].map((s) => s.type);
+    assert.ok(types.includes('outbound-rtp') && types.includes('candidate-pair'), types.join());
 
     const closed = next(remote, 'close');
     chat.close();
@@ -154,6 +156,25 @@ test('loopback: implicit setLocalDescription, tracks, identity, data channels', 
     a.close();
     b.close();
   }
+});
+
+test('track clone and codec capabilities', () => {
+  const { track, stop } = pattern();
+  try {
+    const copy = track.clone();
+    assert.ok(copy instanceof W.MediaStreamTrack);
+    assert.notEqual(copy, track);
+    assert.notEqual(copy.id, track.id);
+    assert.equal(copy.kind, 'video');
+    assert.equal(copy.readyState, 'live');
+    copy.stop();
+    assert.equal(copy.readyState, 'ended');
+    assert.equal(track.readyState, 'live');
+  } finally {
+    stop();
+  }
+  assert.ok(W.RTCRtpSender.getCapabilities('video').codecs.length > 0);
+  assert.ok(W.RTCRtpReceiver.getCapabilities('audio').codecs.some((c) => c.mimeType === 'audio/opus'));
 });
 
 test('glare: an offer received in have-local-offer rolls back', async () => {

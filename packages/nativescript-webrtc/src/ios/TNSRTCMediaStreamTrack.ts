@@ -70,6 +70,10 @@ export class TNSRTCMediaStreamTrack extends TNSRTCMediaStreamTrackBase {
         this._mediaStreamTrack.stop();
     }
 
+    clone(): TNSRTCMediaStreamTrack {
+        return TNSRTCMediaStreamTrack.fromNative(this._mediaStreamTrack.clone());
+    }
+
     get settings(): TNSRTCMediaTrackSettings {
         return TNSRTCMediaTrackSettings.fromNative(this._mediaStreamTrack.settings);
     }

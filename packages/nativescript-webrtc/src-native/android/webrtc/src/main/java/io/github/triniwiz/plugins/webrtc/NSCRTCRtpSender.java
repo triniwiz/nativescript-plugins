@@ -1,5 +1,7 @@
 package io.github.triniwiz.plugins.webrtc;
 
+import android.content.Context;
+
 import androidx.annotation.Nullable;
 
 import org.webrtc.DtmfSender;
@@ -64,6 +66,19 @@ public class NSCRTCRtpSender {
             if (known != null) return NSCRTCMediaStreamTrack.wrap(known);
         }
         return track.isDisposed() ? null : NSCRTCMediaStreamTrack.wrap(track);
+    }
+
+    public void getStats(NSCRTCPeerConnection.StatsListener listener) {
+        if (owner == null) {
+            NSCRTCPeerConnection.postError(listener, "InvalidStateError: The sender has no peer connection.");
+            return;
+        }
+        owner.getStats(sender, listener);
+    }
+
+    @Nullable
+    public static String getCapabilities(Context context, String kind) {
+        return NSCRTCRtpCapabilities.toJSON(context, kind, true);
     }
 
     public NSCRTCRtpParameters getParameters() {

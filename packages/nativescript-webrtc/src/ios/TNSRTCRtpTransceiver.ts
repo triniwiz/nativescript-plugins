@@ -2,6 +2,7 @@ import { TNSRTCRtpTransceiverBase } from '../base/TNSRTCRtpTransceiverBase';
 import { TNSRTCRtpTransceiverDirection } from '../core/TNSRTCRtpTransceiverDirection';
 import { TNSRTCRtpReceiver } from './TNSRTCRtpReceiver';
 import { TNSRTCRtpSender } from './TNSRTCRtpSender';
+import { TNSRTCRtpCodecCapability } from './TNSRTCRtpParameters';
 import { toDomError } from './utils';
 
 function fromNativeDirection(direction: NSCRTCRtpTransceiverDirection): TNSRTCRtpTransceiverDirection {
@@ -45,6 +46,20 @@ export class TNSRTCRtpTransceiver extends TNSRTCRtpTransceiverBase {
         const error = this._transceiver.updateDirection(direction);
         if (error) {
             throw toDomError(error, 'InvalidStateError');
+        }
+    }
+
+    /** An empty list restores the default codecs. */
+    public setCodecPreferences(codecs: Array<TNSRTCRtpCodecCapability>): void {
+        const list = (codecs ?? []).map((codec) => {
+            const out: TNSRTCRtpCodecCapability = { mimeType: String(codec?.mimeType ?? ''), clockRate: codec?.clockRate };
+            if (codec?.channels != null) out.channels = codec.channels;
+            if (codec?.sdpFmtpLine) out.sdpFmtpLine = codec.sdpFmtpLine;
+            return out;
+        });
+        const error = this._transceiver.updateCodecPreferences(JSON.stringify(list));
+        if (error) {
+            throw toDomError(error, 'InvalidModificationError');
         }
     }
 

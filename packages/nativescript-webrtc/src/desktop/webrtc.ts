@@ -1,5 +1,5 @@
 import { Native } from '../../native-module';
-import type { NSCMediaStream, NSCMediaStreamTrack, NSCRTCDataChannel, NSCRTCPeerConnection, NSCRTCRtpReceiver, NSCRTCRtpSender, NSCRTCRtpTransceiver, NativeConfiguration, NativeIceServer, NativeMediaStreamConstraints, NativeRtpParameters, NativeSessionDescription, NativeTrackConstraints, NativeTrackSettings } from '../../native-module';
+import type { NSCMediaStream, NSCMediaStreamTrack, NSCRTCDataChannel, NSCRTCPeerConnection, NSCRTCRtpReceiver, NSCRTCRtpSender, NSCRTCRtpTransceiver, NativeConfiguration, NativeIceServer, NativeMediaStreamConstraints, NativeRtpCodecCapability, NativeRtpParameters, NativeSessionDescription, NativeStatsEntry, NativeTrackConstraints, NativeTrackSettings } from '../../native-module';
 import { TNSRTCConfigurationBase } from '../base/TNSRTCConfigurationBase';
 import { TNSRTCDataChannelBase } from '../base/TNSRTCDataChannelBase';
 import { TNSRTCDataChannelEventBase } from '../base/TNSRTCDataChannelEventBase';
@@ -38,6 +38,39 @@ export function toDomError(error: any): Error {
 		return error;
 	}
 	return new Error(String(error));
+}
+
+function notSupported(message: string): Error {
+	const error = new Error(message);
+	error.name = 'NotSupportedError';
+	return error;
+}
+
+// The shipped binaries may predate a native method; each is feature-detected.
+function getStats(owner: { getStats?(): Promise<NativeStatsEntry[]> }): Promise<Array<Record<string, any>>> {
+	if (typeof owner.getStats !== 'function') return Promise.resolve([]);
+	return wrapPromise(() => owner.getStats());
+}
+
+function getCapabilities(owner: { getCapabilities?(kind: string): TNSRTCRtpCapabilities | null }, kind: string): TNSRTCRtpCapabilities | null {
+	if ((kind !== 'audio' && kind !== 'video') || typeof owner.getCapabilities !== 'function') return null;
+	return owner.getCapabilities(kind);
+}
+
+export interface TNSRTCRtpCodecCapability {
+	mimeType: string;
+	clockRate: number;
+	channels?: number;
+	sdpFmtpLine?: string;
+}
+
+export interface TNSRTCRtpHeaderExtensionCapability {
+	uri: string;
+}
+
+export interface TNSRTCRtpCapabilities {
+	codecs: TNSRTCRtpCodecCapability[];
+	headerExtensions: TNSRTCRtpHeaderExtensionCapability[];
 }
 
 function wrapPromise<T>(call: () => Promise<T>): Promise<T> {
@@ -345,6 +378,16 @@ export class TNSRTCMediaStreamTrack extends TNSRTCMediaStreamTrackBase {
 
 	stop(): void {
 		this._mediaStreamTrack.stop();
+	}
+
+	/** Remote tracks throw `NotSupportedError`. */
+	clone(): TNSRTCMediaStreamTrack {
+		if (typeof this._mediaStreamTrack.clone !== 'function') throw notSupported('MediaStreamTrack.clone is not supported on this platform');
+		try {
+			return TNSRTCMediaStreamTrack.fromNative(this._mediaStreamTrack.clone());
+		} catch (e) {
+			throw toDomError(e);
+		}
 	}
 }
 
@@ -706,6 +749,14 @@ export class TNSRTCRtpSender extends TNSRTCRtpSenderBase {
 		return sender ? new TNSRTCRtpSender(sender) : null;
 	}
 
+	static getCapabilities(kind: 'audio' | 'video'): TNSRTCRtpCapabilities | null {
+		return getCapabilities(Native.NSCRTCRtpSender, kind);
+	}
+
+	getStats(): Promise<Array<Record<string, any>>> {
+		return getStats(this._sender);
+	}
+
 	get id(): string {
 		return this._sender.track?.id ?? null;
 	}
@@ -766,6 +817,14 @@ export class TNSRTCRtpReceiver extends TNSRTCRtpReceiverBase {
 
 	static fromNative(receiver: NSCRTCRtpReceiver) {
 		return receiver ? new TNSRTCRtpReceiver(receiver) : null;
+	}
+
+	static getCapabilities(kind: 'audio' | 'video'): TNSRTCRtpCapabilities | null {
+		return getCapabilities(Native.NSCRTCRtpReceiver, kind);
+	}
+
+	getStats(): Promise<Array<Record<string, any>>> {
+		return getStats(this._receiver);
 	}
 
 	get track(): TNSRTCMediaStreamTrack {
@@ -831,6 +890,22 @@ export class TNSRTCRtpTransceiver extends TNSRTCRtpTransceiverBase {
 
 	stop(): void {
 		this._transceiver.stop();
+	}
+
+	/** An empty list restores the default codecs. */
+	setCodecPreferences(codecs: TNSRTCRtpCodecCapability[]): void {
+		if (typeof this._transceiver.setCodecPreferences !== 'function') throw notSupported('setCodecPreferences is not supported on this platform');
+		const list = (codecs ?? []).map((codec) => {
+			const out: NativeRtpCodecCapability = { mimeType: String(codec?.mimeType ?? ''), clockRate: Number(codec?.clockRate) };
+			if (codec?.channels != null) out.channels = Number(codec.channels);
+			if (codec?.sdpFmtpLine != null) out.sdpFmtpLine = String(codec.sdpFmtpLine);
+			return out;
+		});
+		try {
+			this._transceiver.setCodecPreferences(list);
+		} catch (e) {
+			throw toDomError(e);
+		}
 	}
 
 	get instance() {
@@ -1093,6 +1168,10 @@ export class TNSRTCPeerConnection {
 
 	restartIce(): void {
 		this._connection.restartIce();
+	}
+
+	getStats(): Promise<Array<Record<string, any>>> {
+		return getStats(this._connection);
 	}
 
 	getSenders(): TNSRTCRtpSender[] {

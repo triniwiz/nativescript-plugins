@@ -7,6 +7,18 @@ export interface TNSRTCRtpCodec {
     channels?: number;
 }
 
+export interface TNSRTCRtpCodecCapability {
+    mimeType: string;
+    clockRate: number;
+    channels?: number;
+    sdpFmtpLine?: string;
+}
+
+export interface TNSRTCRtpCapabilities {
+    codecs: TNSRTCRtpCodecCapability[];
+    headerExtensions: { uri: string }[];
+}
+
 /** Matched to the sender's encodings by index in `setParameters`. */
 export interface TNSRTCRtpEncoding {
     rid?: string;

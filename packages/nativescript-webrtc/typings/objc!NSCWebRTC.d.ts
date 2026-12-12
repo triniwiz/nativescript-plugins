@@ -353,6 +353,8 @@ declare class NSCRTCMediaStreamTrack extends NSObject {
 
 	readonly settings: NSCRTCMediaTrackSettings;
 
+	clone(): NSCRTCMediaStreamTrack;
+
 	dispose(): void;
 
 	stop(): void;
@@ -465,6 +467,8 @@ declare class NSCRTCPeerConnection extends NSObject implements RTCDataChannelDel
 	dataChannelDidReceiveMessageWithBuffer(dataChannel: RTCDataChannel, buffer: RTCDataBuffer): void;
 
 	dispose(): void;
+
+	getStatsWithListener(listener: (p1: string) => void): void;
 
 	initWithConfig(config: NSCRTCConfiguration): this;
 
@@ -598,7 +602,11 @@ declare class NSCRTCRtpReceiver extends NSObject {
 
 	readonly track: NSCRTCMediaStreamTrack;
 
+	static capabilitiesWithKind(kind: string): string;
+
 	constructor(o: { rtpReceiver: RTCRtpReceiver; });
+
+	getStatsWithListener(listener: (p1: string) => void): void;
 
 	initWithRtpReceiver(rtpReceiver: RTCRtpReceiver): this;
 }
@@ -619,9 +627,13 @@ declare class NSCRTCRtpSender extends NSObject {
 
 	readonly track: NSCRTCMediaStreamTrack;
 
+	static capabilitiesWithKind(kind: string): string;
+
 	constructor(o: { sender: RTCRtpSender; });
 
 	dispose(): void;
+
+	getStatsWithListener(listener: (p1: string) => void): void;
 
 	initWithSender(sender: RTCRtpSender): this;
 
@@ -657,6 +669,8 @@ declare class NSCRTCRtpTransceiver extends NSObject {
 	initWithRtpTransceiver(rtpTransceiver: RTCRtpTransceiver): this;
 
 	stop(): void;
+
+	updateCodecPreferences(codecs: string): string;
 
 	updateDirection(direction: string): string;
 }

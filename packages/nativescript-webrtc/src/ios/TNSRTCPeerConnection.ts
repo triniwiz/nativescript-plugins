@@ -14,7 +14,7 @@ import { TNSRTCRtpSender } from './TNSRTCRtpSender';
 import { TNSRTCRtpReceiver } from './TNSRTCRtpReceiver';
 import { TNSRTCRtpTransceiver } from './TNSRTCRtpTransceiver';
 import { TNSRTCConfiguration } from './TNSRTCConfiguration';
-import { domError, toDomError } from './utils';
+import { domError, nativeStats, toDomError } from './utils';
 
 /** `undefined` keeps W3C defaults; otherwise OfferToReceiveAudio/Video default to true on the native side. */
 function toNativeConstraints(mediaConstraints?: TNSRTCMediaConstraints): NSCRTCMediaConstraints {
@@ -211,6 +211,10 @@ export class TNSRTCPeerConnection {
 
     public getTransceivers(): TNSRTCRtpTransceiver[] {
         return toArray(this.ios.transceivers, (transceiver) => TNSRTCRtpTransceiver.fromNative(transceiver));
+    }
+
+    public getStats(): Promise<Array<Record<string, any>>> {
+        return nativeStats((listener) => this.ios.getStatsWithListener(listener));
     }
 
     public restartIce(): void {

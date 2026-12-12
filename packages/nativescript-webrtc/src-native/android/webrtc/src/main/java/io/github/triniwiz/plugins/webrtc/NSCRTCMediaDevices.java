@@ -316,6 +316,7 @@ public class NSCRTCMediaDevices {
                         audioTrack.setVolume(((Number) volume).doubleValue());
                     }
                     NSCRTCMediaStreamTrack.labels.put(audioTrack, AUDIO_LABEL);
+                    new NSCRTCMediaSource(factory, audioSource, null, null).attach(audioTrack, true);
                     localStream.addTrack(audioTrack);
                 }
 
@@ -372,6 +373,10 @@ public class NSCRTCMediaDevices {
                     nscCapturer.setAspectRatio(captureHeight > 0 ? captureWidth / captureHeight : 0);
                     capturerMap.put(capturer.toString(), capturer);
                     videoTrackcapturerMap.put(videoTrackId, nscCapturer);
+                    new NSCRTCMediaSource(factory, videoSource, nscCapturer, () -> {
+                        videoTrackcapturerMap.remove(videoTrackId);
+                        nscCapturer.release();
+                    }).attach(videoTrack, true);
                     NSCRTCMediaStreamTrack.labels.put(videoTrack, selectedDevice);
                     localStream.addTrack(videoTrack);
                 }
@@ -427,9 +432,15 @@ public class NSCRTCMediaDevices {
                                 super.onStop();
                             }
                         });
-                        capturer.initialize(SurfaceTextureHelper.create(Thread.currentThread().getName(), NSCWebRTCEglUtils.getRootEglBaseContext()), context, videoSource.getCapturerObserver());
+                        SurfaceTextureHelper helper = SurfaceTextureHelper.create(Thread.currentThread().getName(), NSCWebRTCEglUtils.getRootEglBaseContext());
+                        capturer.initialize(helper, context, videoSource.getCapturerObserver());
                         capturer.startCapture(w, h, f);
                         VideoTrack videoTrack = factory.createVideoTrack(NSCUtils.getUUID(), videoSource);
+                        new NSCRTCMediaSource(factory, videoSource, null, () -> {
+                            capturer.stopCapture();
+                            capturer.dispose();
+                            helper.dispose();
+                        }).attach(videoTrack, true);
                         NSCRTCMediaStreamTrack.labels.put(videoTrack, "Screen");
                         localStream.addTrack(videoTrack);
 
@@ -437,6 +448,7 @@ public class NSCRTCMediaDevices {
                             AudioSource audioSource = factory.createAudioSource(audioSourceConstraints());
                             AudioTrack audioTrack = factory.createAudioTrack(NSCUtils.getUUID(), audioSource);
                             NSCRTCMediaStreamTrack.labels.put(audioTrack, AUDIO_LABEL);
+                            new NSCRTCMediaSource(factory, audioSource, null, null).attach(audioTrack, true);
                             localStream.addTrack(audioTrack);
                         }
 

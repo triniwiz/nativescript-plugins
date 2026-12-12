@@ -163,7 +163,7 @@ new RTCPeerConnection(configuration?)
 | `createDataChannel(label, options?)` | `options`: `ordered`, `maxPacketLifeTime`, `maxRetransmits`, `protocol`, `negotiated`, `id`. |
 | `restartIce()` | |
 | `getConfiguration()`, `setConfiguration(configuration)` | |
-| `getStats()` | Resolves an empty report. |
+| `getStats(selector?)` | An `RTCStatsReport` (a `Map` keyed by `id`) of the [W3C stats](https://www.w3.org/TR/webrtc-stats/) objects. With a track, only the stats of the sender or receiver that carries it. |
 | `close()` | |
 
 Methods that return promises are queued, as in browsers: each one starts after the previous one settles.
@@ -201,9 +201,9 @@ channel.onbufferedamountlow = () => sendMore();
 
 ### `MediaStream` and `MediaStreamTrack`
 
-`MediaStream`: `new MediaStream(tracks?)`, `id`, `active`, `getTracks()`, `getAudioTracks()`, `getVideoTracks()`, `getTrackById(id)`, `addTrack(track)`, `removeTrack(track)`. Remote streams fire `addtrack` when the peer connection adds a track to them.
+`MediaStream`: `new MediaStream(tracks?)`, `id`, `active`, `getTracks()`, `getAudioTracks()`, `getVideoTracks()`, `getTrackById(id)`, `addTrack(track)`, `removeTrack(track)`, `clone()`. Remote streams fire `addtrack` when the peer connection adds a track to them.
 
-`MediaStreamTrack`: `id`, `kind`, `label`, `enabled`, `muted`, `readyState`, `contentHint`, `stop()`, `getSettings()`, `getConstraints()`, `applyConstraints(constraints)`, and the `ended` event.
+`MediaStreamTrack`: `id`, `kind`, `label`, `enabled`, `muted`, `readyState`, `contentHint`, `stop()`, `clone()`, `getSettings()`, `getConstraints()`, `applyConstraints(constraints)`, and the `ended` event. A clone shares its original's source but has its own `enabled` and `readyState`; the camera or microphone is released when the last track using it stops.
 
 Muting is done the browser way: set `track.enabled = false` to send silence or black frames without renegotiating, or use `sender.replaceTrack()` to switch cameras.
 
@@ -217,9 +217,9 @@ await sender.replaceTrack(camera);
 
 | | |
 | --- | --- |
-| `RTCRtpSender` | `track`, `replaceTrack(track \| null)`, `getParameters()`, `setParameters(parameters)` (encodings: `active`, `maxBitrate`, `maxFramerate`, `scaleResolutionDownBy`, `priority`), `getStats()`. |
-| `RTCRtpReceiver` | `track`, `getParameters()`, `getContributingSources()`, `getSynchronizationSources()`, `getStats()`. |
-| `RTCRtpTransceiver` | `mid`, `sender`, `receiver`, `direction`, `currentDirection`, `stop()`. |
+| `RTCRtpSender` | `track`, `replaceTrack(track \| null)`, `getParameters()`, `setParameters(parameters)` (encodings: `active`, `maxBitrate`, `maxFramerate`, `scaleResolutionDownBy`, `priority`), `getStats()`, and the static `getCapabilities(kind)`. |
+| `RTCRtpReceiver` | `track`, `getParameters()`, `getContributingSources()`, `getSynchronizationSources()`, `getStats()`, and the static `getCapabilities(kind)`. |
+| `RTCRtpTransceiver` | `mid`, `sender`, `receiver`, `direction`, `currentDirection`, `setCodecPreferences(codecs)`, `stop()`. |
 
 The same sender, receiver or transceiver object is returned each time, so they can be compared or used as `Map` keys.
 
@@ -231,17 +231,16 @@ Both can be built from the plain objects that `JSON.stringify` produces, which i
 
 | | |
 | --- | --- |
-| Statistics | `getStats()` resolves an empty report on every object. |
 | `RTCDataChannel` | `binaryType` defaults to `'arraybuffer'`. `send()` doesn't accept a `Blob`. |
-| Track cloning | `MediaStreamTrack.clone()` and `MediaStream.clone()` throw `NotSupportedError`. |
 | Track events | `mute` and `unmute` never fire. `ended` fires on Linux, Windows and Xbox when a device goes away. |
-| Codec preferences | `setCodecPreferences()` and `RTCRtpSender.getCapabilities()` don't exist. |
 | DTMF | `RTCRtpSender.dtmf` is `null`. |
 | Certificates | `RTCPeerConnection.generateCertificate()` doesn't exist; each connection generates its own. |
 | Transports | `transport`, `rtcpTransport` and `sctp` are `null`. |
 | `iceServers` | A configuration with no ICE servers uses Google's public STUN servers. |
 | Transceiver direction | Can't be changed after the transceiver is created on Linux, Windows and Xbox. |
 | `replaceTrack(null)` | On Linux, Windows and Xbox the sender switches to a track with no source, so nothing is sent; `sender.track` reads `null`. |
+| `clone()` | Remote tracks throw `NotSupportedError` on Android, Linux, Windows and Xbox. |
+| `getStats()` | On Linux, Windows and Xbox a few members are missing, such as candidate `isRemote` and candidate-pair `priority`, and members that don't apply to a kind read `0`. |
 
 ## Platforms
 

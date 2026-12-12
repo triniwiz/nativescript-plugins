@@ -1,10 +1,14 @@
-use libwebrtc::rtp_parameters::{Priority, RtpEncodingParameters, RtpParameters};
+use libwebrtc::media_stream_track::MediaStreamTrack;
+use libwebrtc::rtp_parameters::{Priority, RtpCapabilities, RtpCodecCapability, RtpEncodingParameters, RtpParameters};
+use libwebrtc::rtp_transceiver::RtpTransceiverDirection;
+use libwebrtc::MediaType;
 use libwebrtc::rtp_receiver::RtpReceiver;
 use libwebrtc::rtp_sender::RtpSender;
 use libwebrtc::rtp_transceiver::RtpTransceiver;
 use napi::bindgen_prelude::*;
 
 use crate::convert::{direction_to_str, dom_error};
+use crate::factory;
 use crate::media::{NSCMediaStream, NSCMediaStreamTrack};
 
 #[napi(object)]
@@ -32,6 +36,62 @@ pub struct RtpParametersJs {
     pub encodings: Vec<RtpEncodingParametersJs>,
     pub rtcp_cname: String,
     pub rtcp_reduced_size: bool,
+}
+
+#[napi(object)]
+pub struct RtpCodecCapabilityJs {
+    pub mime_type: String,
+    pub clock_rate: u32,
+    pub channels: Option<u32>,
+    pub sdp_fmtp_line: Option<String>,
+}
+
+#[napi(object)]
+pub struct RtpHeaderExtensionCapabilityJs {
+    pub uri: String,
+}
+
+#[napi(object)]
+pub struct RtpCapabilitiesJs {
+    pub codecs: Vec<RtpCodecCapabilityJs>,
+    pub header_extensions: Vec<RtpHeaderExtensionCapabilityJs>,
+}
+
+fn media_type(kind: &str) -> Option<MediaType> {
+    match kind {
+        "audio" => Some(MediaType::Audio),
+        "video" => Some(MediaType::Video),
+        _ => None,
+    }
+}
+
+fn capabilities_to_js(c: RtpCapabilities) -> RtpCapabilitiesJs {
+    RtpCapabilitiesJs {
+        codecs: c
+            .codecs
+            .into_iter()
+            .map(|c| RtpCodecCapabilityJs {
+                mime_type: c.mime_type,
+                clock_rate: c.clock_rate.unwrap_or_default() as u32,
+                channels: c.channels.map(u32::from),
+                sdp_fmtp_line: c.sdp_fmtp_line,
+            })
+            .collect(),
+        header_extensions: c
+            .header_extensions
+            .into_iter()
+            .filter(|h| h.direction != RtpTransceiverDirection::Stopped)
+            .map(|h| RtpHeaderExtensionCapabilityJs { uri: h.uri })
+            .collect(),
+    }
+}
+
+/// The spec's codec dictionary match.
+fn codec_matches(native: &RtpCodecCapability, js: &RtpCodecCapabilityJs) -> bool {
+    native.mime_type.eq_ignore_ascii_case(&js.mime_type)
+        && native.clock_rate == Some(js.clock_rate as u64)
+        && native.channels.map(u32::from) == js.channels
+        && native.sdp_fmtp_line == js.sdp_fmtp_line
 }
 
 fn priority_to_str(p: Priority) -> &'static str {
@@ -106,6 +166,20 @@ impl NSCRTCRtpSender {
         parameters_to_js(&self.inner.parameters())
     }
 
+    #[napi]
+    pub fn get_capabilities(kind: String) -> Option<RtpCapabilitiesJs> {
+        Some(capabilities_to_js(factory().get_rtp_sender_capabilities(media_type(&kind)?)))
+    }
+
+    #[napi(ts_return_type = "Promise<Array<Record<string, any>>>")]
+    pub fn get_stats<'env>(&self, env: &'env Env) -> Result<PromiseRaw<'env, Vec<serde_json::Value>>> {
+        let sender = self.inner.clone();
+        env.spawn_future(async move {
+            let reports = sender.get_stats().await.map_err(|e| dom_error("OperationError", e))?;
+            Ok(crate::stats::entries(reports))
+        })
+    }
+
     /// Encodings are matched by index.
     #[napi]
     pub fn set_parameters(&self, parameters: RtpParametersJs) -> Result<()> {
@@ -158,6 +232,20 @@ impl NSCRTCRtpReceiver {
     pub fn get_parameters(&self) -> RtpParametersJs {
         parameters_to_js(&self.inner.parameters())
     }
+
+    #[napi]
+    pub fn get_capabilities(kind: String) -> Option<RtpCapabilitiesJs> {
+        Some(capabilities_to_js(factory().get_rtp_receiver_capabilities(media_type(&kind)?)))
+    }
+
+    #[napi(ts_return_type = "Promise<Array<Record<string, any>>>")]
+    pub fn get_stats<'env>(&self, env: &'env Env) -> Result<PromiseRaw<'env, Vec<serde_json::Value>>> {
+        let receiver = self.inner.clone();
+        env.spawn_future(async move {
+            let reports = receiver.get_stats().await.map_err(|e| dom_error("OperationError", e))?;
+            Ok(crate::stats::entries(reports))
+        })
+    }
 }
 
 #[napi(js_name = "NSCRTCRtpTransceiver")]
@@ -201,5 +289,25 @@ impl NSCRTCRtpTransceiver {
     #[napi]
     pub fn stop(&self) -> Result<()> {
         self.inner.stop().map_err(|e| dom_error("InvalidStateError", e))
+    }
+
+    /// Empty resets to the defaults.
+    #[napi]
+    pub fn set_codec_preferences(&self, codecs: Vec<RtpCodecCapabilityJs>) -> Result<()> {
+        let kind = match self.inner.receiver().track() {
+            Some(MediaStreamTrack::Audio(_)) => MediaType::Audio,
+            Some(MediaStreamTrack::Video(_)) => MediaType::Video,
+            None => return Err(dom_error("InvalidStateError", "the transceiver has no receiver track")),
+        };
+        let available = factory().get_rtp_receiver_capabilities(kind).codecs;
+        let preferred = codecs
+            .iter()
+            .map(|codec| {
+                available.iter().find(|c| codec_matches(c, codec)).cloned().ok_or_else(|| {
+                    dom_error("InvalidModificationError", format!("{} is not a supported codec", codec.mime_type))
+                })
+            })
+            .collect::<Result<Vec<_>>>()?;
+        self.inner.set_codec_preferences(preferred).map_err(|e| dom_error("InvalidModificationError", e))
     }
 }

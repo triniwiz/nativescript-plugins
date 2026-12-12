@@ -9,4 +9,5 @@ export type { MediaStreamTrackEventInit } from './media';
 export { RTCRtpSender, RTCRtpReceiver, RTCRtpTransceiver, RTCTrackEvent, RTCPeerConnectionIceEvent } from './rtp';
 export type { RTCTrackEventInit, RTCPeerConnectionIceEventInit } from './rtp';
 export { RTCPeerConnection } from './peer-connection';
+export { RTCStatsReport } from './stats';
 export type * from './types';

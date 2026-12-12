@@ -12,9 +12,30 @@ import WebRTC
 @objc(NSCRTCRtpSender)
 @objcMembers public class NSCRTCRtpSender: NSObject {
     private var _sender: RTCRtpSender
+    weak var connection: RTCPeerConnection?
     
     public init(sender:RTCRtpSender) {
         _sender = sender
+    }
+
+    @nonobjc init(sender: RTCRtpSender, connection: RTCPeerConnection) {
+        _sender = sender
+        self.connection = connection
+    }
+
+    public func getStats(listener: @escaping (String) -> Void) {
+        guard let connection = connection else {
+            listener("[]")
+            return
+        }
+        connection.statistics(for: _sender, completionHandler: NSCUtils.statsListener(listener))
+    }
+
+    public static func capabilities(kind: String) -> String? {
+        guard let kind = NSCUtils.mediaKind(kind) else {
+            return nil
+        }
+        return NSCUtils.capabilitiesJSON(NSCRTCPeerConnection.factory.rtpSenderCapabilities(forKind: kind))
     }
     
     public var sender:RTCRtpSender {

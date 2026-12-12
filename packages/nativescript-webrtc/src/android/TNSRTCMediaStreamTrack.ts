@@ -65,6 +65,15 @@ export class TNSRTCMediaStreamTrack extends TNSRTCMediaStreamTrackBase {
         this._mediaStreamTrack.stop();
     }
 
+    /** Remote tracks throw `NotSupportedError`. */
+    clone(): TNSRTCMediaStreamTrack {
+        try {
+            return TNSRTCMediaStreamTrack.fromNative(this._mediaStreamTrack.cloneTrack());
+        } catch (e) {
+            throw toDomError(e);
+        }
+    }
+
     static fromNative(mediaStreamTrack: any): TNSRTCMediaStreamTrack {
         if (!mediaStreamTrack) return null;
         if (mediaStreamTrack instanceof io.github.triniwiz.plugins.webrtc.NSCRTCVideoTrack) return new TNSRTCVideoTrack(mediaStreamTrack);

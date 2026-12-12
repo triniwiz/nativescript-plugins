@@ -263,7 +263,7 @@ import WebRTC
             if let listener = self.onTrackListener {
                 let receiverId = rtpReceiver.receiverId
                 let transceiver = unifiedPlan ? self._connection.transceivers.first(where: { $0.receiver.receiverId == receiverId }) : nil
-                listener(NSCRTCTrackEvent(receiver: NSCRTCRtpReceiver(rtpReceiver: rtpReceiver), streams: streams, mediaTrack: NSCRTCMediaStreamTrack.wrap(rtpReceiver.track), transceiver: transceiver.map { NSCRTCRtpTransceiver(rtpTransceiver: $0) }))
+                listener(NSCRTCTrackEvent(receiver: NSCRTCRtpReceiver(rtpReceiver: rtpReceiver, connection: peerConnection), streams: streams, mediaTrack: NSCRTCMediaStreamTrack.wrap(rtpReceiver.track), transceiver: transceiver.map { NSCRTCRtpTransceiver(rtpTransceiver: $0, connection: peerConnection) }))
             }
             // Unified Plan has no didAdd(stream:); announce each remote stream once.
             if unifiedPlan {
@@ -395,7 +395,7 @@ import WebRTC
         guard let sender = _connection.add(track.mediaStreamTrack, streamIds: streamIds) else {
             return nil
         }
-        return NSCRTCRtpSender(sender: sender)
+        return NSCRTCRtpSender(sender: sender, connection: _connection)
     }
 
     public func removeTrack(sender: NSCRTCRtpSender) -> Bool {
@@ -425,7 +425,7 @@ import WebRTC
         guard let transceiver = _connection.addTransceiver(with: track.mediaStreamTrack, init: config) else {
             return nil
         }
-        return NSCRTCRtpTransceiver(rtpTransceiver: transceiver)
+        return NSCRTCRtpTransceiver(rtpTransceiver: transceiver, connection: _connection)
     }
 
     public func addTransceiver(kind: String, direction: String?, streamIds: [String]?) -> NSCRTCRtpTransceiver? {
@@ -442,7 +442,11 @@ import WebRTC
         guard let transceiver = _connection.addTransceiver(of: type, init: config) else {
             return nil
         }
-        return NSCRTCRtpTransceiver(rtpTransceiver: transceiver)
+        return NSCRTCRtpTransceiver(rtpTransceiver: transceiver, connection: _connection)
+    }
+
+    public func getStats(listener: @escaping (String) -> Void) {
+        _connection.statistics(completionHandler: NSCUtils.statsListener(listener))
     }
 
     public func restartIce() {
@@ -540,14 +544,14 @@ import WebRTC
         get {
             var list: [NSCRTCRtpSender] = []
             for sender in _connection.senders {
-                list.append(NSCRTCRtpSender(sender: sender))
+                list.append(NSCRTCRtpSender(sender: sender, connection: _connection))
             }
             return list
         }
     }
 
     public var receivers: Array<NSCRTCRtpReceiver> {
-        return _connection.receivers.map { NSCRTCRtpReceiver(rtpReceiver: $0) }
+        return _connection.receivers.map { NSCRTCRtpReceiver(rtpReceiver: $0, connection: _connection) }
     }
 
     // libwebrtc aborts if transceivers are read under Plan B.
@@ -555,7 +559,7 @@ import WebRTC
         if configuration.configuration.sdpSemantics != .unifiedPlan {
             return []
         }
-        return _connection.transceivers.map { NSCRTCRtpTransceiver(rtpTransceiver: $0) }
+        return _connection.transceivers.map { NSCRTCRtpTransceiver(rtpTransceiver: $0, connection: _connection) }
     }
 }
 

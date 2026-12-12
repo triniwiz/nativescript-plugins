@@ -419,6 +419,7 @@ declare module io {
 						public getReadyState(): string;
 						public getLabel(): string;
 						public stop(): void;
+						public cloneTrack(): io.github.triniwiz.plugins.webrtc.NSCRTCMediaStreamTrack;
 						public static wrap(param0: org.webrtc.MediaStreamTrack): io.github.triniwiz.plugins.webrtc.NSCRTCMediaStreamTrack;
 					}
 					export module NSCRTCMediaStreamTrack {
@@ -512,6 +513,7 @@ declare module io {
 						public setOnTrackListener(param0: io.github.triniwiz.plugins.webrtc.NSCRTCPeerConnection.NSCOnTrackListener): void;
 						public setRemoteDescription(param0: io.github.triniwiz.plugins.webrtc.NSCRTCSessionDescription, param1: io.github.triniwiz.plugins.webrtc.NSCRTCPeerConnection.SdpSetListener): void;
 						public getConnection(): org.webrtc.PeerConnection;
+						public getStats(param0: io.github.triniwiz.plugins.webrtc.NSCRTCPeerConnection.StatsListener): void;
 						public setOnIceCandidateListener(param0: io.github.triniwiz.plugins.webrtc.NSCRTCPeerConnection.NSCOnIceCandidateListener): void;
 						public setLocalDescription(param0: io.github.triniwiz.plugins.webrtc.NSCRTCSessionDescription, param1: io.github.triniwiz.plugins.webrtc.NSCRTCPeerConnection.SdpSetListener): void;
 						public getDefaultIceServers(): java.util.List<io.github.triniwiz.plugins.webrtc.NSCRTCIceServer>;
@@ -523,6 +525,16 @@ declare module io {
 						public setOnIceGatheringStateChangeListener(param0: io.github.triniwiz.plugins.webrtc.NSCRTCPeerConnection.NSCOnIceGatheringStateChangeListener): void;
 					}
 					export module NSCRTCPeerConnection {
+						export class StatsListener {
+							public static class: java.lang.Class<io.github.triniwiz.plugins.webrtc.NSCRTCPeerConnection.StatsListener>;
+							/**
+							 * Constructs a new instance of the io.github.triniwiz.plugins.webrtc.NSCRTCPeerConnection$StatsListener interface with the provided implementation. An empty constructor exists calling super() when extending the interface class.
+							 */
+							public constructor(implementation: { onSuccess(param0: string): void; onError(param0: string): void });
+							public constructor();
+							public onSuccess(param0: string): void;
+							public onError(param0: string): void;
+						}
 						export class CompletionListener {
 							public static class: java.lang.Class<io.github.triniwiz.plugins.webrtc.NSCRTCPeerConnection.CompletionListener>;
 							/**
@@ -731,6 +743,8 @@ declare module io {
 						public getTrack(): io.github.triniwiz.plugins.webrtc.NSCRTCMediaStreamTrack;
 						public getStreams(): java.util.List<io.github.triniwiz.plugins.webrtc.NSCRTCMediaStream>;
 						public getParameters(): io.github.triniwiz.plugins.webrtc.NSCRTCRtpParameters;
+						public getStats(param0: io.github.triniwiz.plugins.webrtc.NSCRTCPeerConnection.StatsListener): void;
+						public static getCapabilities(param0: android.content.Context, param1: string): string;
 					}
 				}
 			}
@@ -754,6 +768,8 @@ declare module io {
 						public constructor(param0: org.webrtc.RtpSender);
 						public replaceTrack(param0: io.github.triniwiz.plugins.webrtc.NSCRTCMediaStreamTrack): void;
 						public setParameters(param0: string): void;
+						public getStats(param0: io.github.triniwiz.plugins.webrtc.NSCRTCPeerConnection.StatsListener): void;
+						public static getCapabilities(param0: android.content.Context, param1: string): string;
 					}
 				}
 			}
@@ -778,6 +794,7 @@ declare module io {
 						public getSender(): io.github.triniwiz.plugins.webrtc.NSCRTCRtpSender;
 						public getRtpTransceiver(): org.webrtc.RtpTransceiver;
 						public setDirection(param0: io.github.triniwiz.plugins.webrtc.NSCRTCRtpTransceiverDirection): void;
+						public setCodecPreferences(param0: string): void;
 					}
 				}
 			}

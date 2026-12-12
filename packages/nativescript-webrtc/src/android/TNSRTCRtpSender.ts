@@ -3,6 +3,9 @@ import { TNSRTCRtpParameters, TNSRTCRtpParametersData } from './TNSRTCRtpParamet
 import { TNSRTCRtpSenderBase } from '../base/TNSRTCRtpSenderBase';
 import { TNSRTCMediaStreamTrack } from './TNSRTCMediaStreamTrack';
 import { toDomError } from './errors';
+import { statsListener } from './TNSRTCStats';
+import { TNSRTCRtpCapabilities, capabilitiesFromJSON } from './TNSRTCRtpCapabilities';
+import { Utils } from '@nativescript/core';
 
 export class TNSRTCRtpSender extends TNSRTCRtpSenderBase {
     private _sender: io.github.triniwiz.plugins.webrtc.NSCRTCRtpSender;
@@ -14,6 +17,17 @@ export class TNSRTCRtpSender extends TNSRTCRtpSenderBase {
 
     public static fromNative(sender) {
         return sender ? new TNSRTCRtpSender(sender) : null;
+    }
+
+    static getCapabilities(kind: 'audio' | 'video'): TNSRTCRtpCapabilities | null {
+        if (kind !== 'audio' && kind !== 'video') return null;
+        return capabilitiesFromJSON(io.github.triniwiz.plugins.webrtc.NSCRTCRtpSender.getCapabilities(Utils.android.getApplicationContext(), kind));
+    }
+
+    getStats(): Promise<Array<Record<string, any>>> {
+        return new Promise((resolve, reject) => {
+            this._sender.getStats(statsListener(resolve, reject));
+        });
     }
 
     get instance() {

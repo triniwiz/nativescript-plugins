@@ -1,5 +1,7 @@
 package io.github.triniwiz.plugins.webrtc;
 
+import android.content.Context;
+
 import androidx.annotation.Nullable;
 
 import org.webrtc.MediaStream;
@@ -60,6 +62,19 @@ public class NSCRTCRtpReceiver {
             }
         }
         return list;
+    }
+
+    public void getStats(NSCRTCPeerConnection.StatsListener listener) {
+        if (owner == null) {
+            NSCRTCPeerConnection.postError(listener, "InvalidStateError: The receiver has no peer connection.");
+            return;
+        }
+        owner.getStats(rtpReceiver, listener);
+    }
+
+    @Nullable
+    public static String getCapabilities(Context context, String kind) {
+        return NSCRTCRtpCapabilities.toJSON(context, kind, false);
     }
 
     public NSCRTCRtpParameters getParameters() {

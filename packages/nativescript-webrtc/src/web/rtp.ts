@@ -1,14 +1,28 @@
-import type * as TNS from './native';
+import * as TNS from './native';
 import { Event, EventInit } from './events';
-import { invalidState, notSupported, settle } from './errors';
+import { invalidState, notSupported, settle, toDOMException } from './errors';
+import { RTCStatsReport, statsReport } from './stats';
 import { MediaStream, MediaStreamTrack, randomId } from './media';
 import type { RTCIceCandidate } from './description';
-import type { RTCRtpEncodingParameters, RTCRtpReceiveParameters, RTCRtpSendParameters, RTCRtpTransceiverDirection } from './types';
+import type { RTCRtpCapabilities, RTCRtpCodec, RTCRtpEncodingParameters, RTCRtpReceiveParameters, RTCRtpSendParameters, RTCRtpTransceiverDirection } from './types';
 
 const INTERNAL = Symbol('internal');
 
-function emptyStats(): Promise<Map<string, any>> {
-	return Promise.resolve(new Map());
+function capabilities(owner: any, kind: string): RTCRtpCapabilities | null {
+	if ((kind !== 'audio' && kind !== 'video') || typeof owner?.getCapabilities !== 'function') return null;
+	const caps = owner.getCapabilities(kind);
+	if (!caps) return null;
+	return {
+		codecs: Array.from(caps.codecs ?? [], (c: any) => codec(c)),
+		headerExtensions: Array.from(caps.headerExtensions ?? [], (h: any) => ({ uri: h.uri })),
+	};
+}
+
+function codec(c: any): RTCRtpCodec {
+	const out: RTCRtpCodec = { mimeType: c.mimeType, clockRate: c.clockRate };
+	if (c.channels != null) out.channels = c.channels;
+	if (c.sdpFmtpLine) out.sdpFmtpLine = c.sdpFmtpLine;
+	return out;
 }
 
 function readParameters(tns: any) {
@@ -72,8 +86,12 @@ export class RTCRtpSender {
 		).then(() => undefined);
 	}
 
-	getStats(): Promise<Map<string, any>> {
-		return emptyStats();
+	getStats(): Promise<RTCStatsReport> {
+		return statsReport(this._tns);
+	}
+
+	static getCapabilities(kind: string): RTCRtpCapabilities | null {
+		return capabilities(TNS.TNSRTCRtpSender, kind);
 	}
 }
 
@@ -113,8 +131,12 @@ export class RTCRtpReceiver {
 		return [];
 	}
 
-	getStats(): Promise<Map<string, any>> {
-		return emptyStats();
+	getStats(): Promise<RTCStatsReport> {
+		return statsReport(this._tns);
+	}
+
+	static getCapabilities(kind: string): RTCRtpCapabilities | null {
+		return capabilities(TNS.TNSRTCRtpReceiver, kind);
 	}
 }
 
@@ -171,6 +193,18 @@ export class RTCRtpTransceiver {
 
 	stop(): void {
 		this._tns.stop();
+	}
+
+	/** An empty list restores the default order. */
+	setCodecPreferences(codecs: RTCRtpCodec[]): void {
+		const tns = this._tns as any;
+		if (typeof tns.setCodecPreferences !== 'function') throw notSupported('setCodecPreferences is not supported on this platform');
+		if (!Array.isArray(codecs)) throw new TypeError("Failed to execute 'setCodecPreferences': codecs must be an array");
+		try {
+			tns.setCodecPreferences(codecs.map(codec));
+		} catch (e) {
+			throw toDOMException(e, 'InvalidModificationError');
+		}
 	}
 }
 

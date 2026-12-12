@@ -24,7 +24,7 @@ public class NSCRTCMediaStreamTrack {
 
     public NSCRTCMediaStreamTrack(MediaStreamTrack track) {
         mediaStreamTrack = track;
-        mediaTrackSettings = new NSCRTCMediaTrackSettings(track.id(), track.kind());
+        mediaTrackSettings = new NSCRTCMediaTrackSettings(track, track.kind());
     }
 
     @Nullable
@@ -71,13 +71,35 @@ public class NSCRTCMediaStreamTrack {
     }
 
     public void stop() {
-        if (mediaStreamTrack.isDisposed()) return;
-        ended.add(mediaStreamTrack);
-        mediaStreamTrack.setEnabled(false);
+        if (!ended.add(mediaStreamTrack)) return;
+        if (!mediaStreamTrack.isDisposed()) mediaStreamTrack.setEnabled(false);
+        NSCRTCMediaSource source = NSCRTCMediaSource.of(mediaStreamTrack);
+        if (source != null) source.release();
     }
 
     public void dispose() {
+        stop();
         mediaStreamTrack.dispose();
+    }
+
+    /** Only local capture tracks can be cloned; org.webrtc doesn't expose a remote track's source. */
+    public NSCRTCMediaStreamTrack cloneTrack() {
+        NSCRTCMediaSource source = NSCRTCMediaSource.of(mediaStreamTrack);
+        if (source == null) {
+            throw new IllegalStateException("NotSupportedError: Remote tracks can't be cloned.");
+        }
+        boolean live = !"ended".equals(getReadyState());
+        MediaStreamTrack copy = source.createTrack(NSCUtils.getUUID());
+        String label = labels.get(mediaStreamTrack);
+        if (label != null) labels.put(copy, label);
+        if (live) {
+            copy.setEnabled(mediaStreamTrack.enabled());
+        } else {
+            copy.setEnabled(false);
+            ended.add(copy);
+        }
+        source.attach(copy, live);
+        return wrap(copy);
     }
 
     public String getReadyState() {

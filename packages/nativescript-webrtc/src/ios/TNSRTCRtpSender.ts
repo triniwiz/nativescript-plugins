@@ -1,8 +1,8 @@
 import { TNSRTCRtpSenderBase } from '../base/TNSRTCRtpSenderBase';
 import { TNSRTCMediaStreamTrack } from './TNSRTCMediaStreamTrack';
 import { TNSRTCDTMFSender } from './TNSRTCDTMFSender';
-import { TNSRTCRtpEncoding, TNSRTCRtpParameters } from './TNSRTCRtpParameters';
-import { domError } from './utils';
+import { TNSRTCRtpCapabilities, TNSRTCRtpEncoding, TNSRTCRtpParameters } from './TNSRTCRtpParameters';
+import { domError, nativeCapabilities, nativeStats } from './utils';
 
 export class TNSRTCRtpSender extends TNSRTCRtpSenderBase {
     private _sender: NSCRTCRtpSender;
@@ -14,6 +14,16 @@ export class TNSRTCRtpSender extends TNSRTCRtpSenderBase {
 
     public static fromNative(sender: NSCRTCRtpSender) {
         return sender ? new TNSRTCRtpSender(sender) : null;
+    }
+
+    /** `null` for kinds other than 'audio' and 'video'. */
+    public static getCapabilities(kind: 'audio' | 'video'): TNSRTCRtpCapabilities | null {
+        if (kind !== 'audio' && kind !== 'video') return null;
+        return nativeCapabilities(NSCRTCRtpSender.capabilitiesWithKind(kind));
+    }
+
+    getStats(): Promise<Array<Record<string, any>>> {
+        return nativeStats((listener) => this._sender.getStatsWithListener(listener));
     }
 
     get instance() {

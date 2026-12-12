@@ -64,20 +64,27 @@ pub(crate) enum Source {
     Pushed,
 }
 
-pub(crate) struct TrackShared {
-    label: String,
-    source: Source,
-    stopped: AtomicBool,
-    ended_by_source: AtomicBool,
-    settings: Mutex<TrackSettings>,
-    sink: EventSink,
+/// Creates further tracks on a source, for `clone()`.
+pub(crate) enum Feed {
+    Remote,
+    Video(NativeVideoSource),
+    Audio(libwebrtc::audio_source::native::NativeAudioSource),
+    #[cfg(not(feature = "cpal-audio"))]
+    DeviceAudio,
 }
 
-impl TrackShared {
-    fn stop_source(&self) {
-        if self.stopped.swap(true, Ordering::SeqCst) {
-            return;
-        }
+/// Shared by a track and its clones; the capture is released when the last live one stops.
+pub(crate) struct SourceShared {
+    source: Source,
+    feed: Feed,
+    users: AtomicUsize,
+    ended: AtomicBool,
+    settings: Mutex<TrackSettings>,
+    tracks: Mutex<Vec<std::sync::Weak<TrackShared>>>,
+}
+
+impl SourceShared {
+    fn release(&self) {
         match &self.source {
             Source::Camera(session) => {
                 if let Some(mut session) = session.lock().take() {
@@ -100,13 +107,35 @@ impl TrackShared {
             Source::Remote | Source::Pushed => {}
         }
     }
+
+    /// Runs on the capture thread, so releasing the source (which joins it) is left to stop/drop.
+    fn source_ended(&self) {
+        if self.ended.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        let tracks: Vec<_> = self.tracks.lock().iter().filter_map(|w| w.upgrade()).collect();
+        for track in tracks {
+            if !track.stopped.load(Ordering::SeqCst) {
+                track.sink.close(Some(JsEvent::new("ended")));
+            }
+        }
+    }
+}
+
+pub(crate) struct TrackShared {
+    label: String,
+    source: Arc<SourceShared>,
+    stopped: AtomicBool,
+    sink: EventSink,
 }
 
 impl TrackShared {
-    /// Runs on the capture thread, so releasing the source (which joins it) is left to stop/drop.
-    fn source_ended(&self) {
-        if !self.ended_by_source.swap(true, Ordering::SeqCst) && !self.stopped.load(Ordering::SeqCst) {
-            self.sink.close(Some(JsEvent::new("ended")));
+    fn stop_source(&self) {
+        if self.stopped.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        if self.source.users.fetch_sub(1, Ordering::SeqCst) == 1 {
+            self.source.release();
         }
     }
 }
@@ -130,16 +159,29 @@ static LOCAL_TRACKS: std::sync::LazyLock<Mutex<std::collections::HashMap<String,
     std::sync::LazyLock::new(Default::default);
 
 impl NSCMediaStreamTrack {
-    pub(crate) fn new(track: MediaStreamTrack, label: String, source: Source, settings: TrackSettings) -> Self {
-        let is_local = !matches!(source, Source::Remote);
-        let shared = Arc::new(TrackShared {
-            label,
+    pub(crate) fn new(track: MediaStreamTrack, label: String, source: Source, feed: Feed, settings: TrackSettings) -> Self {
+        let source = Arc::new(SourceShared {
             source,
-            stopped: AtomicBool::new(false),
-            ended_by_source: AtomicBool::new(false),
+            feed,
+            users: AtomicUsize::new(0),
+            ended: AtomicBool::new(false),
             settings: Mutex::new(settings),
-            sink: EventSink::default(),
+            tracks: Mutex::new(Vec::new()),
         });
+        Self::on_source(track, label, source, false)
+    }
+
+    fn on_source(track: MediaStreamTrack, label: String, source: Arc<SourceShared>, stopped: bool) -> Self {
+        if !stopped {
+            source.users.fetch_add(1, Ordering::SeqCst);
+        }
+        let is_local = !matches!(source.source, Source::Remote);
+        let shared = Arc::new(TrackShared { label, source, stopped: AtomicBool::new(stopped), sink: EventSink::default() });
+        {
+            let mut tracks = shared.source.tracks.lock();
+            tracks.retain(|w| w.strong_count() > 0);
+            tracks.push(Arc::downgrade(&shared));
+        }
         if is_local {
             let mut registry = LOCAL_TRACKS.lock();
             registry.retain(|_, weak| weak.strong_count() > 0);
@@ -150,7 +192,7 @@ impl NSCMediaStreamTrack {
 
     pub(crate) fn from_remote_track(track: MediaStreamTrack) -> Self {
         let label = track.id();
-        Self::new(track, label, Source::Remote, TrackSettings::default())
+        Self::new(track, label, Source::Remote, Feed::Remote, TrackSettings::default())
     }
 
     pub(crate) fn lookup(track: MediaStreamTrack) -> Self {
@@ -165,6 +207,10 @@ impl NSCMediaStreamTrack {
             MediaStreamTrack::Video(v) => Some(v.clone()),
             MediaStreamTrack::Audio(_) => None,
         }
+    }
+
+    fn is_ended(&self) -> bool {
+        self.shared.stopped.load(Ordering::SeqCst) || self.shared.source.ended.load(Ordering::SeqCst)
     }
 }
 
@@ -210,7 +256,7 @@ impl NSCMediaStreamTrack {
 
     #[napi(getter)]
     pub fn ready_state(&self) -> &'static str {
-        if self.shared.stopped.load(Ordering::SeqCst) || self.shared.ended_by_source.load(Ordering::SeqCst) {
+        if self.is_ended() {
             return "ended";
         }
         track_state(self.track.state())
@@ -218,12 +264,35 @@ impl NSCMediaStreamTrack {
 
     #[napi(getter)]
     pub fn remote(&self) -> bool {
-        matches!(self.shared.source, Source::Remote)
+        matches!(self.shared.source.source, Source::Remote)
     }
 
     #[napi]
     pub fn get_settings(&self) -> TrackSettings {
-        self.shared.settings.lock().clone()
+        self.shared.source.settings.lock().clone()
+    }
+
+    /// Remote tracks can't be cloned: libwebrtc doesn't expose their source.
+    #[napi(js_name = "clone")]
+    pub fn clone_track(&self) -> Result<NSCMediaStreamTrack> {
+        let source = &self.shared.source;
+        let id = new_id();
+        let track = match &source.feed {
+            Feed::Remote => {
+                return Err(crate::convert::dom_error("NotSupportedError", "remote tracks can't be cloned"));
+            }
+            Feed::Video(video) => MediaStreamTrack::Video(factory().create_video_track(&id, video.clone())),
+            Feed::Audio(audio) => MediaStreamTrack::Audio(factory().create_audio_track(&id, audio.clone())),
+            #[cfg(not(feature = "cpal-audio"))]
+            Feed::DeviceAudio => MediaStreamTrack::Audio(factory().create_device_audio_track(&id)),
+        };
+        let stopped = self.shared.stopped.load(Ordering::SeqCst);
+        track.set_enabled(self.track.enabled() && !stopped);
+        let clone = Self::on_source(track, self.shared.label.clone(), source.clone(), stopped);
+        if stopped {
+            clone.shared.sink.close(None);
+        }
+        Ok(clone)
     }
 
     /// Doesn't fire `ended`, as in browsers.
@@ -237,7 +306,7 @@ impl NSCMediaStreamTrack {
 
 impl NSCMediaStreamTrack {
     pub(crate) fn is_live(&self) -> bool {
-        !self.shared.stopped.load(Ordering::SeqCst) && self.track.state() == RtcTrackState::Live
+        !self.is_ended() && self.track.state() == RtcTrackState::Live
     }
 }
 
@@ -386,6 +455,7 @@ impl NSCRTCVideoSource {
             MediaStreamTrack::Video(track),
             label,
             Source::Pushed,
+            Feed::Video(self.source.clone()),
             TrackSettings {
                 width: Some(self.width),
                 height: Some(self.height),
@@ -452,6 +522,7 @@ impl NSCRTCAudioSource {
             MediaStreamTrack::Audio(track),
             label.unwrap_or_else(|| "pushed-audio".into()),
             Source::Pushed,
+            Feed::Audio(self.source.clone()),
             TrackSettings::default(),
         )
     }
@@ -505,7 +576,7 @@ pub(crate) fn camera_track(
     let source = crate::new_video_source(VideoResolution { width, height }, false);
     let feed = source.clone();
     // Set once the track exists.
-    let ended_target: Arc<std::sync::OnceLock<std::sync::Weak<TrackShared>>> = Default::default();
+    let ended_target: Arc<std::sync::OnceLock<std::sync::Weak<SourceShared>>> = Default::default();
     let on_ended = {
         let target = ended_target.clone();
         Box::new(move || {
@@ -531,11 +602,12 @@ pub(crate) fn camera_track(
         on_ended,
     )?;
     let format = session.format();
-    let track = factory().create_video_track(&new_id(), source);
+    let track = factory().create_video_track(&new_id(), source.clone());
     let track = NSCMediaStreamTrack::new(
         MediaStreamTrack::Video(track),
         device.label.clone(),
         Source::Camera(Mutex::new(Some(session))),
+        Feed::Video(source),
         TrackSettings {
             device_id: Some(device.id.clone()),
             group_id: Some(device.group_id.clone()),
@@ -547,7 +619,7 @@ pub(crate) fn camera_track(
             display_surface: None,
         },
     );
-    let _ = ended_target.set(Arc::downgrade(&track.shared));
+    let _ = ended_target.set(Arc::downgrade(&track.shared.source));
     Ok(track)
 }
 
@@ -555,11 +627,12 @@ pub(crate) fn camera_track(
 pub(crate) fn microphone_track(device_id: Option<&str>) -> Result<NSCMediaStreamTrack> {
     let (source, capture, label) = crate::audio_io::open_microphone(device_id)
         .map_err(|e| Error::new(Status::GenericFailure, e))?;
-    let track = factory().create_audio_track(&new_id(), source);
+    let track = factory().create_audio_track(&new_id(), source.clone());
     Ok(NSCMediaStreamTrack::new(
         MediaStreamTrack::Audio(track),
         label,
         Source::CpalMicrophone(Mutex::new(Some(capture))),
+        Feed::Audio(source),
         TrackSettings { device_id: device_id.map(str::to_owned), ..Default::default() },
     ))
 }
@@ -598,6 +671,7 @@ pub(crate) fn microphone_track(device_id: Option<&str>) -> Result<NSCMediaStream
         MediaStreamTrack::Audio(track),
         label,
         Source::Microphone,
+        Feed::DeviceAudio,
         TrackSettings { device_id: selected, ..Default::default() },
     ))
 }
@@ -617,9 +691,10 @@ pub(crate) fn display_track(frame_rate: f64, include_cursor: bool) -> Result<NSC
 
     let source = crate::new_video_source(VideoResolution { width: 1920, height: 1080 }, true);
     let track = factory().create_video_track(&new_id(), source.clone());
+    let feed = Feed::Video(source.clone());
     let stop = Arc::new(AtomicBool::new(false));
     // Set once the track exists.
-    let target: Arc<std::sync::OnceLock<std::sync::Weak<TrackShared>>> = Default::default();
+    let target: Arc<std::sync::OnceLock<std::sync::Weak<SourceShared>>> = Default::default();
 
     let thread = {
         let stop = stop.clone();
@@ -672,8 +747,9 @@ pub(crate) fn display_track(frame_rate: f64, include_cursor: bool) -> Result<NSC
         MediaStreamTrack::Video(track),
         "Screen".into(),
         Source::Display(Mutex::new(CaptureThread { stop, thread: Some(thread) })),
+        feed,
         TrackSettings { frame_rate: Some(frame_rate), display_surface: Some("monitor".into()), ..Default::default() },
     );
-    let _ = target.set(Arc::downgrade(&track.shared));
+    let _ = target.set(Arc::downgrade(&track.shared.source));
     Ok(track)
 }

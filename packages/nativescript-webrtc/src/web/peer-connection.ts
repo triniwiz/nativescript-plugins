@@ -5,6 +5,7 @@ import { RTCIceCandidate, RTCSessionDescription } from './description';
 import { RTCDataChannel, RTCDataChannelEvent } from './data-channel';
 import { MediaStream, MediaStreamTrack } from './media';
 import { RTCPeerConnectionIceEvent, RTCRtpReceiver, RTCRtpSender, RTCRtpTransceiver, RTCTrackEvent } from './rtp';
+import { RTCStatsReport, statsReport } from './stats';
 import type {
 	RTCAnswerOptions,
 	RTCConfiguration,
@@ -415,9 +416,16 @@ export class RTCPeerConnection extends EventTarget {
 		return RTCDataChannel._wrap(channel, init);
 	}
 
-	/** Resolves an empty report: statistics are not collected. */
-	getStats(selector?: MediaStreamTrack | null): Promise<Map<string, any>> {
-		return Promise.resolve(new Map());
+	/** With a track, the stats of the one sender or receiver that carries it. */
+	getStats(selector?: MediaStreamTrack | null): Promise<RTCStatsReport> {
+		if (selector == null) return statsReport(this._pc);
+		if (!(selector instanceof MediaStreamTrack)) return Promise.reject(new TypeError("Failed to execute 'getStats': parameter 1 is not of type 'MediaStreamTrack'"));
+		const senders = this.getSenders().filter((s) => s.track === selector);
+		const receivers = this.getReceivers().filter((r) => r.track === selector);
+		if (senders.length + receivers.length !== 1) {
+			return Promise.reject(new DOMException('The track must belong to exactly one sender or receiver of this connection', 'InvalidAccessError'));
+		}
+		return (senders[0] ?? receivers[0]).getStats();
 	}
 
 	restartIce(): void {

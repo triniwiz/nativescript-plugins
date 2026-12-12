@@ -50,7 +50,9 @@ import WebRTC
                 } else {
                     capturer.position = useFrontCamera ? "user" : "environment"
                     capturer.deviceId = selectedDevice.uniqueID
-                    NSCRTCMediaStreamTrack.labels[self._videoTrack.trackId] = selectedDevice.localizedName
+                    for (id, entry) in NSCRTCMediaDevices.videoTrackcapturerMap where entry === capturer {
+                        NSCRTCMediaStreamTrack.labels[id] = selectedDevice.localizedName
+                    }
                     listener(nil)
                 }
             }

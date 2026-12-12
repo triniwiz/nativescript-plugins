@@ -3,6 +3,7 @@ import { TNSRTCRtpSender } from './TNSRTCRtpSender';
 import { TNSRTCRtpTransceiverBase } from '../base/TNSRTCRtpTransceiverBase';
 import { TNSRTCRtpTransceiverDirection } from '../core/TNSRTCRtpTransceiverDirection';
 import { toDomError } from './errors';
+import { TNSRTCRtpCodecCapability } from './TNSRTCRtpCapabilities';
 
 export class TNSRTCRtpTransceiver extends TNSRTCRtpTransceiverBase {
     private _transceiver: io.github.triniwiz.plugins.webrtc.NSCRTCRtpTransceiver;
@@ -21,6 +22,21 @@ export class TNSRTCRtpTransceiver extends TNSRTCRtpTransceiverBase {
             this._transceiver.stop();
         } catch (e) {
             throw toDomError(e, 'InvalidStateError');
+        }
+    }
+
+    /** An empty list restores the default codecs. */
+    public setCodecPreferences(codecs: TNSRTCRtpCodecCapability[]): void {
+        const list = (codecs ?? []).map((codec) => {
+            const out: TNSRTCRtpCodecCapability = { mimeType: codec?.mimeType, clockRate: codec?.clockRate };
+            if (codec?.channels != null) out.channels = codec.channels;
+            if (codec?.sdpFmtpLine != null) out.sdpFmtpLine = codec.sdpFmtpLine;
+            return out;
+        });
+        try {
+            this._transceiver.setCodecPreferences(JSON.stringify(list));
+        } catch (e) {
+            throw toDomError(e, 'InvalidModificationError');
         }
     }
 

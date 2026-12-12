@@ -2,7 +2,12 @@ package io.github.triniwiz.plugins.webrtc;
 
 import androidx.annotation.Nullable;
 
+import org.webrtc.RtcError;
+import org.webrtc.RtcException;
+import org.webrtc.RtpCapabilities;
 import org.webrtc.RtpTransceiver;
+
+import java.util.List;
 
 /**
  * Created by triniwiz on 1/17/19
@@ -89,6 +94,17 @@ public class NSCRTCRtpTransceiver {
             return rtpTransceiver.isStopped();
         } catch (IllegalStateException e) {
             return true;
+        }
+    }
+
+    /** An empty list restores the default codecs. */
+    public void setCodecPreferences(String json) {
+        List<RtpCapabilities.CodecCapability> codecs = NSCRTCRtpCapabilities.select(rtpTransceiver.getMediaType(), json);
+        RtcError result = rtpTransceiver.setCodecPreferences(codecs);
+        if (result != null && result.isError()) {
+            RtcException error = result.error();
+            String message = error != null && error.getMessage() != null ? error.getMessage() : "Failed to set the codec preferences.";
+            throw new IllegalStateException("InvalidModificationError: " + message);
         }
     }
 

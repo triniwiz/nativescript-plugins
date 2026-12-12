@@ -71,11 +71,40 @@ import WebRTC
         
     }
     
+    // Clones share the capturer; a capture stops with the last track mapped to it.
+    public func clone() -> NSCRTCMediaStreamTrack? {
+        let id = UUID().uuidString
+        let factory = NSCRTCPeerConnection.factory
+        let copy: RTCMediaStreamTrack
+        if let video = _mediaStreamTrack as? RTCVideoTrack {
+            copy = factory.videoTrack(with: video.source, trackId: id)
+        } else if let audio = _mediaStreamTrack as? RTCAudioTrack {
+            copy = factory.audioTrack(with: audio.source, trackId: id)
+        } else {
+            return nil
+        }
+        let source = _mediaStreamTrack.trackId
+        copy.isEnabled = _mediaStreamTrack.isEnabled
+        if let label = NSCRTCMediaStreamTrack.labels[source] {
+            NSCRTCMediaStreamTrack.labels[id] = label
+        }
+        if readyState == "ended" {
+            copy.isEnabled = false
+            NSCRTCMediaStreamTrack.endedTracks.insert(id)
+        } else if let capturer = NSCRTCMediaDevices.videoTrackcapturerMap[source] {
+            NSCRTCMediaDevices.videoTrackcapturerMap[id] = capturer
+        }
+        return NSCRTCMediaStreamTrack.wrap(copy)
+    }
+
     public func stop(){
         let id = _mediaStreamTrack.trackId
         _mediaStreamTrack.isEnabled = false
         NSCRTCMediaStreamTrack.endedTracks.insert(id)
         if let capturer = NSCRTCMediaDevices.videoTrackcapturerMap.removeValue(forKey: id) {
+            if NSCRTCMediaDevices.videoTrackcapturerMap.values.contains(where: { $0 === capturer }) {
+                return
+            }
             if capturer.screenSharing {
                 if #available(iOS 11.0, *) {
                     NSCRTCMediaDevices.stopDisplayMedia()

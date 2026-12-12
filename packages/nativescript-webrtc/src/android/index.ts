@@ -48,3 +48,4 @@ export * from '../base/TNSRTCRtpSenderBase';
 export * from '../base/TNSRTCRtpTransceiverBase';
 export * from '../base/TNSRTCTrackEventBase';
 export * from '../base/DesktopOnly';
+export * from './TNSRTCRtpCapabilities';

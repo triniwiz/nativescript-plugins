@@ -1,6 +1,6 @@
 import * as TNS from './native';
 import { defineEventHandlers, Event, EventInit, EventTarget } from './events';
-import { notSupported, settle } from './errors';
+import { notSupported, settle, toDOMException } from './errors';
 import type { DisplayMediaStreamOptions, MediaDeviceKind, MediaStreamConstraints, MediaStreamTrackState, MediaTrackConstraints, MediaTrackSettings, MediaTrackSupportedConstraints } from './types';
 
 const ILLEGAL = 'Illegal constructor';
@@ -123,7 +123,20 @@ export class MediaStreamTrack extends EventTarget {
 	}
 
 	clone(): MediaStreamTrack {
-		throw notSupported('MediaStreamTrack.clone is not supported');
+		const tns = this._tns as any;
+		if (typeof tns.clone !== 'function') throw notSupported('MediaStreamTrack.clone is not supported on this platform');
+		let native: TNS.TNSRTCMediaStreamTrack;
+		try {
+			native = tns.clone();
+		} catch (e) {
+			throw toDOMException(e, 'NotSupportedError');
+		}
+		const clone = MediaStreamTrack._from(native);
+		clone._constraints = { ...this._constraints };
+		clone.contentHint = this.contentHint;
+		if (this._ended) clone._end(false);
+		else clone.enabled = this.enabled;
+		return clone;
 	}
 
 	stop(): void {

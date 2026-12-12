@@ -18,6 +18,7 @@ import { TNSRTCPeerConnectionState } from '../core/TNSRTCPeerConnectionState';
 import { TNSRTCRtpTransceiverDirection } from '../core/TNSRTCRtpTransceiverDirection';
 import { Utils } from '@nativescript/core';
 import { toDomError } from './errors';
+import { statsListener } from './TNSRTCStats';
 
 function toNativeConstraints(mediaConstraints?: TNSRTCMediaConstraints) {
     if (!mediaConstraints) return null;
@@ -364,6 +365,12 @@ export class TNSRTCPeerConnection {
 
     public dispose() {
         this.android.dispose();
+    }
+
+    public getStats(): Promise<Array<Record<string, any>>> {
+        return new Promise((resolve, reject) => {
+            this.android.getStats(statsListener(resolve, reject));
+        });
     }
 
     public getSenders(): TNSRTCRtpSender[] {

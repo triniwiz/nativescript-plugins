@@ -17,22 +17,12 @@ public class NSCRTCVideoTrack extends NSCRTCMediaStreamTrack {
     public NSCRTCVideoTrack(VideoTrack track) {
         super(track);
         this.videoTrack = track;
-        settings = new NSCRTCMediaTrackSettings(videoTrack.id(), "video");
+        settings = new NSCRTCMediaTrackSettings(videoTrack, "video");
     }
 
     private NSCRTCMediaDevices.NSCCapturer localCapturer() {
-        NSCRTCMediaDevices.NSCCapturer capturer = NSCRTCMediaDevices.videoTrackcapturerMap.get(videoTrack.id());
-        return capturer != null && capturer.getTrack() == videoTrack ? capturer : null;
-    }
-
-    @Override
-    public void stop() {
-        super.stop();
-        NSCRTCMediaDevices.NSCCapturer capturer = localCapturer();
-        if (capturer != null) {
-            NSCRTCMediaDevices.videoTrackcapturerMap.remove(videoTrack.id());
-            NSCRTCPeerConnection.executor.execute(capturer::release);
-        }
+        NSCRTCMediaSource source = NSCRTCMediaSource.of(videoTrack);
+        return source != null ? source.liveCapturer() : null;
     }
 
     public NSCRTCMediaTrackSettings getSettings() {

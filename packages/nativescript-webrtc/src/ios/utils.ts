@@ -4,6 +4,26 @@ export function domError(name: string, message: string): Error {
     return error;
 }
 
+export function nativeStats(request: (listener: (json: string) => void) => void): Promise<Array<Record<string, any>>> {
+    return new Promise((resolve, reject) => {
+        try {
+            request((json) => {
+                try {
+                    resolve(json ? JSON.parse(json) : []);
+                } catch (e) {
+                    reject(toDomError(e));
+                }
+            });
+        } catch (e) {
+            reject(toDomError(e));
+        }
+    });
+}
+
+export function nativeCapabilities<T>(json: string): T | null {
+    return json ? JSON.parse(json) : null;
+}
+
 /** Native errors read `NotFoundError: ...`; the prefix becomes `error.name`. */
 export function toDomError(error: any, fallbackName = 'OperationError'): Error {
     if (error instanceof Error) {

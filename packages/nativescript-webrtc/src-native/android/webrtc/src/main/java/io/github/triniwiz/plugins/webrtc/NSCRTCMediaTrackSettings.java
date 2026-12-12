@@ -1,19 +1,22 @@
 package io.github.triniwiz.plugins.webrtc;
 
+import org.webrtc.MediaStreamTrack;
+
 /**
  * Created by triniwiz on 2019-05-23
  */
 public class NSCRTCMediaTrackSettings {
-    private String id;
-    private String type;
+    private final MediaStreamTrack track;
+    private final String type;
 
-    NSCRTCMediaTrackSettings(String id, String type) {
-        this.id = id;
+    NSCRTCMediaTrackSettings(MediaStreamTrack track, String type) {
+        this.track = track;
         this.type = type;
     }
 
     private NSCRTCMediaDevices.NSCCapturer getCapturer() {
-        return NSCRTCMediaDevices.videoTrackcapturerMap.get(id);
+        NSCRTCMediaSource source = NSCRTCMediaSource.of(track);
+        return source != null ? source.liveCapturer() : null;
     }
 
     private boolean isVideo() {

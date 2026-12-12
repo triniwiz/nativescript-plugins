@@ -92,6 +92,18 @@ export interface RTCRtpSendParameters extends RTCRtpParameters {
 
 export interface RTCRtpReceiveParameters extends RTCRtpParameters {}
 
+export interface RTCRtpCodec {
+	mimeType: string;
+	clockRate: number;
+	channels?: number;
+	sdpFmtpLine?: string;
+}
+
+export interface RTCRtpCapabilities {
+	codecs: RTCRtpCodec[];
+	headerExtensions: { uri: string }[];
+}
+
 export interface RTCRtpTransceiverInit {
 	direction?: RTCRtpTransceiverDirection;
 	streams?: { id: string }[];
