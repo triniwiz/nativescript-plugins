@@ -337,19 +337,23 @@ import WebRTC
     
     
     public func createAnswer(mediaConstraints: NSCRTCMediaConstraints, listener: @escaping (NSCRTCSessionDescription?, String?) -> Void) {
-        if(!mediaConstraints.mandatory.contains(NSCRTCMediaConstraints.NSCRTCKeyValue(key: "OfferToReceiveVideo", value: "true")) || !mediaConstraints.mandatory.contains(NSCRTCMediaConstraints.NSCRTCKeyValue(key: "OfferToReceiveVideo", value: "false"))){
+        if(!mediaConstraints.mandatory.contains(where: { $0.key == "OfferToReceiveVideo" })){
             mediaConstraints.mandatory.append(NSCRTCMediaConstraints.NSCRTCKeyValue(key: "OfferToReceiveVideo", value: "true"))
         }
         
-        if(!mediaConstraints.mandatory.contains(NSCRTCMediaConstraints.NSCRTCKeyValue(key: "OfferToReceiveAudio", value: "true")) || !mediaConstraints.mandatory.contains(NSCRTCMediaConstraints.NSCRTCKeyValue(key: "OfferToReceiveAudio", value: "false"))){
+        if(!mediaConstraints.mandatory.contains(where: { $0.key == "OfferToReceiveAudio" })){
             mediaConstraints.mandatory.append(NSCRTCMediaConstraints.NSCRTCKeyValue(key: "OfferToReceiveAudio", value: "true"))
         }
         
         _connection.answer(for: mediaConstraints.mediaConstraints) { (sdp, error) in
-            if(error != nil){
-                listener(nil,error?.localizedDescription)
-            }else{
-                listener(NSCRTCSessionDescription(sdp: sdp!),nil)
+            // libwebrtc calls this on its signaling thread: running JS there deadlocks against a
+            // synchronous call (e.g. addIceCandidate) the main thread makes into that thread.
+            DispatchQueue.main.async {
+                if(error != nil){
+                    listener(nil,error?.localizedDescription)
+                }else{
+                    listener(NSCRTCSessionDescription(sdp: sdp!),nil)
+                }
             }
         }
     }
@@ -358,18 +362,20 @@ import WebRTC
     public func createOffer(mediaConstraints: NSCRTCMediaConstraints, listener: @escaping (NSCRTCSessionDescription?, String?) -> Void) {
         
         
-        if(!mediaConstraints.mandatory.contains(NSCRTCMediaConstraints.NSCRTCKeyValue(key: "OfferToReceiveVideo", value: "true")) || !mediaConstraints.mandatory.contains(NSCRTCMediaConstraints.NSCRTCKeyValue(key: "OfferToReceiveVideo", value: "false"))){
+        if(!mediaConstraints.mandatory.contains(where: { $0.key == "OfferToReceiveVideo" })){
             mediaConstraints.mandatory.append(NSCRTCMediaConstraints.NSCRTCKeyValue(key: "OfferToReceiveVideo", value: "true"))
         }
         
-        if(!mediaConstraints.mandatory.contains(NSCRTCMediaConstraints.NSCRTCKeyValue(key: "OfferToReceiveAudio", value: "true")) || !mediaConstraints.mandatory.contains(NSCRTCMediaConstraints.NSCRTCKeyValue(key: "OfferToReceiveAudio", value: "false"))){
+        if(!mediaConstraints.mandatory.contains(where: { $0.key == "OfferToReceiveAudio" })){
             mediaConstraints.mandatory.append(NSCRTCMediaConstraints.NSCRTCKeyValue(key: "OfferToReceiveAudio", value: "true"))
         }
         _connection.offer(for: mediaConstraints.mediaConstraints) { (sdp, error) in
-            if(error != nil){
-                listener(nil,error?.localizedDescription)
-            }else{
-                listener(NSCRTCSessionDescription(sdp: sdp!),nil)
+            DispatchQueue.main.async {
+                if(error != nil){
+                    listener(nil,error?.localizedDescription)
+                }else{
+                    listener(NSCRTCSessionDescription(sdp: sdp!),nil)
+                }
             }
         }
     }

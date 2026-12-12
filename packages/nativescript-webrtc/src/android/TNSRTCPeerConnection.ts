@@ -206,7 +206,7 @@ export class TNSRTCPeerConnection {
             if (mediaConstraints.optional) {
                 for (let constraint of mediaConstraints.optional) {
                     const keyValue = new io.github.triniwiz.plugins.webrtc.NSCRTCMediaConstraints.KeyValue(constraint.key, constraint.value);
-                    constraints.mandatory.add(keyValue);
+                    constraints.optional.add(keyValue);
                 }
             }
             this.android.createAnswer(constraints, new io.github.triniwiz.plugins.webrtc.NSCRTCPeerConnection.SdpCreateListener({
@@ -233,7 +233,7 @@ export class TNSRTCPeerConnection {
             if (mediaConstraints.optional) {
                 for (let constraint of mediaConstraints.optional) {
                     const keyValue = new io.github.triniwiz.plugins.webrtc.NSCRTCMediaConstraints.KeyValue(constraint.key, constraint.value);
-                    constraints.mandatory.add(keyValue);
+                    constraints.optional.add(keyValue);
                 }
             }
             this.android.createOffer(constraints, new io.github.triniwiz.plugins.webrtc.NSCRTCPeerConnection.SdpCreateListener({
