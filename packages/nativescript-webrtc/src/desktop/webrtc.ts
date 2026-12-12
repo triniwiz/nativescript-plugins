@@ -15,6 +15,7 @@ import { TNSRTCRtpSenderBase } from '../base/TNSRTCRtpSenderBase';
 import { TNSRTCRtpTransceiverBase } from '../base/TNSRTCRtpTransceiverBase';
 import { TNSRTCTrackEventBase } from '../base/TNSRTCTrackEventBase';
 import { TNSMediaDevicesInfo } from '../core/TNSMediaDevicesInfo';
+import { requestCaptureAccess } from './capture-access';
 import type { TNSMediaTrackConstraints } from '../core/TNSMediaTrackConstraints';
 import type { TNSRTCConfigurationOptions } from '../core/TNSRTCConfigurationOptions';
 import type { TNSRTCDataChannelInit } from '../core/TNSRTCDataChannelInit';
@@ -475,7 +476,9 @@ export class TNSRTCMediaStreamConstraints extends TNSRTCMediaStreamConstraintsBa
 export class TNSRTCMediaDevices {
 	static getUserMedia(constraints: TNSRTCMediaStreamConstraints): Promise<TNSRTCMediaStream> {
 		const native = constraints instanceof TNSRTCMediaStreamConstraints ? constraints.instance : new TNSRTCMediaStreamConstraints((constraints as any)?.audio, (constraints as any)?.video).instance;
-		return wrapPromise(() => Native.NSCMediaDevices.getUserMedia(native)).then((s) => TNSRTCMediaStream.fromNative(s));
+		return requestCaptureAccess(!!native.audio, !!native.video)
+			.then(() => wrapPromise(() => Native.NSCMediaDevices.getUserMedia(native)))
+			.then((s) => TNSRTCMediaStream.fromNative(s));
 	}
 
 	/** Primary screen, video only. */

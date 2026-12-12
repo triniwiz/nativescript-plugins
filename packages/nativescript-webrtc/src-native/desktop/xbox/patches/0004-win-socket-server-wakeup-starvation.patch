@@ -1,0 +1,44 @@
+rtc_base: don't let busy sockets starve PhysicalSocketServer's wakeup on Windows
+
+Apply in: src/                                   Pinned to: livekit/libwebrtc a6e44487fb2a
+
+Why: on Windows, PhysicalSocketServer::Wait puts every socket on one event
+(index 0) and each socket-less dispatcher, including the Signaler that
+BlockingCall and PostTask wake the thread with, on its own event after it.
+WSAWaitForMultipleEvents reports the lowest signaled index, and the loop
+re-runs WSAEventSelect on every socket each pass, so while socket traffic
+keeps index 0 signaled the wakeup is never seen: fWait_ stays set, the thread
+never returns to its task queue and every BlockingCall to it waits forever.
+Seen on Xbox with a few hundred sockets on the network thread: a data channel
+send from the JS thread and an observer on the signaling thread both hung.
+
+What: after handling the socket event, poll the remaining events without
+waiting and dispatch the ones that are signaled.
+Upstream: candidate.
+
+diff --git a/rtc_base/physical_socket_server.cc b/rtc_base/physical_socket_server.cc
+index 9d9927e..8fcee81 100644
+--- a/rtc_base/physical_socket_server.cc
++++ b/rtc_base/physical_socket_server.cc
+@@ -2052,6 +2052,21 @@ bool PhysicalSocketServer::Wait(TimeDelta max_wait_duration, bool process_io) {
+ 
+       // Reset the network event until new activity occurs
+       WSAResetEvent(socket_ev_);
++
++      // WSAWaitForMultipleEvents reports the lowest signaled index, so a
++      // socket that stays signaled would starve every event after it,
++      // including the wakeup that BlockingCall and PostTask rely on.
++      for (size_t i = 1; i < events.size(); ++i) {
++        if (WSAWaitForMultipleEvents(1, &events[i], false, 0, false) !=
++            WSA_WAIT_EVENT_0) {
++          continue;
++        }
++        uint64_t key = event_owners[i - 1];
++        if (!dispatcher_by_key_.count(key)) {
++          continue;
++        }
++        dispatcher_by_key_.at(key)->OnEvent(0, 0);
++      }
+     }
+ 
+     // Break?

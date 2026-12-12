@@ -42,6 +42,9 @@ impl From<DataChannelInitJs> for DataChannelInit {
 struct Shared {
     sink: EventSink,
     buffered_amount_low_threshold: AtomicU64,
+    // Kept here like a browser does (grows on send, shrinks as libwebrtc reports bytes sent), so
+    // neither JS nor the observer makes a blocking call to the network thread to read it.
+    buffered_amount: AtomicU64,
 }
 
 #[napi(js_name = "NSCRTCDataChannel")]
@@ -54,7 +57,11 @@ pub struct NSCRTCDataChannel {
 impl NSCRTCDataChannel {
     /// Listens immediately; events are buffered until `setEventHandler`.
     pub(crate) fn wrap(inner: DataChannel) -> Self {
-        let shared = Arc::new(Shared { sink: EventSink::default(), buffered_amount_low_threshold: AtomicU64::new(0) });
+        let shared = Arc::new(Shared {
+            sink: EventSink::default(),
+            buffered_amount_low_threshold: AtomicU64::new(0),
+            buffered_amount: AtomicU64::new(0),
+        });
 
         let s = shared.clone();
         inner.on_state_change(Some(Box::new(move |state| {
@@ -81,10 +88,13 @@ impl NSCRTCDataChannel {
         })));
 
         let s = shared.clone();
-        let channel = inner.clone();
-        inner.on_buffered_amount_change(Some(Box::new(move |previous| {
+        inner.on_buffered_amount_change(Some(Box::new(move |sent| {
+            let previous = s
+                .buffered_amount
+                .fetch_update(Ordering::AcqRel, Ordering::Acquire, |amount| Some(amount.saturating_sub(sent)))
+                .unwrap_or(0);
+            let current = previous.saturating_sub(sent);
             let threshold = s.buffered_amount_low_threshold.load(Ordering::Relaxed);
-            let current = channel.buffered_amount();
             if previous > threshold && current <= threshold {
                 s.sink.emit(JsEvent::new("bufferedamountlow"));
             }
@@ -119,7 +129,7 @@ impl NSCRTCDataChannel {
 
     #[napi(getter)]
     pub fn buffered_amount(&self) -> f64 {
-        self.inner.buffered_amount() as f64
+        self.shared.buffered_amount.load(Ordering::Acquire) as f64
     }
 
     #[napi(getter)]
@@ -137,11 +147,19 @@ impl NSCRTCDataChannel {
         if self.inner.state() != DataChannelState::Open {
             return Err(dom_error("InvalidStateError", "RTCDataChannel.readyState is not 'open'"));
         }
-        let result = match &data {
-            Either::A(text) => self.inner.send(text.as_bytes(), false),
-            Either::B(bytes) => self.inner.send(bytes, true),
+        let (bytes, binary): (&[u8], bool) = match &data {
+            Either::A(text) => (text.as_bytes(), false),
+            Either::B(bytes) => (bytes, true),
         };
-        result.map_err(|e| dom_error("OperationError", e))
+        self.shared.buffered_amount.fetch_add(bytes.len() as u64, Ordering::AcqRel);
+        self.inner.send(bytes, binary).map_err(|e| {
+            let len = bytes.len() as u64;
+            let _ = self
+                .shared
+                .buffered_amount
+                .fetch_update(Ordering::AcqRel, Ordering::Acquire, |amount| Some(amount.saturating_sub(len)));
+            dom_error("OperationError", e)
+        })
     }
 
     #[napi]

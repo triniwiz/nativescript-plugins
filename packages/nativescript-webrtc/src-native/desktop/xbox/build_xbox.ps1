@@ -71,7 +71,7 @@ $LiveKitPatches = [ordered]@{
     'ssl_verify_callback_with_native_handle' = '55042fe99107439e88e56cddec4f5caf8c8a92e72f2e035ac8e37d52aaecb20c'
     'external_audio_source'                 = 'bda540981b17d38bf8be1b256c1ed862880a140a834162b914cdc376cb5a4abc'
 }
-$XboxSrcPatches   = @('0001-xbox-stdlib-task-queue.patch', '0002-xbox-null-desktop-capture.patch', '0003-msvc-optional-nested-default-init.patch')
+$XboxSrcPatches   = @('0001-xbox-stdlib-task-queue.patch', '0002-xbox-null-desktop-capture.patch', '0003-msvc-optional-nested-default-init.patch', '0004-win-socket-server-wakeup-starvation.patch')
 $XboxBuildPatches = @('0001-win-dynamic-crt.patch')
 $HostCrtVersion   = [version]'14.52.37029.0'  # msvcp140.dll the Xbox host ships (Dec 2026)
 

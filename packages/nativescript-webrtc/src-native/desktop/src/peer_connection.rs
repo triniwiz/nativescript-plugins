@@ -90,9 +90,13 @@ fn configuration(js: RtcConfigurationJs) -> Result<RtcConfiguration> {
         Some("relay") => IceTransportsType::Relay,
         Some(other) => return Err(type_error(format!("Invalid iceTransportPolicy '{other}'"))),
     };
-    if js.continual_gathering == Some(false) {
-        config.continual_gathering_policy = ContinualGatheringPolicy::GatherOnce;
-    }
+    // Gathering continually re-gathers on every network change and keeps those ports open; on a
+    // console that meant ~4x the sockets the socket server polls each wakeup. Browsers gather once.
+    config.continual_gathering_policy = if js.continual_gathering == Some(true) {
+        ContinualGatheringPolicy::GatherContinually
+    } else {
+        ContinualGatheringPolicy::GatherOnce
+    };
     Ok(config)
 }
 
