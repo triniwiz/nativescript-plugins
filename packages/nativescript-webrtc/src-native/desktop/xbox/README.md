@@ -9,6 +9,7 @@ instead of LiveKit's desktop prebuilt.
 | `patches/0001-xbox-stdlib-task-queue.patch` | `src/`: stdlib task queue instead of the USER32 one |
 | `patches/0002-xbox-null-desktop-capture.patch` | `src/`: desktop_capture with the null capturers |
 | `patches/0003-msvc-optional-nested-default-init.patch` | `src/`: compiles with the MSVC 14.5x STL |
+| `patches/0004-win-socket-server-wakeup-starvation.patch` | `src/`: busy sockets can't starve the socket server's wakeup |
 | `patches/build/0001-win-dynamic-crt.patch` | `src/build/`: `/MD` in a non-component build |
 | `audit_imports.py`, `audit-imports.ps1` | PE import audit against the UWP API set |
 | `uwp_win32_api_allowlist.json` | Microsoft's "Win32 APIs for UWP apps", as JSON |

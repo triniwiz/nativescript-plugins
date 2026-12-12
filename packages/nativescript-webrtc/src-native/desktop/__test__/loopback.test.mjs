@@ -84,6 +84,44 @@ test('version', () => {
   assert.match(W.version(), /^\d+\.\d+\.\d+/);
 });
 
+test('data channel: bufferedAmount grows on send, drains and fires bufferedamountlow once', async () => {
+  const { a, b, until } = pair();
+  const dcA = a.createDataChannel('bulk', { ordered: true });
+  const eventsA = [];
+  const opened = new Promise((r) =>
+    dcA.setEventHandler((e) => {
+      eventsA.push(e.type);
+      if (e.type === 'open') r();
+    }),
+  );
+  await negotiate(a, b);
+  const { channel: dcB } = await until('b', (e) => e.type === 'datachannel', 'remote datachannel');
+  let received = 0;
+  dcB.setEventHandler((e) => {
+    if (e.type === 'message') received += e.data.byteLength;
+  });
+  await withTimeout(opened, 10000, 'channel open');
+
+  const chunk = new Uint8Array(64 * 1024);
+  const total = chunk.byteLength * 32;
+  dcA.bufferedAmountLowThreshold = 256 * 1024;
+  assert.equal(dcA.bufferedAmount, 0);
+  for (let i = 0; i < 32; i++) dcA.send(chunk);
+  assert.ok(dcA.bufferedAmount > 0 && dcA.bufferedAmount <= total, `bufferedAmount right after send: ${dcA.bufferedAmount}`);
+
+  await withTimeout(
+    (async () => {
+      while (received < total || dcA.bufferedAmount > 0) await new Promise((r) => setTimeout(r, 10));
+    })(),
+    10000,
+    'drain',
+  );
+  assert.equal(dcA.bufferedAmount, 0);
+  assert.equal(eventsA.filter((t) => t === 'bufferedamountlow').length, 1);
+  a.close();
+  b.close();
+});
+
 test('data channel: text and binary both ways', async () => {
   const { a, b, until } = pair();
   const dcA = a.createDataChannel('chat', { ordered: true });
