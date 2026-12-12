@@ -197,6 +197,8 @@ if (-not (Test-Path $depot)) {
 $env:PATH = "$depot;$env:PATH"
 $env:DEPOT_TOOLS_WIN_TOOLCHAIN = '0'   # use the installed Visual Studio, not Google's internal package
 $env:GYP_MSVS_VERSION = if ($vsVersion -like '18.*') { '2026' } else { '2022' }
+# vs_toolchain.py only probes %ProgramFiles% for 2026/2022, which misses Build Tools under (x86).
+Set-Item "env:vs$($env:GYP_MSVS_VERSION)_install" $vsPath
 
 # ---------------------------------------------------------------------------------------------
 Step "WebRTC checkout ($WebrtcRepo@$WebrtcCommit)"
