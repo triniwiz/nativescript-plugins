@@ -682,6 +682,18 @@ export class TNSRTCRtpParameters extends TNSRTCRtpParametersBase {
 	}
 }
 
+// webrtc-sys dereferences the track in RtpSender::set_track, so a null track crashes. A track whose
+// source never produces media stands in for it.
+const idleTracks: { audio?: NSCMediaStreamTrack; video?: NSCMediaStreamTrack } = {};
+
+function idleTrack(kind: 'audio' | 'video'): NSCMediaStreamTrack {
+	return (idleTracks[kind] ??= kind === 'video' ? new Native.NSCRTCVideoSource(16, 16).createTrack('idle') : new Native.NSCRTCAudioSource(48000, 1).createTrack('idle'));
+}
+
+function isIdleTrack(track: NSCMediaStreamTrack): boolean {
+	return track.id === idleTracks.audio?.id || track.id === idleTracks.video?.id;
+}
+
 export class TNSRTCRtpSender extends TNSRTCRtpSenderBase {
 	private _sender: NSCRTCRtpSender;
 
@@ -699,7 +711,8 @@ export class TNSRTCRtpSender extends TNSRTCRtpSenderBase {
 	}
 
 	get track(): TNSRTCMediaStreamTrack {
-		return TNSRTCMediaStreamTrack.fromNative(this._sender.track);
+		const track = this._sender.track;
+		return track && !isIdleTrack(track) ? TNSRTCMediaStreamTrack.fromNative(track) : null;
 	}
 
 	get parameters(): TNSRTCRtpParameters {
@@ -720,7 +733,12 @@ export class TNSRTCRtpSender extends TNSRTCRtpSenderBase {
 	}
 
 	replaceTrack(track: TNSRTCMediaStreamTrack | null): void {
-		this._sender.replaceTrack(track ? track.instance : null);
+		if (track) {
+			this._sender.replaceTrack(track.instance);
+			return;
+		}
+		const current = this._sender.track;
+		if (current && !isIdleTrack(current)) this._sender.replaceTrack(idleTrack(current.kind));
 	}
 
 	dispose(): void {}
