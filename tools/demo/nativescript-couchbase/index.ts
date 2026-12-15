@@ -2,6 +2,7 @@ import { DemoSharedBase } from '../utils';
 import { Blob, CouchBase, MutableArray, MutableDocument, QueryBuilder, QueryLogicalOperator, Replicator, ReplicatorConfiguration } from '@triniwiz/nativescript-couchbase';
 import { ObservableArray } from '@nativescript/core';
 import { getFile, getJSON } from '@nativescript/core/http';
+import { runCouchbaseBenchmark } from './benchmark';
 
 export class DemoSharedNativescriptCouchbase extends DemoSharedBase {
 	private db: CouchBase;
@@ -125,6 +126,12 @@ export class DemoSharedNativescriptCouchbase extends DemoSharedBase {
 			.catch((e) => {
 				console.log('error getting ' + e);
 			});
+	}
+
+	runBenchmark() {
+		setTimeout(() => {
+			runCouchbaseBenchmark({ count: 1000, runs: 3 });
+		});
 	}
 
 	nukeIt() {

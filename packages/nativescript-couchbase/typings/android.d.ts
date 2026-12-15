@@ -213,6 +213,7 @@ declare module com {
 				public close(): void;
 				public isDocumentPending(docId: string, collection: com.couchbase.lite.Collection): boolean;
 				public getConfig(): com.couchbase.lite.ReplicatorConfiguration;
+				public getCorrelationId(): string;
 				public constructor(config: com.couchbase.lite.ReplicatorConfiguration);
 				public getRemoteC4Replicator(remoteUri: java.net.URI): com.couchbase.lite.internal.core.C4Replicator;
 				public getMessageC4Replicator(framing: com.couchbase.lite.internal.sockets.MessageFraming): com.couchbase.lite.internal.core.C4Replicator;

@@ -2559,6 +2559,8 @@ declare class CBLReplicator extends NSObject {
 
 	readonly config: CBLReplicatorConfiguration;
 
+	readonly correlationID: string;
+
 	readonly serverCertificate: any;
 
 	readonly status: CBLReplicatorStatus;
