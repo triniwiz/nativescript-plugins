@@ -1,0 +1,21 @@
+@triniwiz/nativescript-couchbase for Linux and Windows (couchbase.node) includes third-party software.
+
+--------------------------------------------------------------------------------
+Couchbase Lite C, Community Edition -- https://github.com/couchbase/couchbase-lite-C
+Shipped as libcblite.so.4 (Linux) and cblite.dll (Windows) under the Couchbase Community Edition
+License Agreement in CBLITE_LICENSE.txt. Its bundled components and their licenses are listed
+in CBLITE_NOTICES.txt.
+
+--------------------------------------------------------------------------------
+Rust crates linked into couchbase.node (license as published on crates.io):
+
+  napi, napi-sys, napi-derive (napi-rs)              MIT
+  futures, ctor, bitflags, rustc-hash, semver        MIT or Apache-2.0
+  slab, nohash-hasher                                MIT
+  memchr                                             MIT or Unlicense
+  libloading                                         ISC
+
+--------------------------------------------------------------------------------
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+MIT License: https://opensource.org/license/mit
+ISC License: https://opensource.org/license/isc-license-txt
