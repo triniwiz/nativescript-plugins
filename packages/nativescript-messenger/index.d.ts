@@ -4,8 +4,10 @@ export interface Attachment {
 	 * Example:
 	 *
 	 *   fileName: 'Cute-Kitten.png'
+	 *
+	 * Defaults to the last path segment.
 	 */
-	fileName: string;
+	fileName?: string;
 
 	/**
 	 * There are various ways to use the path param:
@@ -23,7 +25,7 @@ export interface Attachment {
 	 *
 	 *   mimeType: 'image/png'
 	 */
-	mimeType: string;
+	mimeType?: string;
 }
 
 export function available(): Promise<boolean>;

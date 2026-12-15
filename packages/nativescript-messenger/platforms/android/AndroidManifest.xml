@@ -1,18 +1,34 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-	<uses-permission android:name="android.permission.SEND_SMS" />
+	<queries>
+		<intent>
+			<action android:name="android.intent.action.SENDTO" />
+			<data android:scheme="sms" />
+		</intent>
+		<intent>
+			<action android:name="android.intent.action.SENDTO" />
+			<data android:scheme="smsto" />
+		</intent>
+		<intent>
+			<action android:name="android.intent.action.SENDTO" />
+			<data android:scheme="mmsto" />
+		</intent>
+		<intent>
+			<action android:name="android.intent.action.SEND_MULTIPLE" />
+			<data android:mimeType="*/*" />
+		</intent>
+	</queries>
 
-<application>
+	<application>
 		<provider
-			android:name="androidx.core.content.FileProvider"
-			android:authorities="${applicationId}.provider"
+			android:name="io.github.triniwiz.plugins.messenger.NSCMessengerFileProvider"
+			android:authorities="${applicationId}.nsc.messenger.provider"
 			android:exported="false"
 			android:grantUriPermissions="true">
 			<meta-data
 				android:name="android.support.FILE_PROVIDER_PATHS"
-				tools:replace="android:resource"
-				android:resource="@xml/provider_paths"/>
+				android:resource="@xml/nsc_messenger_provider_paths" />
 		</provider>
 	</application>
 </manifest>

@@ -8,7 +8,7 @@ const _determineAvailability = function () {
 		console.log('SMS is not available on the Simulator');
 	}
 
-	return !isSimulator && MFMailComposeViewController.canSendMail();
+	return !isSimulator && MFMessageComposeViewController.canSendText();
 };
 
 export function available() {
@@ -20,6 +20,8 @@ export function available() {
 		}
 	});
 }
+
+const activeDelegates = new Set<NSObject>();
 
 @NativeClass()
 @ObjCClass(MFMessageComposeViewControllerDelegate)
@@ -50,7 +52,7 @@ class MFMessageComposeViewControllerDelegateImpl extends NSObject implements MFM
 				this._reject(new Error('Unable to send text message.'));
 				break;
 		}
-		CFRelease(this);
+		activeDelegates.delete(this);
 	}
 }
 
@@ -61,6 +63,8 @@ function getIdentifier(value) {
 			return kUTTypeJPEG;
 		case 'image/gif':
 			return kUTTypeGIF;
+		case 'image/png':
+			return kUTTypePNG;
 		case 'video/mp4':
 			return kUTTypeMPEG4;
 		default:
@@ -70,61 +74,62 @@ function getIdentifier(value) {
 
 export function send(numbers?: Array<string>, message?: string, subject?: string, media?: Array<Attachment>) {
 	return new Promise((resolve, reject) => {
-		if (MFMessageComposeViewController.canSendText()) {
-			const rootVC = findTopViewController(Frame.topmost().currentPage.ios) || _rootViewController();
+		if (!MFMessageComposeViewController.canSendText()) {
+			reject("You're not able to send SMS messages. Please check device settings.");
+			return;
+		}
 
-			const delegate = MFMessageComposeViewControllerDelegateImpl.initWithResolveReject(resolve, reject);
-			const ctrl = MFMessageComposeViewController.new();
-			ctrl.delegate = delegate;
+		const ctrl = MFMessageComposeViewController.new();
 
-			if (Array.isArray(numbers)) {
-				ctrl.recipients = numbers as any;
+		if (Array.isArray(numbers)) {
+			ctrl.recipients = numbers as any;
+		}
+
+		if (message) {
+			ctrl.body = message;
+		}
+
+		if (subject && MFMessageComposeViewController.canSendSubject()) {
+			ctrl.subject = subject;
+		}
+
+		if (Array.isArray(media) && media.length) {
+			if (!MFMessageComposeViewController.canSendAttachments()) {
+				reject("You're not able to send MMS messages. Please check device settings.");
+				return;
 			}
 
-			if (message) {
-				ctrl.body = message;
-			}
-
-			if (media) {
-				if (subject) {
-					if (!MFMessageComposeViewController.canSendSubject()) {
-						reject("You're not able to send MMS messages. Please check device settings.");
-						return;
-					}
-					ctrl.subject = subject;
-				}
-
-				if (!MFMessageComposeViewController.canSendAttachments()) {
-					reject("You're not able to send MMS messages. Please check device settings.");
+			for (const attachment of media) {
+				const filePath = attachment?.path;
+				if (!filePath) {
+					reject('File has no path! ');
 					return;
 				}
-
-				media.forEach((attachment) => {
-					const filePath = attachment.path;
-					if (filePath) {
-						const data = _getDataForAttachmentPath(filePath);
-						if (data === null) {
-							reject('File not found for path: ' + filePath);
-							return;
-						} else if (!attachment.fileName) {
-							console.log('attachment.fileName is mandatory');
-						} else if (!attachment.mimeType) {
-							console.log('attachment.mimeType is mandatory');
-						} else {
-							ctrl.addAttachmentDataTypeIdentifierFilename(data, getIdentifier(attachment.mimeType), attachment.fileName);
-						}
-					} else {
-						reject('File has no path! ');
-						return;
-					}
-				});
+				const data = _getDataForAttachmentPath(filePath);
+				if (data == null) {
+					reject('File not found for path: ' + filePath);
+					return;
+				}
+				const fileName = attachment.fileName || filePath.substring(filePath.lastIndexOf('/') + 1);
+				if (!ctrl.addAttachmentDataTypeIdentifierFilename(data, getIdentifier(attachment.mimeType), fileName)) {
+					reject('Unable to attach file: ' + filePath);
+					return;
+				}
 			}
-
-			CFRetain(delegate);
-			rootVC.presentModalViewControllerAnimated(ctrl, true);
-		} else {
-			reject("You're not able to send SMS messages. Please check device settings.");
 		}
+
+		const delegate = MFMessageComposeViewControllerDelegateImpl.initWithResolveReject(resolve, reject);
+		ctrl.messageComposeDelegate = delegate;
+
+		const page = Frame.topmost()?.currentPage;
+		const rootVC = (page?.ios && findTopViewController(page.ios)) || findTopViewController(_rootViewController());
+		if (!rootVC) {
+			reject('Unable to present the message composer.');
+			return;
+		}
+
+		activeDelegates.add(delegate);
+		rootVC.presentViewControllerAnimatedCompletion(ctrl, true, null);
 	});
 }
 
@@ -134,28 +139,31 @@ function _rootViewController(): UIViewController | undefined {
 }
 
 function findTopViewController(root: UIViewController): UIViewController | undefined {
+	if (!root) {
+		return undefined;
+	}
 	const presented = root.presentedViewController;
 	if (presented != null) {
-		return this.findTopViewController(presented);
+		return findTopViewController(presented);
 	}
 	if (root instanceof UISplitViewController) {
 		const last = root.viewControllers.lastObject;
 		if (last == null) {
 			return root;
 		}
-		return this.findTopViewController(last);
+		return findTopViewController(last);
 	} else if (root instanceof UINavigationController) {
 		const top = root.topViewController;
 		if (top == null) {
 			return root;
 		}
-		return this.findTopViewController(top);
+		return findTopViewController(top);
 	} else if (root instanceof UITabBarController) {
 		const selected = root.selectedViewController;
 		if (selected == null) {
 			return root;
 		}
-		return this.findTopViewController(selected);
+		return findTopViewController(selected);
 	} else {
 		return root;
 	}

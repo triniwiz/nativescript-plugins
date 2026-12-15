@@ -33,12 +33,14 @@ public class Utils {
 
   public static Uri getContentUri(String path, String fileName, Context ctx) {
     Uri uri = getUriForPath(path, fileName, ctx);
+    if (uri == null || uri.getPath() == null) {
+      return null;
+    }
     File file = new File(uri.getPath());
     if (!file.exists()) {
       return null;
-    } else {
-      return androidx.core.content.FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".provider", file);
     }
+    return androidx.core.content.FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".nsc.messenger.provider", file);
   }
 
   static void deleteFile(File file) {
@@ -92,30 +94,10 @@ public class Utils {
 
 
   public static Uri getUriForPath(String path, String fileName, Context ctx) {
-    if (path.startsWith("file:///")) {
-      return getUriForAbsolutePath(path);
-    } else if (path.startsWith("file://")) {
-      return getUriForAssetPath(path, fileName, ctx);
-    } else if (path.startsWith("base64:")) {
+    if (path.startsWith("base64:")) {
       return getUriForBase64Content(path, fileName, ctx);
-    } else {
-      if (path.contains(ctx.getPackageName())) {
-        return getUriForAssetPath(path, fileName, ctx);
-      } else {
-        return getUriForAbsolutePath(path);
-      }
     }
-  }
-
-
-  public static Uri getUriForAbsolutePath(String path) {
-    String absPath = path.replace("file://", "");
-    File file = new File(absPath);
-    if (!file.exists()) {
-      return null;
-    } else {
-      return Uri.fromFile(file);
-    }
+    return getUriForAssetPath(path, fileName, ctx);
   }
 
   static File tempFile(Context context, String fileName) {
@@ -137,12 +119,12 @@ public class Utils {
 
   static File copyFile(File file, String fileName, Context context) {
     File copied = tempFile(context, fileName);
+    if (copied == null) {
+      return null;
+    }
 
     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
       Path toCopy = file.toPath();
-      if (copied == null) {
-        return null;
-      }
       try {
         Files.copy(toCopy, copied.toPath(), StandardCopyOption.REPLACE_EXISTING);
         return copied;
@@ -170,6 +152,9 @@ public class Utils {
 
   static File copyData(byte[] bytes, String fileName, Context context) {
     File copied = tempFile(context, fileName);
+    if (copied == null) {
+      return null;
+    }
     try {
       FileOutputStream outputStream = new FileOutputStream(copied);
       outputStream.write(bytes);
@@ -189,7 +174,7 @@ public class Utils {
 
     File copy = copyFile(file, fileName, ctx);
     if (copy == null) {
-      return Uri.EMPTY;
+      return null;
     }
     return Uri.fromFile(copy);
   }
@@ -200,12 +185,12 @@ public class Utils {
     try {
       bytes = android.util.Base64.decode(resData, 0);
     } catch (Exception e) {
-      return Uri.EMPTY;
+      return null;
     }
     File copy = copyData(bytes, fileName, ctx);
 
     if (copy == null) {
-      return Uri.EMPTY;
+      return null;
     }
     return Uri.fromFile(copy);
   }
