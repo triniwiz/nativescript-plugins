@@ -1,7 +1,7 @@
 import {ImageAsset, ImageSource, Property, View, CoreTypes} from "@nativescript/core";
 
 export class ImageZoomBase extends View {
-  src: string;
+  src: string | ImageSource | ImageAsset;
   zoomScale: number;
   minZoom: number;
   maxZoom: number;
@@ -17,19 +17,24 @@ export const stretchProperty = new Property<ImageZoomBase, CoreTypes.ImageStretc
   name: 'stretch'
 });
 
+const numberConverter = (value: string) => parseFloat(value);
+
 export const zoomScaleProperty = new Property<ImageZoomBase, number>({
   name: 'zoomScale',
-  defaultValue: 1
+  defaultValue: 1,
+  valueConverter: numberConverter
 });
 
 export const minZoomScaleProperty = new Property<ImageZoomBase, number>({
   name: 'minZoom',
-  defaultValue: 1
+  defaultValue: 1,
+  valueConverter: numberConverter
 });
 
 export const maxZoomScaleProperty = new Property<ImageZoomBase, number>({
   name: 'maxZoom',
-  defaultValue: 4
+  defaultValue: 4,
+  valueConverter: numberConverter
 });
 
 export const srcProperty = new Property<ImageZoomBase, any>({

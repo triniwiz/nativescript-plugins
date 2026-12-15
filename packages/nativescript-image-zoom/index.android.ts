@@ -1,4 +1,4 @@
-import { ImageZoomBase, maxZoomScaleProperty, minZoomScaleProperty, resizeProperty, srcProperty, stretchProperty } from './common';
+import { ImageZoomBase, maxZoomScaleProperty, minZoomScaleProperty, resizeProperty, srcProperty, stretchProperty, zoomScaleProperty } from './common';
 import { isNullOrUndefined, isNumber } from '@nativescript/core/utils/types';
 import { knownFolders, Utils, path, ImageSource, ImageAsset } from '@nativescript/core';
 
@@ -28,6 +28,14 @@ export class ImageZoom extends ImageZoomBase {
 		}
 	}
 
+	// @ts-ignore
+	[zoomScaleProperty.setNative](scale: number) {
+		const nativeView = this.nativeView as com.otaliastudios.zoom.ZoomImageView;
+		if (nativeView && isNumber(scale)) {
+			nativeView.zoomTo(scale, false);
+		}
+	}
+
 	private _loadImageAsync(image): Promise<any> {
 		return new Promise<any>((resolve, reject) => {
 			if (image instanceof ImageAsset) {
@@ -45,6 +53,10 @@ export class ImageZoom extends ImageZoomBase {
 	}
 
 	public initNativeView() {
+		super.initNativeView();
+		const nativeView = this.nativeView as com.otaliastudios.zoom.ZoomImageView;
+		nativeView.setMinZoom(this.minZoom);
+		nativeView.setMaxZoom(this.maxZoom);
 		this.manager = com.bumptech.glide.Glide.with(this._context);
 
 		if (this.src) {
@@ -157,11 +169,7 @@ export class ImageZoom extends ImageZoomBase {
 			nativeImage = java.lang.Integer.valueOf(Utils.ad.resources.getDrawableId(src.replace('res://', '')));
 		} else if (typeof src === 'object') {
 			if (src instanceof ImageSource) {
-				const tempFile = path.join(knownFolders.currentApp().path, `${Date.now()} + .png`);
-				const saved = (<ImageSource>src).saveToFile(tempFile, 'png');
-				if (saved) {
-					nativeImage = new java.io.File(tempFile);
-				}
+				nativeImage = src.android;
 			} else if (src instanceof ImageAsset) {
 				return src.android;
 			}
