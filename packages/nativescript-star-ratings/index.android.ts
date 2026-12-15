@@ -1,18 +1,39 @@
-import { StarRatingBase, maxProperty, valueProperty, fillModeProperty, FillMode, indicatorProperty, filledColorProperty } from './common';
+import { StarRatingBase, maxProperty, valueProperty, fillModeProperty, FillMode, indicatorProperty, filledColorProperty, emptyColorProperty } from './common';
 import { Color } from '@nativescript/core';
 
 export { FillMode };
 
+const defaultFilledColor = new Color('blue');
+const defaultEmptyColor = new Color('white');
+
+function stepSizeFor(fillMode: FillMode | string): number {
+	switch (fillMode) {
+		case FillMode.HALF:
+			return 0.5;
+		case FillMode.PRECISE:
+			return 0.1;
+		default:
+			return 1;
+	}
+}
+
+function tint(drawable: android.graphics.drawable.Drawable, color: Color) {
+	if (!drawable) {
+		return;
+	}
+	if (android.os.Build.VERSION.SDK_INT >= 29) {
+		drawable.setColorFilter(new android.graphics.BlendModeColorFilter(color.android, android.graphics.BlendMode.SRC_ATOP));
+	} else {
+		drawable.setColorFilter(color.android, android.graphics.PorterDuff.Mode.SRC_ATOP);
+	}
+}
+
 export class StarRating extends StarRatingBase {
-	emptyBorderColor: string | Color;
-	filledBorderColor: string | Color;
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
+	// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+	// @ts-ignore
 	nativeView: android.widget.LinearLayout;
 	private _ratingBar: android.widget.RatingBar;
 	private _stars: android.graphics.drawable.LayerDrawable;
-	private _filledColor = 'blue';
-	private _emptyColor = 'white';
 
 	public createNativeView() {
 		this._ratingBar = new android.widget.RatingBar(this._context);
@@ -24,123 +45,75 @@ export class StarRating extends StarRatingBase {
 	}
 
 	public initNativeView() {
-		this._handleFilledColor(this.filledColor || this._filledColor);
-		this._handleEmptyColor(this.emptyColor || this._emptyColor);
-		this._ratingBar.setRating(Number(this.value));
+		super.initNativeView();
+		this._applyFilledColor(this.filledColor ?? defaultFilledColor);
+		this._applyEmptyColor(this.emptyColor ?? defaultEmptyColor);
 		this._ratingBar.setIsIndicator(Boolean(this.indicator));
-		this._ratingBar.setMax(Number(this.max));
+		this._applyStars();
 		const ref = new WeakRef(this);
 		this._ratingBar.setOnRatingBarChangeListener(
 			new android.widget.RatingBar.OnRatingBarChangeListener({
 				onRatingChanged: function (ratingBar: android.widget.RatingBar, rating: number, fromUser: boolean) {
-					const owner = ref.get();
-					if (fromUser) {
+					const owner = ref.deref();
+					if (owner && fromUser) {
 						valueProperty.nativeValueChange(owner, rating);
 					}
 				},
-			})
+			}),
 		);
 	}
 
-	set emptyColor(color: string | Color) {
-		this.style.emptyColor = color;
-		this._handleEmptyColor(color);
+	public disposeNativeView() {
+		this._ratingBar?.setOnRatingBarChangeListener(null);
+		this._ratingBar = null;
+		this._stars = null;
+		super.disposeNativeView();
 	}
 
-	private _handleEmptyColor(color: string | Color) {
-		if (typeof color === 'string') {
-			color = new Color(color);
-		}
-		if (!(color instanceof Color)) {
+	// RatingBar.setStepSize rescales the progress max from the current star count, so star count,
+	// step size and rating have to be applied in this order.
+	private _applyStars() {
+		const ratingBar = this._ratingBar;
+		if (!ratingBar) {
 			return;
 		}
-		const emptyDrawable = this._stars?.getDrawable(0);
-		if (emptyDrawable) {
-			if (android.os.Build.VERSION.SDK_INT >= 29) {
-				emptyDrawable.setColorFilter(new android.graphics.BlendModeColorFilter(color.android, android.graphics.BlendMode.SRC_ATOP));
-			} else {
-				emptyDrawable.setColorFilter(color.android, android.graphics.PorterDuff.Mode.SRC_ATOP);
-			}
-		}
+		ratingBar.setNumStars(Number(this.max));
+		ratingBar.setStepSize(stepSizeFor(this.fillMode));
+		ratingBar.setRating(Number(this.value));
 	}
 
-  // eslint-disable-next-line @typescript-eslint/adjacent-overload-signatures
-	get emptyColor(): string | Color {
-		return this.style.emptyColor;
+	private _applyEmptyColor(color: Color) {
+		tint(this._stars?.getDrawable(0), color);
 	}
 
-	set filledColor(color: string | Color) {
-		this._handleFilledColor(color);
-		this.style.filledColor = color;
-	}
-
-	private _handleFilledColor(color: string | Color) {
-		if (typeof color === 'string') {
-			color = new Color(color);
-		}
-		if (!(color instanceof Color)) {
-			return;
-		}
+	private _applyFilledColor(color: Color) {
 		if (this._stars) {
-			const leftDrawable = this._stars.getDrawable(1) as android.graphics.drawable.Drawable;
-			const rightDrawable = this._stars.getDrawable(2) as android.graphics.drawable.Drawable;
-
-			if (android.os.Build.VERSION.SDK_INT >= 29) {
-				leftDrawable.setColorFilter(new android.graphics.BlendModeColorFilter(color.android, android.graphics.BlendMode.SRC_ATOP));
-				rightDrawable.setColorFilter(new android.graphics.BlendModeColorFilter(color.android, android.graphics.BlendMode.SRC_ATOP));
-			} else {
-				leftDrawable.setColorFilter(color.android, android.graphics.PorterDuff.Mode.SRC_ATOP);
-				rightDrawable.setColorFilter(color.android, android.graphics.PorterDuff.Mode.SRC_ATOP);
-			}
+			tint(this._stars.getDrawable(1), color);
+			tint(this._stars.getDrawable(2), color);
 		}
 	}
 
-  // eslint-disable-next-line @typescript-eslint/adjacent-overload-signatures
-	get filledColor(): string | Color {
-		return this.style.filledColor;
+	[emptyColorProperty.setNative](value: Color) {
+		this._applyEmptyColor(value instanceof Color ? value : defaultEmptyColor);
 	}
 
-	[fillModeProperty.defaultValue]() {
-		this._ratingBar.setStepSize(1);
+	[filledColorProperty.setNative](value: Color) {
+		this._applyFilledColor(value instanceof Color ? value : defaultFilledColor);
 	}
 
 	[fillModeProperty.setNative](value: FillMode) {
-		if (this._ratingBar) {
-			switch (value) {
-				case FillMode.HALF:
-					this._ratingBar.setStepSize(0.5);
-					break;
-				case FillMode.PRECISE:
-					this._ratingBar.setStepSize(0.1);
-					break;
-				default:
-					this._ratingBar.setStepSize(1.0);
-					break;
-			}
-		}
+		this._applyStars();
 	}
 
-	[indicatorProperty.setNative](isindicator: boolean) {
-		if (this._ratingBar) {
-			this._ratingBar.setIsIndicator(isindicator);
-		}
-	}
-
-	public disposeNativeView() {
-		if (!this._ratingBar) return;
-		this._ratingBar.setOnRatingBarChangeListener(null);
+	[indicatorProperty.setNative](value: boolean) {
+		this._ratingBar?.setIsIndicator(value);
 	}
 
 	[valueProperty.setNative](value: number) {
-		if (this._ratingBar) {
-			this._ratingBar.setRating(Number(value));
-		}
+		this._ratingBar?.setRating(Number(value));
 	}
 
 	[maxProperty.setNative](max: number) {
-		if (this._ratingBar) {
-			this._ratingBar.setMax(Number(max));
-			this._ratingBar.setNumStars(Number(max));
-		}
+		this._applyStars();
 	}
 }

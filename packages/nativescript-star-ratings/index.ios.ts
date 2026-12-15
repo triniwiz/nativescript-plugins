@@ -1,198 +1,177 @@
-import {
-  StarRatingBase,
-  maxProperty,
-  valueProperty,
-  emptyBorderColorProperty,
-  filledBorderColorProperty,
-  emptyColorProperty,
-  filledColorProperty,
-  fillModeProperty,
-  FillMode,
-  starSize, starMargin, updateOnTouch 
-} from './common';
-import {Color} from '@nativescript/core';
+import { StarRatingBase, maxProperty, valueProperty, emptyBorderColorProperty, filledBorderColorProperty, emptyColorProperty, filledColorProperty, fillModeProperty, indicatorProperty, FillMode, starSize, starMargin, updateOnTouch } from './common';
+import { Color } from '@nativescript/core';
 
-export {FillMode};
+export { FillMode };
+
+const defaultEmptyBorderColor = new Color('blue');
+const defaultFilledBorderColor = new Color('blue');
+const defaultEmptyColor = new Color('white');
+const defaultFilledColor = new Color('blue');
+
+function toUIColor(value: Color | string, fallback: Color): UIColor {
+	if (value instanceof Color) {
+		return value.ios;
+	}
+	if (typeof value === 'string' && Color.isValid(value)) {
+		return new Color(value).ios;
+	}
+	return fallback.ios;
+}
 
 export class StarRating extends StarRatingBase {
-  nativeViewProtected: CosmosView;
+	nativeViewProtected: CosmosView;
 
-  createNativeView() {
-    const nativeView = CosmosView.new();
-    nativeView.settings = CosmosSettings.new();
-    nativeView.settings.emptyBorderColor = new Color('blue').ios;
-    nativeView.settings.emptyColor = new Color('white').ios;
-    nativeView.settings.filledBorderColor = new Color('blue').ios;
-    nativeView.settings.filledColor = new Color('blue').ios;
-    nativeView.rating = 0;
-    nativeView.settings.minTouchRating = 0;
-    nativeView.settings.updateOnTouch = true;
-    nativeView.settings.starSize = 30;
-    nativeView.settings.starMargin = 5;
-    return nativeView;
-  }
+	createNativeView() {
+		const nativeView = CosmosView.new();
+		nativeView.settings = CosmosSettings.new();
+		nativeView.settings.emptyBorderColor = defaultEmptyBorderColor.ios;
+		nativeView.settings.emptyColor = defaultEmptyColor.ios;
+		nativeView.settings.filledBorderColor = defaultFilledBorderColor.ios;
+		nativeView.settings.filledColor = defaultFilledColor.ios;
+		nativeView.rating = 0;
+		nativeView.settings.minTouchRating = 0;
+		nativeView.settings.updateOnTouch = true;
+		nativeView.settings.starSize = 30;
+		nativeView.settings.starMargin = 5;
+		return nativeView;
+	}
 
-  initNativeView() {
-    super.initNativeView();
-    this._handleEmptyBorderColor(this.emptyBorderColor);
-    this._handleEmptyColor(this.emptyColor);
-    this._handleFilledBorderColor(this.filledBorderColor);
-    this._handleFilledColor(this.filledColor);
-    this._handleMax(this.max);
-    this._handleValue(this.value);
-    this._handleFillMode(this.fillMode);
-    this._handleUpdateOnTouch(this.updateOnTouch);
-    this._handleSize(this.starSize);
-    this._handleMargin(this.starMargin);
-  }
+	initNativeView() {
+		super.initNativeView();
+		this._handleSize(this.starSize);
+		this._handleMargin(this.starMargin);
+		this._handleMax(this.max);
+		this._handleValue(this.value);
+		this._handleFillMode(this.fillMode);
+		this._handleUpdateOnTouch();
+	}
 
-  public onLoaded() {
-    super.onLoaded();
-    this.nativeView.didFinishTouchingCosmos = ((value) => {
-      this.value = value;
-    });
-  }
+	public onLoaded() {
+		super.onLoaded();
+		const ref = new WeakRef(this);
+		this.nativeViewProtected.didFinishTouchingCosmos = (value) => {
+			const owner = ref.deref();
+			if (owner) {
+				valueProperty.nativeValueChange(owner, value);
+			}
+		};
+	}
 
-  public onUnloaded() {
-    this.nativeView.didFinishTouchingCosmos = null;
-    super.onUnloaded();
-  }
+	public onUnloaded() {
+		if (this.nativeViewProtected) {
+			this.nativeViewProtected.didFinishTouchingCosmos = null;
+		}
+		super.onUnloaded();
+	}
 
-  private static _getColor(value, defaultColor: string) {
-    let color = new Color(defaultColor).ios;
-    if (value instanceof Color) {
-      color = new Color('blue').ios;
-    }
-    if (typeof value === 'string') {
-      color = new Color(value).ios;
-    }
-    return color;
-  }
+	private _refresh() {
+		this.nativeViewProtected?.update();
+	}
 
-  private _handleEmptyBorderColor(value) {
-    if (this.nativeView) {
-      this.nativeView.settings.emptyBorderColor = StarRating._getColor(value, 'blue');
-    }
-  }
+	[emptyBorderColorProperty.setNative](value: Color) {
+		this.nativeViewProtected.settings.emptyBorderColor = toUIColor(value, defaultEmptyBorderColor);
+		this._refresh();
+	}
 
-  set emptyBorderColor(color: Color | string) {
-    this._handleEmptyBorderColor(color);
-    this.style.emptyBorderColor = color;
-  }
+	[filledBorderColorProperty.setNative](value: Color) {
+		this.nativeViewProtected.settings.filledBorderColor = toUIColor(value, defaultFilledBorderColor);
+		this._refresh();
+	}
 
-  get emptyBorderColor(): Color | string {
-    return this.style.emptyBorderColor;
-  }
+	[emptyColorProperty.setNative](value: Color) {
+		this.nativeViewProtected.settings.emptyColor = toUIColor(value, defaultEmptyColor);
+		this._refresh();
+	}
 
-  set filledBorderColor(color: Color | string) {
-    this._handleFilledBorderColor(color);
-    this.style.filledBorderColor = color;
-  }
+	[filledColorProperty.setNative](value: Color) {
+		this.nativeViewProtected.settings.filledColor = toUIColor(value, defaultFilledColor);
+		this._refresh();
+	}
 
-  get filledBorderColor(): Color | string {
-    return this.style.filledBorderColor;
-  }
+	private _handleFillMode(value) {
+		if (this.nativeViewProtected) {
+			switch (value) {
+				case FillMode.HALF:
+					this.nativeViewProtected.settings.fillMode = StarFillMode.Half;
+					break;
+				case FillMode.PRECISE:
+					this.nativeViewProtected.settings.fillMode = StarFillMode.Precise;
+					break;
+				default:
+					this.nativeViewProtected.settings.fillMode = StarFillMode.Full;
+					break;
+			}
+			this._refresh();
+		}
+	}
 
-  private _handleFilledBorderColor(value) {
-    if (this.nativeView) {
-      this.nativeView.settings.filledBorderColor = StarRating._getColor(value, 'blue');
-    }
-  }
+	[fillModeProperty.setNative](value: FillMode) {
+		this._handleFillMode(value);
+	}
 
-  set emptyColor(color: Color | string) {
-    this._handleEmptyColor(color);
-    this.style.emptyColor = color;
-  }
+	private _handleValue(value) {
+		if (this.nativeViewProtected) {
+			this.nativeViewProtected.rating = Number(value);
+		}
+	}
 
-  get emptyColor(): Color | string {
-    return this.style.emptyColor;
-  }
+	[valueProperty.setNative](value: number) {
+		this._handleValue(value);
+	}
 
-  private _handleEmptyColor(value) {
-    if (this.nativeView) {
-      this.nativeView.settings.emptyColor = StarRating._getColor(value, 'white');
-    }
-  }
+	private _handleMax(max) {
+		if (this.nativeViewProtected) {
+			this.nativeViewProtected.settings.totalStars = Number(max);
+			this._updateSize();
+		}
+	}
 
-  set filledColor(color: Color | string) {
-    this._handleFilledColor(color);
-    this.style.filledColor = color;
-  }
+	private _updateSize() {
+		const nativeView = this.nativeViewProtected;
+		if (nativeView) {
+			nativeView.update();
+			this.width = nativeView.intrinsicContentSize.width;
+			this.height = nativeView.intrinsicContentSize.height;
+		}
+	}
 
-  get filledColor(): Color | string {
-    return this.style.filledColor;
-  }
+	[maxProperty.setNative](max: number) {
+		this._handleMax(max);
+	}
 
-  private _handleFilledColor(value) {
-    if (this.nativeView) {
-      this.nativeView.settings.filledColor = StarRating._getColor(value, 'blue');
-    }
-  }
+	[starSize.setNative](value) {
+		this._handleSize(value);
+	}
 
-  private _handleFillMode(value) {
-    if (this.nativeView) {
-      switch (value) {
-        case FillMode.HALF:
-          this.nativeView.settings.fillMode = StarFillMode.Half;
-          break;
-        case FillMode.PRECISE:
-          this.nativeView.settings.fillMode = StarFillMode.Precise;
-          break;
-        default:
-          this.nativeView.settings.fillMode = StarFillMode.Full;
-          break;
-      }
-    }
-  }
+	private _handleSize(value) {
+		if (this.nativeViewProtected) {
+			this.nativeViewProtected.settings.starSize = Number(value);
+			this._updateSize();
+		}
+	}
 
-  [fillModeProperty.setNative](value: FillMode) {
-    this._handleFillMode(value);
-  }
+	[starMargin.setNative](value) {
+		this._handleMargin(value);
+	}
 
-  private _handleValue(value) {
-    if (this.nativeView) {
-      this.nativeView.rating = value;
-    }
-  }
+	private _handleMargin(value) {
+		if (this.nativeViewProtected) {
+			this.nativeViewProtected.settings.starMargin = Number(value);
+			this._updateSize();
+		}
+	}
 
-  [valueProperty.setNative](value: number) {
-    this._handleValue(value);
-  }
+	[updateOnTouch.setNative](value) {
+		this._handleUpdateOnTouch();
+	}
 
-  private _handleMax(max) {
-    if (this.nativeView) {
-      this.nativeView.settings.totalStars = max;
-      this.nativeView.update();
-      this.width = this.nativeView.intrinsicContentSize.width;
-      this.height = this.nativeView.intrinsicContentSize.height;
-    }
-  }
+	[indicatorProperty.setNative](value) {
+		this._handleUpdateOnTouch();
+	}
 
-  [maxProperty.setNative](max: number) {
-    this._handleMax(max)
-  }
-  [starSize.setNative](value) {
-    this._handleSize(value);
-  }
-  _handleSize(value) {
-      if (this.nativeView) {
-          this.nativeView.settings.starSize = value;
-      }
-  }
-  [starMargin.setNative](value) {
-      this._handleMargin(value);
-  }
-  _handleMargin(value) {
-      if (this.nativeView) {
-          this.nativeView.settings.starMargin = value;
-      }
-  }
-  [updateOnTouch.setNative](value) {
-      this._handleUpdateOnTouch(value);
-  }
-  _handleUpdateOnTouch(value) {
-      if (this.nativeView) {
-          this.nativeView.settings.updateOnTouch = value;
-      }
-  }
+	private _handleUpdateOnTouch() {
+		if (this.nativeViewProtected) {
+			this.nativeViewProtected.settings.updateOnTouch = !!this.updateOnTouch && !this.indicator;
+		}
+	}
 }

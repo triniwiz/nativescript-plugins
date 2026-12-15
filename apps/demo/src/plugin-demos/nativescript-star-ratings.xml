@@ -14,7 +14,7 @@
       <ui:StarRating fillMode="{{ fillMode }}" horizontalAlignment="center" verticalAlignment="center" id="rating"
                      emptyBorderColor="black"
                      emptyColor="white" filledBorderColor="black" filledColor="black" value="{{value}}" max="{{max}}"
-                     isindicator="false"/>
+                     indicator="false" updateOnTouch="true"/>
     </GridLayout>
   </StackLayout>
 </Page>
