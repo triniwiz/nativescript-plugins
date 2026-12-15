@@ -1,3 +1,4 @@
+import type { TNSRTCIceCandidateErrorEvent } from '../core/TNSRTCIceCandidateErrorEvent';
 import { Native } from '../../native-module';
 import type { NSCMediaStream, NSCMediaStreamTrack, NSCRTCDataChannel, NSCRTCPeerConnection, NSCRTCRtpReceiver, NSCRTCRtpSender, NSCRTCRtpTransceiver, NativeConfiguration, NativeIceServer, NativeMediaStreamConstraints, NativeRtpCodecCapability, NativeRtpParameters, NativeSessionDescription, NativeTrackConstraints, NativeTrackSettings } from '../../native-module';
 import { TNSRTCConfigurationBase } from '../base/TNSRTCConfigurationBase';
@@ -1014,6 +1015,9 @@ export class TNSRTCPeerConnection {
 			case 'icecandidate':
 				if (e.candidate) cb.icecandidate?.(TNSRTCIceCandidate.fromNative(e));
 				break;
+			case 'icecandidateerror':
+				cb.icecandidateerror?.({ address: e.address ?? '', port: e.port ?? 0, url: e.url ?? '', errorCode: e.errorCode ?? 0, errorText: e.errorText ?? '' });
+				break;
 			case 'datachannel':
 				cb.datachannel?.(TNSRTCDataChannelEvent.fromNative(e as any));
 				break;
@@ -1096,6 +1100,10 @@ export class TNSRTCPeerConnection {
 
 	onIceCandidate(callback: (candidate: TNSRTCIceCandidate) => void): void {
 		this._callbacks.icecandidate = callback;
+	}
+
+	onIceCandidateError(callback: ((event: TNSRTCIceCandidateErrorEvent) => void) | null): void {
+		this._callbacks.icecandidateerror = callback;
 	}
 
 	onDataChannel(callback: (channel: TNSRTCDataChannelEvent) => void): any {

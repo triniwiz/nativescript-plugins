@@ -86,7 +86,7 @@ const stream = await navigator.mediaDevices.getUserMedia({ video: true });
 const pc = new RTCPeerConnection();
 ```
 
-This lets libraries written for browsers, which look for `RTCPeerConnection` on the global object, run unchanged. The polyfill defines `RTCPeerConnection`, `RTCSessionDescription`, `RTCIceCandidate`, `RTCDataChannel`, `RTCDataChannelEvent`, `RTCRtpSender`, `RTCRtpReceiver`, `RTCRtpTransceiver`, `RTCTrackEvent`, `RTCPeerConnectionIceEvent`, `MediaStream`, `MediaStreamTrack`, `MediaStreamTrackEvent`, `MediaDevices` and `MediaDeviceInfo`. It also defines `Event`, `EventTarget`, `MessageEvent` and `DOMException` where they don't exist yet. With the DOM `lib` in your `tsconfig.json` these globals are already typed.
+This lets libraries written for browsers, which look for `RTCPeerConnection` on the global object, run unchanged. The polyfill defines `RTCPeerConnection`, `RTCSessionDescription`, `RTCIceCandidate`, `RTCDataChannel`, `RTCDataChannelEvent`, `RTCRtpSender`, `RTCRtpReceiver`, `RTCRtpTransceiver`, `RTCTrackEvent`, `RTCPeerConnectionIceEvent`, `RTCPeerConnectionIceErrorEvent`, `RTCStatsReport`, `MediaStream`, `MediaStreamTrack`, `MediaStreamTrackEvent`, `MediaDevices` and `MediaDeviceInfo`. It also defines `Event`, `EventTarget`, `MessageEvent` and `DOMException` where they don't exist yet. With the DOM `lib` in your `tsconfig.json` these globals are already typed.
 
 On iOS, some of those names are classes in Google's WebRTC framework, which NativeScript exposes as globals. After the polyfill they refer to the web classes; the plugin keeps its own references to the native ones.
 
@@ -180,6 +180,7 @@ Methods that return promises are queued, as in browsers: each one starts after t
 | `track` | `event.track`, `event.streams`, `event.receiver`, `event.transceiver`. Tracks from the same remote stream share one `MediaStream`. |
 | `datachannel` | `event.channel`. |
 | `negotiationneeded` | Fires when the signaling state is `stable`. |
+| `icecandidateerror` | `RTCPeerConnectionIceErrorEvent`: `address`, `port`, `url`, `errorCode`, `errorText`. Fires when a STUN or TURN server can't be reached. |
 | `connectionstatechange`, `iceconnectionstatechange`, `icegatheringstatechange`, `signalingstatechange` | |
 
 ### `RTCDataChannel`
@@ -231,7 +232,7 @@ Both can be built from the plain objects that `JSON.stringify` produces, which i
 
 | | |
 | --- | --- |
-| `RTCDataChannel` | `binaryType` defaults to `'arraybuffer'`. `send()` doesn't accept a `Blob`. |
+| `RTCDataChannel` | `binaryType` defaults to `'arraybuffer'`. `send()` doesn't accept a `Blob`. The `error` event never fires; failures surface as `close`. |
 | Track events | `mute` and `unmute` never fire. `ended` fires on Linux, Windows and Xbox when a device goes away. |
 | DTMF | `RTCRtpSender.dtmf` is `null`. |
 | Certificates | `RTCPeerConnection.generateCertificate()` doesn't exist; each connection generates its own. |

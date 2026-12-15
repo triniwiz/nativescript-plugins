@@ -245,3 +245,28 @@ export class RTCPeerConnectionIceEvent extends Event {
 		this.url = init?.url ?? null;
 	}
 }
+
+export interface RTCPeerConnectionIceErrorEventInit extends EventInit {
+	address?: string | null;
+	port?: number | null;
+	url?: string;
+	errorCode: number;
+	errorText?: string;
+}
+
+export class RTCPeerConnectionIceErrorEvent extends Event {
+	readonly address: string | null;
+	readonly port: number | null;
+	readonly url: string;
+	readonly errorCode: number;
+	readonly errorText: string;
+
+	constructor(type: string, init: RTCPeerConnectionIceErrorEventInit) {
+		super(type, init);
+		this.address = init.address || null;
+		this.port = init.port || null;
+		this.url = init.url ?? '';
+		this.errorCode = init.errorCode;
+		this.errorText = init.errorText ?? '';
+	}
+}

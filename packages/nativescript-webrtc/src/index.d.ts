@@ -2,6 +2,14 @@
 
 import { TNSMediaTrackConstraints } from './core/TNSMediaTrackConstraints';
 
+export interface TNSRTCIceCandidateErrorEvent {
+    address: string;
+    port: number;
+    url: string;
+    errorCode: number;
+    errorText: string;
+}
+
 export interface TNSKeyValue {
     key: string;
     value: string;
@@ -409,6 +417,7 @@ export declare class TNSRTCPeerConnection {
     onSignalingStateChange(callback: () => void): void;
 
     onIceCandidate(callback: (candidate: TNSRTCIceCandidate) => void): void;
+    onIceCandidateError(callback: ((event: TNSRTCIceCandidateErrorEvent) => void) | null): void;
 
     onDataChannel(callback: (channel: TNSRTCDataChannelEvent) => void): any;
 

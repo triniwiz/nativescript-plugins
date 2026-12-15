@@ -488,6 +488,8 @@ declare class NSCRTCPeerConnection extends NSObject implements RTCDataChannelDel
 
 	onIceCandidate(listener: (p1: NSCRTCIceCandidate) => void): void;
 
+	onIceCandidateError(listener: (address: string, port: number, url: string, errorCode: number, errorText: string) => void): void;
+
 	onIceConnectionStateChange(listener: () => void): void;
 
 	onIceGatheringStateChange(listener: () => void): void;

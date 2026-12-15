@@ -4,7 +4,7 @@ import { DOMException, invalidState, notSupported, settle, toDOMException } from
 import { RTCIceCandidate, RTCSessionDescription } from './description';
 import { RTCDataChannel, RTCDataChannelEvent } from './data-channel';
 import { MediaStream, MediaStreamTrack } from './media';
-import { RTCPeerConnectionIceEvent, RTCRtpReceiver, RTCRtpSender, RTCRtpTransceiver, RTCTrackEvent } from './rtp';
+import { RTCPeerConnectionIceErrorEvent, RTCPeerConnectionIceEvent, RTCRtpReceiver, RTCRtpSender, RTCRtpTransceiver, RTCTrackEvent } from './rtp';
 import { RTCStatsReport, statsReport } from './stats';
 import type {
 	RTCAnswerOptions,
@@ -77,7 +77,7 @@ export class RTCPeerConnection extends EventTarget {
 	private _remote: RTCSessionDescription | null = null;
 
 	declare onicecandidate: ((event: RTCPeerConnectionIceEvent) => void) | null;
-	declare onicecandidateerror: ((event: Event) => void) | null;
+	declare onicecandidateerror: ((event: RTCPeerConnectionIceErrorEvent) => void) | null;
 	declare ontrack: ((event: RTCTrackEvent) => void) | null;
 	declare ondatachannel: ((event: RTCDataChannelEvent) => void) | null;
 	declare onnegotiationneeded: ((event: Event) => void) | null;
@@ -99,6 +99,10 @@ export class RTCPeerConnection extends EventTarget {
 			if (this._closed || !c) return;
 			const candidate = new RTCIceCandidate({ candidate: c.candidate || c.sdp || '', sdpMid: c.sdpMid ?? null, sdpMLineIndex: c.sdpMLineIndex ?? (c.sdpMid == null ? 0 : null) });
 			this.dispatchEvent(new RTCPeerConnectionIceEvent('icecandidate', { candidate }));
+		});
+		pc.onIceCandidateError?.((e: TNS.TNSRTCIceCandidateErrorEvent) => {
+			if (this._closed || !e) return;
+			this.dispatchEvent(new RTCPeerConnectionIceErrorEvent('icecandidateerror', e));
 		});
 		pc.onIceGatheringStateChange(() => {
 			const state = this.iceGatheringState;
@@ -128,7 +132,7 @@ export class RTCPeerConnection extends EventTarget {
 
 	private _detach() {
 		const pc = this._pc as any;
-		for (const name of ['onIceCandidate', 'onIceGatheringStateChange', 'onIceConnectionStateChange', 'onConnectionStateChange', 'onSignalingStateChange', 'onNegotiationNeeded', 'onTrack', 'onDataChannel']) {
+		for (const name of ['onIceCandidate', 'onIceCandidateError', 'onIceGatheringStateChange', 'onIceConnectionStateChange', 'onConnectionStateChange', 'onSignalingStateChange', 'onNegotiationNeeded', 'onTrack', 'onDataChannel']) {
 			try {
 				pc[name]?.(noop);
 			} catch (e) {}

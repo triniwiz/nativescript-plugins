@@ -12,6 +12,7 @@ const SPEC_GLOBALS = [
 	'RTCRtpTransceiver',
 	'RTCTrackEvent',
 	'RTCPeerConnectionIceEvent',
+	'RTCPeerConnectionIceErrorEvent',
 	'RTCStatsReport',
 	'MediaStream',
 	'MediaStreamTrack',

@@ -1,3 +1,4 @@
+import { TNSRTCIceCandidateErrorEvent } from '../core/TNSRTCIceCandidateErrorEvent';
 import { TNSRTCSessionDescription } from './TNSRTCSessionDescription';
 import { TNSRTCPeerConnectionState } from './TNSRTCPeerConnectionState';
 import { TNSRTCIceServer } from './TNSRTCIceServer';
@@ -135,6 +136,10 @@ export class TNSRTCPeerConnection {
 
     public onIceCandidate(callback: (candidate: TNSRTCIceCandidate) => void): void {
         this.ios.onIceCandidate(callback ? (nativeCandidate) => callback(TNSRTCIceCandidate.fromNative(nativeCandidate)) : null);
+    }
+
+    public onIceCandidateError(callback: (event: TNSRTCIceCandidateErrorEvent) => void): void {
+        this.ios.onIceCandidateError(callback ? (address, port, url, errorCode, errorText) => callback({ address, port, url, errorCode, errorText }) : null);
     }
 
     public onDataChannel(callback: (channel: TNSRTCDataChannelEvent) => void): any {

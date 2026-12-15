@@ -5,6 +5,7 @@ export * from '../core/TNSRTCBundlePolicy';
 export * from '../core/TNSRTCConfigurationOptions';
 export * from '../core/TNSRTCDataChannelInit';
 export * from '../core/TNSRTCIceTransportPolicy';
+export * from '../core/TNSRTCIceCandidateErrorEvent';
 export * from '../core/TNSRTCMediaConstraints';
 export * from '../core/TNSRTCPeerConnectionState';
 export * from '../core/TNSRTCRtcpMuxPolicy';

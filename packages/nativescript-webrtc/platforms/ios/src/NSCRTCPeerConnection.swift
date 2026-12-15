@@ -246,6 +246,12 @@ import WebRTC
     public func onIceCandidate(_ listener: ((NSCRTCIceCandidate)->Void)?) {
         onIceCandidateListener = listener
     }
+
+    private var onIceCandidateErrorListener:((String, Int, String, Int, String)->Void)?
+
+    public func onIceCandidateError(_ listener: ((String, Int, String, Int, String)->Void)?) {
+        onIceCandidateErrorListener = listener
+    }
     
     
     private var onDataChannelListener:((NSCRTCDataChannelEvent)->Void)?
@@ -341,6 +347,17 @@ import WebRTC
     
     public func peerConnection(_ peerConnection: RTCPeerConnection, didRemove candidates: [RTCIceCandidate]) {
         
+    }
+
+    public func peerConnection(_ peerConnection: RTCPeerConnection, didFailToGatherIceCandidate event: RTCIceCandidateErrorEvent) {
+        let address = event.address
+        let port = Int(event.port)
+        let url = event.url
+        let errorCode = Int(event.errorCode)
+        let errorText = event.errorText
+        DispatchQueue.main.async {
+            self.onIceCandidateErrorListener?(address, port, url, errorCode, errorText)
+        }
     }
     
     public func peerConnection(_ peerConnection: RTCPeerConnection, didOpen dataChannel: RTCDataChannel) {
@@ -485,6 +502,7 @@ import WebRTC
         onNegotiationNeededListener = nil
         onSignalingStateChangeListener = nil
         onIceCandidateListener = nil
+        onIceCandidateErrorListener = nil
         onDataChannelListener = nil
     }
     
