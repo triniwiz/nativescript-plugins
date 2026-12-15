@@ -45,6 +45,8 @@ export abstract class TNSPusherConnectionBase {
 }
 
 export abstract class TNSPusherChannelBase {
+  abstract get name(): string;
+
   abstract bind(event: string, callback: Function);
 
   abstract unbind(event: string, callback?: Function);

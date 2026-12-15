@@ -43,7 +43,7 @@ export class TNSPusher extends TNSPusherBase {
 				host = OCPusherHost.alloc().initWithHost(options.host);
 			}
 
-			const opts = PusherClientOptions.alloc().initWithOcAuthMethodAutoReconnectOcHostPortUseTLSActivityTimeout(authEndpoint, !!options.autoReconnect, host, options.port || null, !!options.forceTLS, options.activityTimeout || null);
+			const opts = PusherClientOptions.alloc().initWithOcAuthMethodAutoReconnectOcHostPortUseTLSActivityTimeout(authEndpoint, options.autoReconnect ?? true, host, options.port || null, options.forceTLS ?? true, options.activityTimeout || null);
 			this.ios = Pusher.alloc().initWithAppKeyOptions(apiKey, opts);
 		} else {
 			this.ios = Pusher.alloc().initWithKey(apiKey);
@@ -170,14 +170,24 @@ export class TNSPusherChannel extends TNSPusherChannelBase {
 		}
 	}
 
-	unbind(event: string, callback: Function) {
+	unbind(event: string, callback?: Function) {
 		const owner = this.ref && this.ref.get();
-		if (owner) {
-			const data = owner._channelEvents.get(callback);
-			if (data) {
-				this.ios.unbindWithCallbackId(data.id);
-				owner._channelEvents.delete(callback);
-			}
+		if (!owner) {
+			return;
+		}
+		if (!callback) {
+			this.channel.unbindAllForEventName(event);
+			owner._channelEvents.forEach((data, cb) => {
+				if (data.channelName === this.channel.name && data.event === event) {
+					owner._channelEvents.delete(cb);
+				}
+			});
+			return;
+		}
+		const data = owner._channelEvents.get(callback);
+		if (data) {
+			this.channel.unbindWithEventNameCallbackId(data.event, data.id);
+			owner._channelEvents.delete(callback);
 		}
 	}
 }
@@ -212,20 +222,20 @@ export class TNSPusherConnection extends TNSPusherConnectionBase {
 						callback({
 							channelName,
 							data,
+							event,
+							msg: (data as any)?.message ?? data,
 						});
-						owner._connectionEvents.set(callback, { event, id });
 					}
 					if (event === 'ping' && eventName === InternalPusherEvents.Ping) {
 						callback('ping');
-						owner._connectionEvents.set(callback, { event, id });
 					}
 
 					if (event === 'pong' && eventName === InternalPusherEvents.Pong) {
 						callback('pong');
-						owner._connectionEvents.set(callback, { event, id });
 					}
 				}
 			});
+			owner._connectionEvents.set(callback, { event, id });
 		}
 	}
 

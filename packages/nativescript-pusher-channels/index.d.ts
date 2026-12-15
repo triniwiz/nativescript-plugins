@@ -29,7 +29,7 @@ export declare class TNSPusher extends TNSPusherBase {
 
   unsubscribeAll(): void;
 
-  bind(callback: Function): void;
+  bind(callback: Function): this;
 
   unbind(callback: Function): void;
 }
