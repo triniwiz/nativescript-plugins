@@ -17,21 +17,18 @@ import java.io.Reader
 import java.io.StringReader
 import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets
+import java.util.Locale
 import java.util.concurrent.Executors
 
 
 class PdfDocument internal constructor(document: Long?, config: PdfDocumentConfig? = null) {
   private val executor = Executors.newSingleThreadExecutor()
   private var vfs: MutableMap<String, String> = mutableMapOf()
-  var config = PdfDocumentConfig()
+  var config = config ?: PdfDocumentConfig()
     private set
 
   @JvmOverloads
-  constructor(config: PdfDocumentConfig? = null) : this(null, null) {
-    config?.let {
-      this.config = it
-    }
-  }
+  constructor(config: PdfDocumentConfig? = null) : this(null, config)
 
   internal var nativeDocument = 0L
 
@@ -454,7 +451,7 @@ class PdfDocument internal constructor(document: Long?, config: PdfDocumentConfi
         "x": %.2f,
         "y": %.2f
     }
-""".trimIndent().format(getFirst(output), getSecond(output))
+""".trimIndent().format(Locale.ROOT, getFirst(output), getSecond(output))
 
 
     return json

@@ -2408,17 +2408,7 @@ pub fn draw_table<'a>(
         margin_top
     };
 
-    let current_page_index = index as u32;
-
-    if let Some(cb) = table.will_draw_page.as_ref() {
-        unsafe {
-            cb.emit(
-                current_page_index,
-                to_unit(x_start, units),
-                to_unit(y_start, units),
-            )
-        };
-    }
+    let mut current_page_index = index as u32;
 
     let available_width = page_width - x_start - margin_right;
 
@@ -2452,6 +2442,56 @@ pub fn draw_table<'a>(
     };
 
     let mut cursor_y = get_y_points(&current_page, y_start);
+    let mut y_start = y_start;
+
+    let start_on_new_page = match table.page_break {
+        PdfNativePageBreak::Auto => false,
+        PdfNativePageBreak::Always => true,
+        PdfNativePageBreak::Avoid => {
+            let mut total_height = PdfPoints::ZERO;
+            if matches!(
+                table.show_head,
+                PdfNativeShowHead::EveryPage | PdfNativeShowHead::FirstPage
+            ) {
+                for row in head.iter() {
+                    total_height = total_height
+                        + compute_row_height(document, row, &scaled_widths, units)?;
+                }
+            }
+            for row in body.iter() {
+                total_height =
+                    total_height + compute_row_height(document, row, &scaled_widths, units)?;
+            }
+            if !matches!(table.show_foot, PdfNativeShowFoot::Never) {
+                total_height = total_height + actual_footer_height;
+            }
+            let fresh_page_y = get_y_points(&current_page, margin_top);
+            total_height + bottom_margin > cursor_y
+                && total_height + bottom_margin <= fresh_page_y
+        }
+    };
+
+    if start_on_new_page {
+        let (next_page, next_index) = add_new_page(document)?;
+        {
+            doc.data.lock().current_page = next_index;
+        }
+        current_page = next_page;
+        current_page_index = next_index as u32;
+        y_start = margin_top;
+        cursor_y = get_y_points(&current_page, margin_top);
+    }
+
+    if let Some(cb) = table.will_draw_page.as_ref() {
+        unsafe {
+            cb.emit(
+                current_page_index,
+                to_unit(x_start, units),
+                to_unit(y_start, units),
+            )
+        };
+    }
+
     current_page.set_content_regeneration_strategy(PdfPageContentRegenerationStrategy::Manual);
 
     if matches!(

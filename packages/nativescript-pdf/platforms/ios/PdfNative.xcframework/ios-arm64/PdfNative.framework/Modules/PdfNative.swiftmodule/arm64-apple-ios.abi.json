@@ -20381,6 +20381,47 @@
             "fixedbinaryorder": 2
           },
           {
+            "kind": "Var",
+            "name": "justify",
+            "printedName": "justify",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(PdfNative.NSCPdfTextAlignment.Type) -> PdfNative.NSCPdfTextAlignment",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "NSCPdfTextAlignment",
+                    "printedName": "PdfNative.NSCPdfTextAlignment",
+                    "usr": "c:@M@PdfNative@E@NSCPdfTextAlignment"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "PdfNative.NSCPdfTextAlignment.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "NSCPdfTextAlignment",
+                        "printedName": "PdfNative.NSCPdfTextAlignment",
+                        "usr": "c:@M@PdfNative@E@NSCPdfTextAlignment"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "c:@M@PdfNative@E@NSCPdfTextAlignment@NSCPdfTextAlignmentJustify",
+            "mangledName": "$s9PdfNative19NSCPdfTextAlignmentO7justifyyA2CmF",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "ObjC"
+            ],
+            "fixedbinaryorder": 3
+          },
+          {
             "kind": "Constructor",
             "name": "init",
             "printedName": "init(rawValue:)",
@@ -24670,1260 +24711,1267 @@
   },
   "ConstValues": [
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/LDOTiledView.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/LDOTiledView.swift",
       "kind": "IntegerLiteral",
       "offset": 642,
       "length": 2,
       "value": "-1"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/LDOTiledView.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/LDOTiledView.swift",
       "kind": "IntegerLiteral",
       "offset": 810,
       "length": 3,
       "value": "256"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/LDOTiledView.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/LDOTiledView.swift",
       "kind": "IntegerLiteral",
       "offset": 823,
       "length": 3,
       "value": "256"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/LDOTiledView.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/LDOTiledView.swift",
       "kind": "BooleanLiteral",
       "offset": 1611,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfCache.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfCache.swift",
       "kind": "IntegerLiteral",
       "offset": 392,
       "length": 3,
       "value": "256"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfCellWidth.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfCellWidth.swift",
       "kind": "IntegerLiteral",
       "offset": 297,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfCellWidth.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfCellWidth.swift",
       "kind": "IntegerLiteral",
       "offset": 516,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfCellWidth.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfCellWidth.swift",
       "kind": "IntegerLiteral",
       "offset": 602,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
       "kind": "Dictionary",
       "offset": 341,
       "length": 3,
       "value": "[]"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
       "kind": "StringLiteral",
       "offset": 1416,
       "length": 8,
       "value": "\"normal\""
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
       "kind": "StringLiteral",
       "offset": 1471,
       "length": 8,
       "value": "\"normal\""
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
       "kind": "StringLiteral",
       "offset": 1524,
       "length": 12,
       "value": "\"Identity-H\""
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
       "kind": "BooleanLiteral",
       "offset": 11279,
       "length": 4,
       "value": "true"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
       "kind": "BooleanLiteral",
       "offset": 11308,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
       "kind": "BooleanLiteral",
       "offset": 11340,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
       "kind": "BooleanLiteral",
       "offset": 13156,
       "length": 4,
       "value": "true"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
       "kind": "BooleanLiteral",
       "offset": 13185,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
       "kind": "BooleanLiteral",
       "offset": 13217,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfFontFamily.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfFontFamily.swift",
       "kind": "IntegerLiteral",
       "offset": 198,
       "length": 5,
       "value": "1"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfFontFamily.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfFontFamily.swift",
       "kind": "IntegerLiteral",
       "offset": 211,
       "length": 7,
       "value": "2"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfFontStyle.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfFontStyle.swift",
       "kind": "IntegerLiteral",
       "offset": 194,
       "length": 4,
       "value": "1"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfFontStyle.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfFontStyle.swift",
       "kind": "IntegerLiteral",
       "offset": 210,
       "length": 6,
       "value": "2"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfFontStyle.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfFontStyle.swift",
       "kind": "IntegerLiteral",
       "offset": 226,
       "length": 10,
       "value": "3"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfHookData.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfHookData.swift",
       "kind": "IntegerLiteral",
       "offset": 209,
       "length": 4,
       "value": "1"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfHookData.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfHookData.swift",
       "kind": "IntegerLiteral",
       "offset": 221,
       "length": 4,
       "value": "2"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfHorizontalAlign.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfHorizontalAlign.swift",
       "kind": "IntegerLiteral",
       "offset": 206,
       "length": 6,
       "value": "1"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfHorizontalAlign.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfHorizontalAlign.swift",
       "kind": "IntegerLiteral",
       "offset": 220,
       "length": 5,
       "value": "2"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfImage.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfImage.swift",
       "kind": "IntegerLiteral",
       "offset": 383,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfImage.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfImage.swift",
       "kind": "IntegerLiteral",
       "offset": 529,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
       "kind": "BooleanLiteral",
       "offset": 180,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
       "kind": "BooleanLiteral",
       "offset": 206,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
       "kind": "BooleanLiteral",
       "offset": 234,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
       "kind": "BooleanLiteral",
       "offset": 261,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
       "kind": "BooleanLiteral",
       "offset": 332,
       "length": 4,
       "value": "true"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
       "kind": "IntegerLiteral",
       "offset": 296,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
       "kind": "BooleanLiteral",
       "offset": 413,
       "length": 4,
       "value": "true"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
       "kind": "IntegerLiteral",
       "offset": 377,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
       "kind": "BooleanLiteral",
       "offset": 495,
       "length": 4,
       "value": "true"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
       "kind": "IntegerLiteral",
       "offset": 457,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
       "kind": "BooleanLiteral",
       "offset": 575,
       "length": 4,
       "value": "true"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
       "kind": "IntegerLiteral",
       "offset": 538,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
       "kind": "IntegerLiteral",
       "offset": 641,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
       "kind": "IntegerLiteral",
       "offset": 887,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
       "kind": "IntegerLiteral",
       "offset": 905,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
       "kind": "IntegerLiteral",
       "offset": 921,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfMargin.swift",
       "kind": "IntegerLiteral",
       "offset": 940,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfOrientation.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfOrientation.swift",
       "kind": "IntegerLiteral",
       "offset": 201,
       "length": 8,
       "value": "1"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfOverflow.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfOverflow.swift",
       "kind": "IntegerLiteral",
       "offset": 190,
       "length": 9,
       "value": "1"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfOverflow.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfOverflow.swift",
       "kind": "IntegerLiteral",
       "offset": 207,
       "length": 7,
       "value": "2"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfOverflow.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfOverflow.swift",
       "kind": "IntegerLiteral",
       "offset": 222,
       "length": 6,
       "value": "3"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPadding.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPadding.swift",
       "kind": "BooleanLiteral",
       "offset": 183,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPadding.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPadding.swift",
       "kind": "BooleanLiteral",
       "offset": 209,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPadding.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPadding.swift",
       "kind": "BooleanLiteral",
       "offset": 237,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPadding.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPadding.swift",
       "kind": "BooleanLiteral",
       "offset": 264,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPadding.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPadding.swift",
       "kind": "BooleanLiteral",
       "offset": 335,
       "length": 4,
       "value": "true"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPadding.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPadding.swift",
       "kind": "IntegerLiteral",
       "offset": 299,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPadding.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPadding.swift",
       "kind": "BooleanLiteral",
       "offset": 416,
       "length": 4,
       "value": "true"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPadding.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPadding.swift",
       "kind": "IntegerLiteral",
       "offset": 380,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPadding.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPadding.swift",
       "kind": "BooleanLiteral",
       "offset": 498,
       "length": 4,
       "value": "true"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPadding.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPadding.swift",
       "kind": "IntegerLiteral",
       "offset": 460,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPadding.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPadding.swift",
       "kind": "BooleanLiteral",
       "offset": 578,
       "length": 4,
       "value": "true"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPadding.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPadding.swift",
       "kind": "IntegerLiteral",
       "offset": 541,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPageBreak.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPageBreak.swift",
       "kind": "IntegerLiteral",
       "offset": 188,
       "length": 5,
       "value": "1"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPageBreak.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPageBreak.swift",
       "kind": "IntegerLiteral",
       "offset": 201,
       "length": 6,
       "value": "2"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPageView.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPageView.swift",
       "kind": "StringLiteral",
       "offset": 779,
       "length": 15,
       "value": "\"pdf.rendering\""
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPageView.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPageView.swift",
       "kind": "StringLiteral",
       "offset": 1103,
       "length": 15,
       "value": "\"pdf.lowres.hi\""
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPageView.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPageView.swift",
       "kind": "StringLiteral",
       "offset": 1199,
       "length": 12,
       "value": "\"pdf.lowres\""
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPageView.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPageView.swift",
       "kind": "FloatLiteral",
       "offset": 4175,
       "length": 3,
       "value": "1.0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPageView.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPageView.swift",
       "kind": "BooleanLiteral",
       "offset": 5681,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPageView.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPageView.swift",
       "kind": "BooleanLiteral",
       "offset": 5922,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfRotationDirection.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfRotationDirection.swift",
       "kind": "IntegerLiteral",
       "offset": 210,
       "length": 3,
       "value": "1"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfRotationOrMatrix.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfRotationOrMatrix.swift",
       "kind": "IntegerLiteral",
       "offset": 212,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfRotationOrMatrix.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfRotationOrMatrix.swift",
       "kind": "Array",
       "offset": 238,
       "length": 13,
       "value": "[0, 0, 0, 0, 0, 0]"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfRotationOrMatrix.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfRotationOrMatrix.swift",
       "kind": "BooleanLiteral",
       "offset": 272,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfRotationOrMatrix.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfRotationOrMatrix.swift",
       "kind": "IntegerLiteral",
       "offset": 358,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
       "kind": "Array",
       "offset": 322,
       "length": 2,
       "value": "[]"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
       "kind": "Array",
       "offset": 362,
       "length": 2,
       "value": "[]"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
       "kind": "IntegerLiteral",
       "offset": 402,
       "length": 2,
       "value": "16"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
       "kind": "Dictionary",
       "offset": 598,
       "length": 3,
       "value": "[]"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
       "kind": "BooleanLiteral",
       "offset": 857,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
       "kind": "IntegerLiteral",
       "offset": 908,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
       "kind": "IntegerLiteral",
       "offset": 956,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
       "kind": "IntegerLiteral",
       "offset": 1619,
       "length": 1,
       "value": "1"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
       "kind": "BooleanLiteral",
       "offset": 10799,
       "length": 4,
       "value": "true"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfShowFoot.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfShowFoot.swift",
       "kind": "IntegerLiteral",
       "offset": 192,
       "length": 8,
       "value": "1"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfShowFoot.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfShowFoot.swift",
       "kind": "IntegerLiteral",
       "offset": 210,
       "length": 5,
       "value": "2"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfShowHead.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfShowHead.swift",
       "kind": "IntegerLiteral",
       "offset": 193,
       "length": 9,
       "value": "1"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfShowHead.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfShowHead.swift",
       "kind": "IntegerLiteral",
       "offset": 210,
       "length": 5,
       "value": "2"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 357,
       "length": 12,
       "value": "1"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 442,
       "length": 18,
       "value": "2"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 521,
       "length": 7,
       "value": "3"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 595,
       "length": 13,
       "value": "4"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 680,
       "length": 17,
       "value": "5"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 794,
       "length": 20,
       "value": "6"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 902,
       "length": 4,
       "value": "7"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 991,
       "length": 4,
       "value": "8"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 1038,
       "length": 2,
       "value": "9"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 1082,
       "length": 2,
       "value": "10"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 1126,
       "length": 2,
       "value": "11"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 1170,
       "length": 2,
       "value": "12"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 1214,
       "length": 2,
       "value": "13"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 1296,
       "length": 3,
       "value": "14"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 1341,
       "length": 2,
       "value": "15"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 1385,
       "length": 2,
       "value": "16"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 1428,
       "length": 2,
       "value": "17"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 1470,
       "length": 2,
       "value": "18"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 1512,
       "length": 2,
       "value": "19"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 1555,
       "length": 3,
       "value": "20"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 1602,
       "length": 2,
       "value": "21"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 1647,
       "length": 2,
       "value": "22"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 1691,
       "length": 2,
       "value": "23"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 1735,
       "length": 2,
       "value": "24"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 1779,
       "length": 2,
       "value": "25"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 1823,
       "length": 2,
       "value": "26"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 1867,
       "length": 2,
       "value": "27"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 1910,
       "length": 2,
       "value": "28"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 1952,
       "length": 2,
       "value": "29"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 1994,
       "length": 2,
       "value": "30"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 2037,
       "length": 3,
       "value": "31"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 2083,
       "length": 2,
       "value": "32"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 2127,
       "length": 2,
       "value": "33"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 2171,
       "length": 2,
       "value": "34"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 2215,
       "length": 2,
       "value": "35"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 2259,
       "length": 2,
       "value": "36"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 2303,
       "length": 2,
       "value": "37"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 2347,
       "length": 2,
       "value": "38"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 2390,
       "length": 2,
       "value": "39"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 2432,
       "length": 2,
       "value": "40"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 2474,
       "length": 2,
       "value": "41"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 2517,
       "length": 3,
       "value": "42"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 2655,
       "length": 9,
       "value": "43"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 2739,
       "length": 5,
       "value": "44"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 2819,
       "length": 5,
       "value": "45"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 2900,
       "length": 5,
       "value": "46"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 2988,
       "length": 5,
       "value": "47"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 3077,
       "length": 5,
       "value": "48"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 3166,
       "length": 5,
       "value": "49"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 3255,
       "length": 5,
       "value": "50"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStandardPaperSize.swift",
       "kind": "IntegerLiteral",
       "offset": 3345,
       "length": 5,
       "value": "51"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStyle.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStyle.swift",
       "kind": "IntegerLiteral",
       "offset": 173,
       "length": 1,
       "value": "1"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStyle.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStyle.swift",
       "kind": "IntegerLiteral",
       "offset": 182,
       "length": 2,
       "value": "2"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStyle.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStyle.swift",
       "kind": "IntegerLiteral",
       "offset": 192,
       "length": 2,
       "value": "3"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStyleDef.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStyleDef.swift",
       "kind": "BooleanLiteral",
       "offset": 1618,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStyleDef.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfStyleDef.swift",
       "kind": "BooleanLiteral",
       "offset": 1702,
       "length": 4,
       "value": "true"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
       "kind": "StringLiteral",
       "offset": 196,
       "length": 2,
       "value": "\"\""
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
       "kind": "IntegerLiteral",
       "offset": 1250,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
       "kind": "StringLiteral",
       "offset": 1276,
       "length": 2,
       "value": "\"\""
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
       "kind": "BooleanLiteral",
       "offset": 1297,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
       "kind": "IntegerLiteral",
       "offset": 1418,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
       "kind": "BooleanLiteral",
       "offset": 2132,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
       "kind": "Array",
       "offset": 6343,
       "length": 2,
       "value": "[]"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
       "kind": "Array",
       "offset": 6405,
       "length": 2,
       "value": "[]"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
       "kind": "Array",
       "offset": 6467,
       "length": 2,
       "value": "[]"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
       "kind": "Array",
       "offset": 6503,
       "length": 5,
       "value": "[0, 0]"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
       "kind": "IntegerLiteral",
       "offset": 6758,
       "length": 2,
       "value": "40"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
       "kind": "Array",
       "offset": 7761,
       "length": 2,
       "value": "[]"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
       "kind": "Array",
       "offset": 7843,
       "length": 2,
       "value": "[]"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTable.swift",
       "kind": "Array",
       "offset": 7925,
       "length": 2,
       "value": "[]"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTableTheme.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTableTheme.swift",
       "kind": "IntegerLiteral",
       "offset": 194,
       "length": 4,
       "value": "1"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTableTheme.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTableTheme.swift",
       "kind": "IntegerLiteral",
       "offset": 206,
       "length": 5,
       "value": "2"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTextAlignment.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTextAlignment.swift",
       "kind": "IntegerLiteral",
       "offset": 201,
       "length": 6,
       "value": "1"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTextAlignment.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTextAlignment.swift",
       "kind": "IntegerLiteral",
       "offset": 215,
       "length": 5,
       "value": "2"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTextBaseline.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTextAlignment.swift",
+      "kind": "IntegerLiteral",
+      "offset": 228,
+      "length": 7,
+      "value": "3"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTextBaseline.swift",
       "kind": "IntegerLiteral",
       "offset": 204,
       "length": 11,
       "value": "1"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTextBaseline.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTextBaseline.swift",
       "kind": "IntegerLiteral",
       "offset": 223,
       "length": 6,
       "value": "2"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTextBaseline.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTextBaseline.swift",
       "kind": "IntegerLiteral",
       "offset": 237,
       "length": 3,
       "value": "3"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTextBaseline.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTextBaseline.swift",
       "kind": "IntegerLiteral",
       "offset": 248,
       "length": 6,
       "value": "4"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTextBaseline.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTextBaseline.swift",
       "kind": "IntegerLiteral",
       "offset": 262,
       "length": 7,
       "value": "5"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTextOptions.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTextOptions.swift",
       "kind": "IntegerLiteral",
       "offset": 416,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTextOptions.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTextOptions.swift",
       "kind": "IntegerLiteral",
       "offset": 456,
       "length": 1,
       "value": "1"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTextOptions.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTextOptions.swift",
       "kind": "FloatLiteral",
       "offset": 497,
       "length": 4,
       "value": "1.15"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTextOptions.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTextOptions.swift",
       "kind": "IntegerLiteral",
       "offset": 526,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTiledView.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTiledView.swift",
       "kind": "Dictionary",
       "offset": 407,
       "length": 3,
       "value": "[]"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTiledView.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTiledView.swift",
       "kind": "IntegerLiteral",
       "offset": 6221,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTiledView.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfTiledView.swift",
       "kind": "FloatLiteral",
       "offset": 6301,
       "length": 3,
       "value": "1.0"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfUnit.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfUnit.swift",
       "kind": "IntegerLiteral",
       "offset": 173,
       "length": 6,
       "value": "1"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfUnit.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfUnit.swift",
       "kind": "IntegerLiteral",
       "offset": 187,
       "length": 2,
       "value": "2"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfUnit.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfUnit.swift",
       "kind": "IntegerLiteral",
       "offset": 197,
       "length": 6,
       "value": "3"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfVerticalAlign.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfVerticalAlign.swift",
       "kind": "IntegerLiteral",
       "offset": 199,
       "length": 6,
       "value": "1"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfVerticalAlign.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfVerticalAlign.swift",
       "kind": "IntegerLiteral",
       "offset": 213,
       "length": 6,
       "value": "2"
     },
     {
-      "filePath": "\/Users\/triniwiz\/Desktop\/oss\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfView.swift",
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfView.swift",
       "kind": "BooleanLiteral",
       "offset": 2280,
       "length": 4,

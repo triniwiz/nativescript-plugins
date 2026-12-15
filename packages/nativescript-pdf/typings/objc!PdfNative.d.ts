@@ -952,6 +952,8 @@ declare const enum NSCPdfTextAlignment {
 	Center = 1,
 
 	Right = 2,
+
+	Justify = 3,
 }
 
 declare const enum NSCPdfTextBaseline {

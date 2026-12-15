@@ -1,11 +1,18 @@
 import { Image, ImageSource, knownFolders, View, File } from '@nativescript/core';
-import { PageBreak, PDFViewBase, srcProperty, TextAlignment, TextBaseline } from './common';
+import { parseBox, parsePageBreak, parseTablePosition, PDFViewBase, srcProperty, TextAlignment, TextBaseline } from './common';
 import { IPDFDocument, PageSize, StyleDef, TableCell, TableCellOrString, TableOptions, TextOptions } from '.';
+
+export { PageBreak, RotationDirection, TextAlignment, TextBaseline } from './common';
+
 declare const kotlin: any;
 const native_ = Symbol('[[native]]');
 let emptyArray = null;
 
 export class PDFView extends PDFViewBase {
+	static documentLoadedEvent = 'documentLoaded';
+	static documentErrorEvent = 'documentError';
+	static pageChangedEvent = 'pageChanged';
+
 	createNativeView(): Object {
 		return new io.github.triniwiz.plugins.pdf.PdfView(this._context);
 	}
@@ -13,7 +20,7 @@ export class PDFView extends PDFViewBase {
 	_currentPage: number;
 
 	get currentPage(): number {
-		return this._currentPage;
+		return this._currentPage ?? 0;
 	}
 
 	initNativeView(): void {
@@ -42,6 +49,7 @@ export class PDFView extends PDFViewBase {
 							return;
 						}
 						const view = ref.get();
+						view._currentPage = index;
 						view.notify({ eventName: 'pageChanged', object: view, currentPage: index });
 					},
 				}),
@@ -82,10 +90,10 @@ export class PDFView extends PDFViewBase {
 		}
 	}
 
-	loadFromBuffer(value: ArrayBuffer | Uint8Array) {
+	loadFromBuffer(value: ArrayBuffer | Uint8Array, password?: string) {
 		const nativeView = this.nativeViewProtected as io.github.triniwiz.plugins.pdf.PdfView;
 		if (nativeView) {
-			nativeView.loadFromBuffer(value as never);
+			nativeView.loadFromBuffer(value as never, password ?? null);
 		}
 	}
 }
@@ -272,6 +280,9 @@ function parseColor(value?: number | [number, number, number] | [number, number,
 
 function parseStyleDef(style: StyleDef) {
 	const styleDef = io.github.triniwiz.plugins.pdf.table.StyleDef.default();
+	if (!style) {
+		return styleDef;
+	}
 	if (style?.font) {
 		switch (style.font) {
 			case 'helvetica':
@@ -375,16 +386,10 @@ function parseStyleDef(style: StyleDef) {
 		}
 	}
 
-	if (Array.isArray(style?.cellPadding)) {
-		if (style.cellPadding.length === 4) {
-			styleDef.setCellPadding(new io.github.triniwiz.plugins.pdf.table.Padding(style.cellPadding[0], style.cellPadding[1], style.cellPadding[2], style.cellPadding[3]));
-		} else if (style.cellPadding.length === 2) {
-			styleDef.setCellPadding(new io.github.triniwiz.plugins.pdf.table.Padding(style.cellPadding[0], style.cellPadding[1], style.cellPadding[0], style.cellPadding[1]));
-		} else if (style.cellPadding.length === 1) {
-			styleDef.setCellPadding(new io.github.triniwiz.plugins.pdf.table.Padding(style.cellPadding[0]));
-		}
-	} else if (typeof style?.cellPadding === 'number') {
-		styleDef.setCellPadding(new io.github.triniwiz.plugins.pdf.table.Padding(style.cellPadding));
+	const padding = parseBox(style.cellPadding);
+	if (padding) {
+		const [top, right, bottom, left] = padding;
+		styleDef.setCellPadding(new io.github.triniwiz.plugins.pdf.table.Padding(top, left, bottom, right));
 	}
 
 	const lineColor = parseColor(style?.lineColor);
@@ -417,7 +422,7 @@ function parseTableCellOrString(value: TableCellOrString[][]) {
 						switch (typeof inner) {
 							case 'object':
 								const style = parseStyleDef((inner as TableCell).style);
-								const cell = new io.github.triniwiz.plugins.pdf.table.TableCell((inner as TableCell).content, (inner as TableCell).rowSpan, (inner as TableCell).colSpan, style);
+								const cell = new io.github.triniwiz.plugins.pdf.table.TableCell((inner as TableCell).content ?? '', (inner as TableCell).rowSpan ?? 1, (inner as TableCell).colSpan ?? 1, style);
 								nativeInnerArray[j] = new io.github.triniwiz.plugins.pdf.table.TableCellOrString.Cell(cell);
 								break;
 							case 'string':
@@ -598,7 +603,22 @@ export class PDFDocument implements IPDFDocument {
 		if (document && document instanceof io.github.triniwiz.plugins.pdf.PdfDocument) {
 			this[native_] = document;
 		} else {
-			this[native_] = new io.github.triniwiz.plugins.pdf.PdfDocument();
+			const config = new io.github.triniwiz.plugins.pdf.PdfDocumentConfig();
+			switch (document?.units) {
+				case 'cm':
+					config.setUnits(io.github.triniwiz.plugins.pdf.PdfUnit.cm);
+					break;
+				case 'inches':
+					config.setUnits(io.github.triniwiz.plugins.pdf.PdfUnit.inches);
+					break;
+				case 'points':
+					config.setUnits(io.github.triniwiz.plugins.pdf.PdfUnit.points);
+					break;
+				default:
+					config.setUnits(io.github.triniwiz.plugins.pdf.PdfUnit.mm);
+					break;
+			}
+			this[native_] = new io.github.triniwiz.plugins.pdf.PdfDocument(config);
 		}
 	}
 
@@ -684,13 +704,16 @@ export class PDFDocument implements IPDFDocument {
 	addImage(bitmap: string, mime: string, x: number, y: number, width?: number, height?: number);
 	addImage(bitmap: any, xorMime: any, xOrY: number, widthOrY?: number, heightOrWidth?: number, height?: number) {
 		if (bitmap instanceof Image) {
-			this[native_].addImage(bitmap.android, xorMime, xOrY, widthOrY ?? -1, heightOrWidth ?? -1);
+			const image = bitmap.imageSource?.android;
+			if (image) {
+				this[native_].addImage(image, xorMime, xOrY, widthOrY ?? -1, heightOrWidth ?? -1);
+			}
 		} else if (bitmap instanceof ImageSource) {
 			this[native_].addImage(bitmap.android, xorMime, xOrY, widthOrY ?? -1, heightOrWidth ?? -1);
 		} else if ((bitmap as any) instanceof android.graphics.Bitmap) {
 			this[native_].addImage(bitmap as never, xorMime, xOrY, widthOrY ?? -1, heightOrWidth ?? -1);
 		} else if (bitmap && typeof bitmap === 'string' && xorMime && typeof xorMime === 'string') {
-			this[native_].addImage(bitmap, xorMime, xOrY, widthOrY, heightOrWidth ?? -1, height ?? -1);
+			this[native_].addImage(bitmap, xorMime.toUpperCase(), xOrY, widthOrY, heightOrWidth ?? -1, height ?? -1);
 		} else if (Array.isArray(bitmap) && bitmap.length === 0) {
 			this[native_].addImage(bitmap, xorMime, xOrY, widthOrY ?? -1, heightOrWidth ?? -1);
 		} else if (bitmap && (bitmap instanceof Uint8Array || bitmap instanceof Uint8ClampedArray)) {
@@ -816,6 +839,14 @@ export class PDFDocument implements IPDFDocument {
 				opts.setColumnStyles(columnStyles);
 			}
 
+			if (options.styles) {
+				opts.setStyles(parseStyleDef(options.styles));
+			}
+
+			if (options.alternateRowsStyles) {
+				opts.setAlternateRowStyles(parseStyleDef(options.alternateRowsStyles));
+			}
+
 			if (options.headStyles) {
 				opts.setHeadStyles(parseStyleDef(options.headStyles));
 			}
@@ -834,21 +865,22 @@ export class PDFDocument implements IPDFDocument {
 
 			opts.setFoot(parseTableCellOrString(options.foot));
 
-			if (typeof options.margin === 'number') {
-				opts.setMargin(new io.github.triniwiz.plugins.pdf.table.Margin(options.margin));
-			} else if (Array.isArray(options.margin)) {
-				switch (options.margin.length) {
-					case 4:
-						opts.setMargin(new io.github.triniwiz.plugins.pdf.table.Margin(options.margin[0], options.margin[1], options.margin[2], options.margin[3]));
-						break;
-					case 3:
-						opts.setMargin(new io.github.triniwiz.plugins.pdf.table.Margin(options.margin[0], options.margin[1], options.margin[2], options.margin[1]));
+			const margin = parseBox(options.margin);
+			if (margin) {
+				const [top, right, bottom, left] = margin;
+				opts.setMargin(new io.github.triniwiz.plugins.pdf.table.Margin(top, left, bottom, right));
+			}
+
+			if (options.pageBreak) {
+				switch (parsePageBreak(options.pageBreak)) {
+					case 1:
+						opts.setPageBreak(io.github.triniwiz.plugins.pdf.table.PageBreak.Avoid);
 						break;
 					case 2:
-						opts.setMargin(new io.github.triniwiz.plugins.pdf.table.Margin(options.margin[0], options.margin[1], options.margin[0], options.margin[1]));
+						opts.setPageBreak(io.github.triniwiz.plugins.pdf.table.PageBreak.Always);
 						break;
-					case 1:
-						opts.setMargin(new io.github.triniwiz.plugins.pdf.table.Margin(options.margin[0]));
+					default:
+						opts.setPageBreak(io.github.triniwiz.plugins.pdf.table.PageBreak.Auto);
 						break;
 				}
 			}
@@ -917,6 +949,7 @@ export class PDFDocument implements IPDFDocument {
 					case 'grid':
 						opts.setTheme(io.github.triniwiz.plugins.pdf.table.TableTheme.Grid);
 						break;
+					case 'plain':
 					case 'Plain':
 						opts.setTheme(io.github.triniwiz.plugins.pdf.table.TableTheme.Plain);
 						break;
@@ -924,11 +957,9 @@ export class PDFDocument implements IPDFDocument {
 			}
 		}
 
-		try {
-			const pos = JSON.parse(this[native_].table(opts));
-			return { x: pos.x as number, y: pos.y as number };
-		} catch (error) {
-			console.error('Error rendering table');
+		const position = parseTablePosition(this[native_].table(opts));
+		if (position && position.x !== -1 && position.y !== -1) {
+			return position;
 		}
 
 		return { x: 0, y: 0 };

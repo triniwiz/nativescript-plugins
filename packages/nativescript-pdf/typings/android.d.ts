@@ -123,6 +123,7 @@ declare module io {
 						public addFileToVFS(fileName: string, fileContent: string): void;
 						public getConfig(): io.github.triniwiz.plugins.pdf.PdfDocumentConfig;
 						public constructor();
+						public constructor(config: io.github.triniwiz.plugins.pdf.PdfDocumentConfig);
 						public setFont(fontName: string, fontStyle: string): void;
 						public save(path: string, callback: any): void;
 						public addImage(image: io.github.triniwiz.plugins.pdf.PdfImage, x: number, y: number, width: number): void;
