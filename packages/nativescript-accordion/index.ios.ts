@@ -540,7 +540,7 @@ export class Accordion extends AccordionBase {
       }
 
       let args = {
-        eventName: AccordionBase.footerLoadingEvent,
+        eventName: AccordionBase.headerLoadingEvent,
         object: this,
         index: indexPath.section,
         view: view,
@@ -550,7 +550,7 @@ export class Accordion extends AccordionBase {
 
       this.notify(args);
 
-      view = args.view || this._getDefaultHeaderContent(indexPath.row);
+      view = args.view || this._getDefaultHeaderContent(indexPath.section);
 
       // Proxy containers should not get treated as layouts.
       // Wrap them in a real layout as well.
@@ -596,7 +596,7 @@ export class Accordion extends AccordionBase {
       }
 
       let args = {
-        eventName: AccordionBase.headerLoadingEvent,
+        eventName: AccordionBase.footerLoadingEvent,
         object: this,
         index: indexPath.section,
         view: view,
@@ -1553,6 +1553,7 @@ function handleTap(owner, current, view) {
     eventName: AccordionBase.itemHeaderTapEvent,
     data: data,
     object: owner,
+    index: current,
     parentIndex: current,
     view: null,
     ios: view,

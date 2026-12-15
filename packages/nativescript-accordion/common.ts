@@ -475,6 +475,15 @@ export abstract class AccordionBase extends ContainerView {
     this.style.separatorColor = value;
   }
 
+  notify(data: any): void {
+    if (data.eventName === AccordionBase.selectedIndexesChangeEvent && data.propertyName === 'selectedIndexes') {
+      // Earlier releases emitted their own event with these field names.
+      data.oldIndex = data.oldValue;
+      data.newIndex = data.value;
+    }
+    super.notify(data);
+  }
+
   public abstract refresh(): void;
 
   public _onItemsChanged(args: ChangedData<any>) {
@@ -620,14 +629,6 @@ export const selectedIndexesProperty = new Property<AccordionBase, any>({
   name: 'selectedIndexes',
   defaultValue: [],
   valueChanged: (target, oldValue, newValue) => {
-
-    target.notify({
-      eventName: AccordionBase.selectedIndexesChangeEvent,
-      object: target,
-      oldIndex: oldValue,
-      newIndex: newValue
-    });
-
     target.updateNativeIndexes(oldValue, newValue);
   }
 });

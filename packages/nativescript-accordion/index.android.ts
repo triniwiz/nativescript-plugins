@@ -113,6 +113,7 @@ export class Accordion extends AccordionBase {
 						data: data,
 						object: owner,
 						index: groupPosition,
+						parentIndex: groupPosition,
 						view: null,
 						ios: null,
 						android: view,
