@@ -1,4 +1,4 @@
-import { DownloaderBase, DownloadOptions, StatusCode, ProgressEventData, DownloadEventData, generateId, DownloadEventError, DownloadsData } from './common';
+import { DownloaderBase, DownloadOptions, StatusCode, ProgressEventData, DownloadEventData, generateId, DownloadEventError, DownloadsData, buildUrl } from './common';
 import { Utils, path as nsPath, knownFolders } from '@nativescript/core';
 
 export { DownloadsData, DownloadOptions, ProgressEventData, DownloadEventData, DownloadEventError };
@@ -10,6 +10,7 @@ export class Downloader extends DownloaderBase {
 	static _fetch: com.tonyodev.fetch2.Fetch;
 	static _okHttpClient: okhttp3.OkHttpClient;
 	static _timeout = 60;
+	static _listener: com.tonyodev.fetch2.FetchListener;
 	constructor() {
 		super();
 		if (!Downloader._fetch) {
@@ -30,6 +31,14 @@ export class Downloader extends DownloaderBase {
 			Downloader._downloadsData = new Map();
 		}
 
+		if (Downloader._fetch) {
+			if (Downloader._listener) {
+				Downloader._fetch.removeListener(Downloader._listener);
+			}
+			Downloader._fetch.close();
+			Downloader._fetch = null;
+		}
+
 		Downloader._okHttpClient = new okhttp3.OkHttpClient.Builder().readTimeout(Downloader._timeout, java.util.concurrent.TimeUnit.SECONDS).writeTimeout(Downloader._timeout, java.util.concurrent.TimeUnit.SECONDS).build();
 		const config = new com.tonyodev.fetch2.FetchConfiguration.Builder(Utils.android.getApplicationContext());
 		config.setHttpDownloader(new com.tonyodev.fetch2okhttp.OkHttpDownloader(Downloader._okHttpClient));
@@ -37,8 +46,14 @@ export class Downloader extends DownloaderBase {
 		config.enableAutoStart(false);
 		Downloader._fetch = com.tonyodev.fetch2.Fetch.Impl.getInstance(config.build());
 
-		Downloader._fetch.addListener(
-			new com.tonyodev.fetch2.FetchListener({
+		if (!Downloader._listener) {
+			Downloader._listener = Downloader._createListener();
+		}
+		Downloader._fetch.addListener(Downloader._listener);
+	}
+
+	private static _createListener(): com.tonyodev.fetch2.FetchListener {
+		return new com.tonyodev.fetch2.FetchListener({
 				onAdded(param0: com.tonyodev.fetch2.Download) {},
 				onQueued(param0: com.tonyodev.fetch2.Download, param1: boolean) {},
 				onWaitingNetwork(param0: com.tonyodev.fetch2.Download) {},
@@ -77,9 +92,11 @@ export class Downloader extends DownloaderBase {
 
 						const reject = data.reject;
 						if (reject) {
+							const response = error.getHttpResponse?.();
+							const message = response?.getErrorResponse?.() || param2?.getMessage?.() || String(error);
 							reject(<DownloadEventError>{
 								status: StatusCode.ERROR,
-								message: error.getHttpResponse?.().getErrorResponse?.(),
+								message,
 								native: error,
 							});
 						}
@@ -127,8 +144,7 @@ export class Downloader extends DownloaderBase {
 				onCancelled(param0: com.tonyodev.fetch2.Download) {},
 				onRemoved(param0: com.tonyodev.fetch2.Download) {},
 				onDeleted(param0: com.tonyodev.fetch2.Download) {},
-			})
-		);
+			});
 	}
 
 	public static setTimeout(timeout: number) {
@@ -140,22 +156,7 @@ export class Downloader extends DownloaderBase {
 		if (options && !options.url) throw new Error('Url missing');
 		const taskId = generateId();
 
-		let url;
-		let query;
-		if (options.query) {
-			if (typeof options.query === 'object') {
-				const keysArray = Object.keys(options.query);
-				query = '';
-				for (const key of keysArray) {
-					query += key + '=' + options.query[key] + '&';
-				}
-			} else if (typeof options.query === 'string') {
-				query = options.query;
-			}
-			url = encodeURI(options.url + query);
-		} else {
-			url = options.url;
-		}
+		const url = buildUrl(options.url, options.query);
 
 		let path = '';
 		if (options.path && options.fileName) {
@@ -185,6 +186,7 @@ export class Downloader extends DownloaderBase {
 		Downloader._downloadRequests.set(requestId, taskId);
 		Downloader._downloadsData.set(taskId, {
 			status: StatusCode.PENDING,
+			path: request.getFileUri()?.toString() ?? path,
 		});
 		return taskId;
 	}
@@ -199,23 +201,23 @@ export class Downloader extends DownloaderBase {
 
 	public start(id: string, progress?: Function): Promise<DownloadEventData> {
 		return new Promise((resolve, reject) => {
-			if (id) {
-				const data = Downloader._downloadsData.get(id);
-				Downloader._downloadsData.set(
-					id,
-					Object.assign({}, data, {
-						reject: reject,
-						resolve: resolve,
-						callback: progress,
-					})
-				);
+			if (!id || !Downloader._downloads || !Downloader._downloads.has(id)) {
+				reject({ status: StatusCode.ERROR, message: 'Download ID not found.' });
+				return;
+			}
+			const data = Downloader._downloadsData.get(id);
+			Downloader._downloadsData.set(
+				id,
+				Object.assign({}, data, {
+					reject: reject,
+					resolve: resolve,
+					callback: progress,
+				})
+			);
 
-				if (Downloader._downloads.has(id)) {
-					const requestId = Downloader._downloads.get(id);
-					if (requestId) {
-						Downloader._fetch.resume(requestId);
-					}
-				}
+			const requestId = Downloader._downloads.get(id);
+			if (requestId) {
+				Downloader._fetch.resume(requestId);
 			}
 		});
 	}
@@ -233,10 +235,18 @@ export class Downloader extends DownloaderBase {
 		if (id) {
 			if (Downloader._downloads.has(id)) {
 				const requestId = Downloader._downloads.get(id);
+				const data = Downloader._downloadsData.get(id);
 				Downloader._fetch.cancel(requestId);
 				Downloader._downloads.delete(id);
 				Downloader._downloadsData.delete(id);
 				Downloader._downloadRequests.delete(requestId);
+				if (data?.reject && data.status !== StatusCode.COMPLETED && data.status !== StatusCode.ERROR) {
+					data.reject(<DownloadEventError>{
+						status: StatusCode.ERROR,
+						message: 'cancelled',
+						native: null,
+					});
+				}
 			}
 		}
 	}

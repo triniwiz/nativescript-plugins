@@ -74,6 +74,15 @@ struct LastData {
 public class NSCDownloader: NSObject, URLSessionDownloadDelegate {
   static let config = URLSessionConfiguration.background(withIdentifier: "NativeScript Downloader")
   static let instance = NSCDownloader()
+  private static var _session: URLSession?
+  private static var session: URLSession {
+    if let session = _session {
+      return session
+    }
+    let session = URLSession(configuration: NSCDownloader.config, delegate: instance, delegateQueue: nil)
+    _session = session
+    return session
+  }
     static var timeOut: Int = 60 {
         didSet {
             config.timeoutIntervalForRequest = TimeInterval(timeOut)
@@ -88,8 +97,8 @@ public class NSCDownloader: NSObject, URLSessionDownloadDelegate {
     static func createDownload(_ url: String, _ path: String?, _ fileName: String?,_ headers: [String: String]?, _ progress: ((String, Double, Int, Int64, Int64) -> Void)?, _ complete: @escaping ((String,String?, String?) -> Void)) -> String {
         let id = UUID().uuidString.lowercased()
         var request = URLRequest(url: URL(string: url)!, cachePolicy: .useProtocolCachePolicy, timeoutInterval: TimeInterval(NSCDownloader.timeOut))
-      let session = URLSession(configuration: NSCDownloader.config, delegate: instance, delegateQueue: nil)
-        
+        let session = NSCDownloader.session
+
         if(headers != nil){
             for (_, value) in headers!.enumerated() {
                 request.addValue(value.value, forHTTPHeaderField: value.key)
@@ -131,6 +140,7 @@ public class NSCDownloader: NSObject, URLSessionDownloadDelegate {
         guard let task = NSCDownloader.downloads[id] else {
             return
         }
+        NSCDownloader.downloads[id]?.info.status = .DOWNLOADING
         task.task.resume()
     }
     
@@ -142,18 +152,19 @@ public class NSCDownloader: NSObject, URLSessionDownloadDelegate {
     }
     
     static func pause(_ id: String){
-        guard var task = NSCDownloader.downloads[id] else {
+        guard let task = NSCDownloader.downloads[id] else {
             return
         }
-        
+
         task.task.suspend()
-        task.info.status = .PAUSED
+        NSCDownloader.downloads[id]?.info.status = .PAUSED
     }
     
     static func resume(_ id: String){
         guard let task = NSCDownloader.downloads[id] else {
             return
         }
+        NSCDownloader.downloads[id]?.info.status = .DOWNLOADING
         task.task.resume()
     }
     
@@ -176,13 +187,18 @@ public class NSCDownloader: NSObject, URLSessionDownloadDelegate {
     
     public func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didResumeAtOffset fileOffset: Int64, expectedTotalBytes: Int64) {
         guard let downloadId = NSCDownloader.taskToUUID[downloadTask] else {return}
-        guard var download = NSCDownloader.downloads[downloadId] else {return}
-        download.info.status = .DOWNLOADING
+        NSCDownloader.downloads[downloadId]?.info.status = .DOWNLOADING
     }
     
     public func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
         guard let downloadId = NSCDownloader.taskToUUID[downloadTask] else {return}
         guard let download = NSCDownloader.downloads[downloadId] else {return}
+        switch download.info.status {
+        case .DOWNLOADING, .PAUSED:
+            break
+        default:
+            NSCDownloader.downloads[downloadId]?.info.status = .DOWNLOADING
+        }
         let current = floor(downloadTask.progress.fractionCompleted * 100)
         var last = NSCDownloader.taskToRefreshTimeAndBytes[downloadTask]
         
@@ -207,8 +223,8 @@ public class NSCDownloader: NSObject, URLSessionDownloadDelegate {
             if (intervalTime == 0) {
                 intervalTime += 1
             }
-            let updateBytes = Int(currentBytes - last.write)
-            speed = Int(floor(round(Double(updateBytes / intervalTime))))
+            let updateBytes = Double(currentBytes - last.write)
+            speed = Int((updateBytes * 1000.0 / Double(intervalTime)).rounded())
             
             
             download.info.progress?(downloadId, current, speed, currentBytes, downloadTask.progress.totalUnitCount)
@@ -224,8 +240,12 @@ public class NSCDownloader: NSObject, URLSessionDownloadDelegate {
     public func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
         guard let downloadTask = task as? URLSessionDownloadTask else {return}
         guard let downloadId = NSCDownloader.taskToUUID[downloadTask] else {return}
+        NSCDownloader.taskToUUID.removeValue(forKey: downloadTask)
+        NSCDownloader.taskToRefreshTimeAndBytes.removeValue(forKey: downloadTask)
+        guard let error = error else {return}
         guard let download = NSCDownloader.downloads[downloadId] else {return}
-        download.info.complete(downloadId,nil, error?.localizedDescription)
+        NSCDownloader.downloads[downloadId]?.info.status = .ERROR
+        download.info.complete(downloadId, nil, error.localizedDescription)
     }
     
     public func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
@@ -233,11 +253,18 @@ public class NSCDownloader: NSObject, URLSessionDownloadDelegate {
         guard let download = NSCDownloader.downloads[downloadId] else {return}
        
         do {
-                let savedURL = URL(string: download.info.path)!
-                try FileManager.default.moveItem(at: location, to: savedURL)
-                download.info.complete(downloadId, download.info.path, nil)
-              } catch {
-                  download.info.complete(downloadId, nil, "Failed to save file to path \(download.info.path)")
-              }
+            let savedURL = URL(string: download.info.path)!
+            let fileManager = FileManager.default
+            try fileManager.createDirectory(at: savedURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            if fileManager.fileExists(atPath: savedURL.path) {
+                try fileManager.removeItem(at: savedURL)
+            }
+            try fileManager.moveItem(at: location, to: savedURL)
+            NSCDownloader.downloads[downloadId]?.info.status = .COMPLETED
+            download.info.complete(downloadId, download.info.path, nil)
+        } catch {
+            NSCDownloader.downloads[downloadId]?.info.status = .ERROR
+            download.info.complete(downloadId, nil, "Failed to save file to path \(download.info.path)")
+        }
     }
 }

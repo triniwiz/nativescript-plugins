@@ -2,6 +2,7 @@ import {
   DownloaderBase,
   DownloadEventData,
   DownloadOptions,
+  ProgressEventData,
   StatusCode
 } from './common';
 
@@ -12,8 +13,6 @@ export {
   DownloadEventError,
   ProgressEventData
 } from './common';
-export const PROGRESS_EVENT = 'progress';
-export const STATUS_EVENT = 'status';
 
 export declare class Downloader extends DownloaderBase {
 
@@ -23,7 +22,7 @@ export declare class Downloader extends DownloaderBase {
 
   getStatus(id: string): StatusCode;
 
-  start(id: string, progress?: Function): Promise<DownloadEventData>;
+  start(id: string, progress?: (data: ProgressEventData) => void): Promise<DownloadEventData>;
 
   resume(id: string): void;
 
@@ -31,5 +30,5 @@ export declare class Downloader extends DownloaderBase {
 
   pause(id: string): void;
 
-  getPath(id: string): string;
+  getPath(id: string): string | null;
 }
