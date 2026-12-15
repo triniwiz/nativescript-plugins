@@ -2,7 +2,7 @@ import { CSSType, View as NSView, PercentLength, Length, profile, paddingTopProp
 import { layout } from '@nativescript/core/utils';
 import { maxHeightProperty, maxWidthProperty, SizeType, ViewBase, ParsedValueType, FlexDirection, FlexAlignItems, Overflow, Position, alignItemsProperty, overflowProperty, positionProperty, toYGValue, FlexJustify, FlexWrap, FlexAlignSelf, alignSelfProperty, flexGrowProperty, flexShrinkProperty, flexBasisProperty, flexProperty, flexDirectionProperty, FlexAlignContent, alignContentProperty, aspectRatioProperty, Direction, _toYGFlexAlignSelf, _toYGDirection, _toYGPosition, _toNativeYG } from './common';
 
-export { FlexDirection, FlexAlignItems, FlexAlignSelf, FlexWrap, FlexJustify, Overflow, Position, Direction } from './common';
+export { FlexDirection, FlexAlignItems, FlexAlignSelf, FlexAlignContent, FlexWrap, FlexJustify, Overflow, Position, Direction } from './common';
 
 declare class NSYogaView extends UIView {
 	readonly isYogaEnabled: boolean;

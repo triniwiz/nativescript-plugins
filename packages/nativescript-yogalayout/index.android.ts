@@ -29,6 +29,7 @@ export {
   FlexDirection,
   FlexAlignItems,
   FlexAlignSelf,
+  FlexAlignContent,
   FlexWrap,
   FlexJustify,
   Overflow,
