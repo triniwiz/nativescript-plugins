@@ -39,12 +39,13 @@ export class NestedScrollView extends ContentView {
 		this.handler = new androidx.core.widget.NestedScrollView.OnScrollChangeListener({
 			onScrollChange(view, scrollX: number, scrollY: number, oldScrollX: number, oldScrollY: number) {
 				const owner = that.get();
-				if (owner) {
+				if (owner && owner.hasListeners(NestedScrollView.scrollEvent)) {
+					const density = Utils.layout.getDisplayDensity();
 					owner.notify(<ScrollEventData>{
-						object: this,
+						object: owner,
 						eventName: NestedScrollView.scrollEvent,
-						scrollX: scrollX,
-						scrollY: scrollY,
+						scrollX: scrollX / density,
+						scrollY: scrollY / density,
 					});
 				}
 			},
@@ -141,27 +142,20 @@ export class NestedScrollView extends ContentView {
 
 	get scrollableWidth(): number {
 		const nativeView = this.nativeViewProtected;
-		if (!nativeView || this.orientation !== 'horizontal') {
+		if (!nativeView || this.orientation !== 'horizontal' || nativeView.getChildCount() === 0) {
 			return 0;
 		}
 
-		return this.getScrollableLength() / Utils.layout.getDisplayDensity();
+		return Math.max(0, nativeView.getChildAt(0).getWidth() - nativeView.getWidth()) / Utils.layout.getDisplayDensity();
 	}
 
 	get scrollableHeight(): number {
 		const nativeView = this.nativeViewProtected;
-		if (!nativeView || this.orientation !== 'vertical') {
+		if (!nativeView || this.orientation !== 'vertical' || nativeView.getChildCount() === 0) {
 			return 0;
 		}
 
-		return this.getScrollableLength() / Utils.layout.getDisplayDensity();
-	}
-
-	private getScrollableLength(): number {
-		if (!this.nativeView) {
-			return 0;
-		}
-		return this.nativeView.getChildAt(0).getHeight();
+		return Math.max(0, nativeView.getChildAt(0).getHeight() - nativeView.getHeight()) / Utils.layout.getDisplayDensity();
 	}
 }
 
