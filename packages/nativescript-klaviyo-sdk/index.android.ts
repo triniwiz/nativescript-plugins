@@ -1,5 +1,7 @@
 import { AndroidActivityNewIntentEventData, Application, Utils } from '@nativescript/core';
 import { EventName, ProfileAttributeKey } from './common';
+
+export { EventName, ProfileAttributeKey } from './common';
 import { Profile } from '.';
 declare const io: any, com: any;
 export class Klaviyo {
@@ -16,16 +18,8 @@ export class Klaviyo {
 	}
 
 	static handleNotification(message, deepLink?: (string) => void): boolean {
-		try {
-			if (message instanceof com.google.firebase.messaging.RemoteMessage) {
-				const data = message.getData();
-				console.log('Klaviyo handleNotification', data);
-				// if(data?.get?.("_k") &&)
-			}
-		} catch (error) {}
 		return false;
 	}
-	// 		public getData(): java.util.Map<string,string>;
 
 	static registerForInAppForms() {
 		io.github.triniwiz.plugins.klaviyo.Klaviyo.registerForInAppForms();
@@ -63,79 +57,43 @@ export class Klaviyo {
 	}
 
 	static setProfile(value: Profile) {
-		const properties = new java.util.HashMap<string, any>();
+		const profile = new com.klaviyo.analytics.model.Profile(value.externalId ?? null, value.email ?? null, value.phoneNumber ?? null, new java.util.HashMap<any, any>());
+		setProfileProperty(profile, ProfileAttributeKey.FIRST_NAME, value.firstName);
+		setProfileProperty(profile, ProfileAttributeKey.LAST_NAME, value.lastName);
+		setProfileProperty(profile, ProfileAttributeKey.ORGANIZATION, value.organization);
+		setProfileProperty(profile, ProfileAttributeKey.TITLE, value.title);
+		setProfileProperty(profile, ProfileAttributeKey.IMAGE, value.image);
+
+		const location = value.location;
+		if (location) {
+			setProfileProperty(profile, ProfileAttributeKey.ADDRESS1, location.address1);
+			setProfileProperty(profile, ProfileAttributeKey.ADDRESS2, location.address2);
+			setProfileProperty(profile, ProfileAttributeKey.CITY, location.city);
+			setProfileProperty(profile, ProfileAttributeKey.REGION, location.region);
+			setProfileProperty(profile, ProfileAttributeKey.COUNTRY, location.country);
+			setProfileProperty(profile, ProfileAttributeKey.ZIP, location.zip);
+			setProfileProperty(profile, ProfileAttributeKey.TIMEZONE, location.timezone);
+			setProfileProperty(profile, ProfileAttributeKey.LATITUDE, location.latitude);
+			setProfileProperty(profile, ProfileAttributeKey.LONGITUDE, location.longitude);
+		}
+
 		if (value.properties) {
 			const keys = Object.keys(value.properties);
 			for (let i = 0; i < keys.length; i++) {
-				const key = keys[i] as ProfileAttributeKey;
+				const key = keys[i];
 				const propValue = value.properties[key];
-				switch (key) {
-					case ProfileAttributeKey.ADDRESS1:
-						properties.put(com.klaviyo.analytics.model.ProfileKey.ADDRESS1.INSTANCE, Utils.dataSerialize(propValue, true));
-						break;
-					case ProfileAttributeKey.ADDRESS2:
-						properties.put(com.klaviyo.analytics.model.ProfileKey.ADDRESS2.INSTANCE, Utils.dataSerialize(propValue, true));
-						break;
-					case ProfileAttributeKey.ANONYMOUS_ID:
-						properties.put(com.klaviyo.analytics.model.ProfileKey.ANONYMOUS_ID.INSTANCE, Utils.dataSerialize(propValue, true));
-						break;
-					case ProfileAttributeKey.CITY:
-						properties.put(com.klaviyo.analytics.model.ProfileKey.CITY.INSTANCE, Utils.dataSerialize(propValue, true));
-						break;
-					case ProfileAttributeKey.COUNTRY:
-						properties.put(com.klaviyo.analytics.model.ProfileKey.COUNTRY.INSTANCE, Utils.dataSerialize(propValue, true));
-						break;
-					case ProfileAttributeKey.CUSTOM:
-						properties.put(com.klaviyo.analytics.model.ProfileKey.ADDRESS1.INSTANCE, Utils.dataSerialize(propValue, true));
-						break;
-					case ProfileAttributeKey.EMAIL:
-						properties.put(com.klaviyo.analytics.model.ProfileKey.EMAIL.INSTANCE, Utils.dataSerialize(propValue, true));
-						break;
-					case ProfileAttributeKey.EXTERNAL_ID:
-						properties.put(com.klaviyo.analytics.model.ProfileKey.EXTERNAL_ID.INSTANCE, Utils.dataSerialize(propValue, true));
-						break;
-					case ProfileAttributeKey.FIRST_NAME:
-						properties.put(com.klaviyo.analytics.model.ProfileKey.FIRST_NAME.INSTANCE, Utils.dataSerialize(propValue, true));
-						break;
-					case ProfileAttributeKey.IMAGE:
-						properties.put(com.klaviyo.analytics.model.ProfileKey.IMAGE.INSTANCE, Utils.dataSerialize(propValue, true));
-						break;
-					case ProfileAttributeKey.LAST_NAME:
-						properties.put(com.klaviyo.analytics.model.ProfileKey.LAST_NAME.INSTANCE, Utils.dataSerialize(propValue, true));
-						break;
-					case ProfileAttributeKey.LATITUDE:
-						properties.put(com.klaviyo.analytics.model.ProfileKey.LATITUDE.INSTANCE, Utils.dataSerialize(propValue, true));
-						break;
-					case ProfileAttributeKey.LONGITUDE:
-						properties.put(com.klaviyo.analytics.model.ProfileKey.LONGITUDE.INSTANCE, Utils.dataSerialize(propValue, true));
-						break;
-					case ProfileAttributeKey.ORGANIZATION:
-						properties.put(com.klaviyo.analytics.model.ProfileKey.ORGANIZATION.INSTANCE, Utils.dataSerialize(propValue, true));
-						break;
-					case ProfileAttributeKey.PHONE_NUMBER:
-						properties.put(com.klaviyo.analytics.model.ProfileKey.PHONE_NUMBER.INSTANCE, Utils.dataSerialize(propValue, true));
-						break;
-					case ProfileAttributeKey.PUSH_STATE:
-					case ProfileAttributeKey.PUSH_TOKEN:
-						// ignore
-						break;
-					case ProfileAttributeKey.REGION:
-						properties.put(com.klaviyo.analytics.model.ProfileKey.REGION.INSTANCE, Utils.dataSerialize(propValue, true));
-						break;
-					case ProfileAttributeKey.TIMEZONE:
-						properties.put(com.klaviyo.analytics.model.ProfileKey.TIMEZONE.INSTANCE, Utils.dataSerialize(propValue, true));
-						break;
-					case ProfileAttributeKey.TITLE:
-						properties.put(com.klaviyo.analytics.model.ProfileKey.TITLE.INSTANCE, Utils.dataSerialize(propValue, true));
-						break;
-					case ProfileAttributeKey.ZIP:
-						properties.put(com.klaviyo.analytics.model.ProfileKey.ZIP.INSTANCE, Utils.dataSerialize(propValue, true));
-						break;
+				if (propValue === undefined || propValue === null) {
+					continue;
 				}
-				properties.put(keys[i], Utils.dataSerialize(value.properties[keys[i]], true));
+				const nativeKey = PROFILE_PROPERTY_KEYS.has(key) ? toProfileKey(key as ProfileAttributeKey) : null;
+				if (nativeKey) {
+					profile.setProperty(nativeKey, toSerializable(propValue));
+				} else {
+					profile.setProperty(key, toSerializable(propValue));
+				}
 			}
 		}
-		const profile = new com.klaviyo.analytics.model.Profile(value.externalId, value.email, value.phoneNumber, properties);
+
 		if (value.anonymousId) {
 			profile.setAnonymousId(value.anonymousId);
 		}
@@ -147,93 +105,26 @@ export class Klaviyo {
 	}
 
 	static setProfileAttribute(key: ProfileAttributeKey, value: string, customKey?: string) {
-		let nativeKey: com.klaviyo.analytics.model.ProfileKey = null;
-		switch (key) {
-			case ProfileAttributeKey.ADDRESS1:
-				nativeKey = com.klaviyo.analytics.model.ProfileKey.ADDRESS1.INSTANCE;
-				break;
-			case ProfileAttributeKey.ADDRESS2:
-				nativeKey = com.klaviyo.analytics.model.ProfileKey.ADDRESS2.INSTANCE;
-				break;
-			case ProfileAttributeKey.ANONYMOUS_ID:
-				nativeKey = com.klaviyo.analytics.model.ProfileKey.ANONYMOUS_ID.INSTANCE;
-				break;
-			case ProfileAttributeKey.CITY:
-				nativeKey = com.klaviyo.analytics.model.ProfileKey.CITY.INSTANCE;
-				break;
-			case ProfileAttributeKey.COUNTRY:
-				nativeKey = com.klaviyo.analytics.model.ProfileKey.COUNTRY.INSTANCE;
-				break;
-			case ProfileAttributeKey.CUSTOM:
-				nativeKey = new com.klaviyo.analytics.model.ProfileKey.CUSTOM(customKey);
-				break;
-			case ProfileAttributeKey.EMAIL:
-				nativeKey = com.klaviyo.analytics.model.ProfileKey.EMAIL.INSTANCE;
-				break;
-			case ProfileAttributeKey.EXTERNAL_ID:
-				nativeKey = com.klaviyo.analytics.model.ProfileKey.EXTERNAL_ID.INSTANCE;
-				break;
-			case ProfileAttributeKey.FIRST_NAME:
-				nativeKey = com.klaviyo.analytics.model.ProfileKey.FIRST_NAME.INSTANCE;
-				break;
-			case ProfileAttributeKey.IMAGE:
-				nativeKey = com.klaviyo.analytics.model.ProfileKey.IMAGE.INSTANCE;
-				break;
-			case ProfileAttributeKey.LAST_NAME:
-				nativeKey = com.klaviyo.analytics.model.ProfileKey.LAST_NAME.INSTANCE;
-				break;
-			case ProfileAttributeKey.LATITUDE:
-				nativeKey = com.klaviyo.analytics.model.ProfileKey.LATITUDE.INSTANCE;
-				break;
-			case ProfileAttributeKey.LONGITUDE:
-				nativeKey = com.klaviyo.analytics.model.ProfileKey.LONGITUDE.INSTANCE;
-				break;
-			case ProfileAttributeKey.ORGANIZATION:
-				nativeKey = com.klaviyo.analytics.model.ProfileKey.ORGANIZATION.INSTANCE;
-				break;
-			case ProfileAttributeKey.PHONE_NUMBER:
-				nativeKey = com.klaviyo.analytics.model.ProfileKey.PHONE_NUMBER.INSTANCE;
-				break;
-			case ProfileAttributeKey.PUSH_STATE:
-				nativeKey = com.klaviyo.analytics.model.ProfileKey.PUSH_STATE.INSTANCE;
-				break;
-			case ProfileAttributeKey.PUSH_TOKEN:
-				nativeKey = com.klaviyo.analytics.model.ProfileKey.PUSH_TOKEN.INSTANCE;
-				break;
-			case ProfileAttributeKey.REGION:
-				nativeKey = com.klaviyo.analytics.model.ProfileKey.REGION.INSTANCE;
-				break;
-			case ProfileAttributeKey.TIMEZONE:
-				nativeKey = com.klaviyo.analytics.model.ProfileKey.TIMEZONE.INSTANCE;
-				break;
-			case ProfileAttributeKey.TITLE:
-				nativeKey = com.klaviyo.analytics.model.ProfileKey.TITLE.INSTANCE;
-				break;
-			case ProfileAttributeKey.ZIP:
-				nativeKey = com.klaviyo.analytics.model.ProfileKey.ZIP.INSTANCE;
-				break;
-		}
-
+		const nativeKey = toProfileKey(key, customKey);
 		if (!nativeKey) {
 			return;
 		}
-
 		com.klaviyo.analytics.Klaviyo.INSTANCE.setProfileAttribute(nativeKey, Utils.dataSerialize(value, true));
 	}
 
-	static createEvent(event: { name: EventName | (string & {}) }, properties?: { [key: string]: any }, value?: number) {
+	static createEvent(event: { name: EventName | (string & {}); properties?: { [key: string]: any }; value?: number }, properties?: { [key: string]: any }, value?: number) {
 		let name: com.klaviyo.analytics.model.EventMetric;
 		switch (event.name) {
-			case 'Added to Cart':
+			case EventName.ADDED_TO_CART:
 				name = com.klaviyo.analytics.model.EventMetric.ADDED_TO_CART.INSTANCE;
 				break;
-			case 'Opened App':
+			case EventName.OPENED_APP:
 				name = com.klaviyo.analytics.model.EventMetric.OPENED_APP.INSTANCE;
 				break;
-			case 'Started Checkout':
+			case EventName.STARTED_CHECKOUT:
 				name = com.klaviyo.analytics.model.EventMetric.STARTED_CHECKOUT.INSTANCE;
 				break;
-			case 'Viewed Product':
+			case EventName.VIEWED_PRODUCT:
 				name = com.klaviyo.analytics.model.EventMetric.VIEWED_PRODUCT.INSTANCE;
 				break;
 			default:
@@ -241,17 +132,105 @@ export class Klaviyo {
 				break;
 		}
 
-		let nativeEvent: com.klaviyo.analytics.model.Event;
-		if (properties && typeof properties === 'object') {
-			const props = Utils.dataSerialize(properties, true);
-			nativeEvent = new com.klaviyo.analytics.model.Event(name, props);
-		} else {
-			nativeEvent = new com.klaviyo.analytics.model.Event(name);
+		const nativeEvent = new com.klaviyo.analytics.model.Event(name);
+		const props = event.properties ?? properties;
+		if (props && typeof props === 'object') {
+			const keys = Object.keys(props);
+			for (let i = 0; i < keys.length; i++) {
+				const propValue = props[keys[i]];
+				if (propValue !== undefined && propValue !== null) {
+					nativeEvent.setProperty(keys[i], toSerializable(propValue));
+				}
+			}
 		}
 
-		if (typeof value === 'number') {
-			nativeEvent.setValue(double(value));
+		const eventValue = typeof event.value === 'number' ? event.value : value;
+		if (typeof eventValue === 'number') {
+			nativeEvent.setValue(java.lang.Double.valueOf(eventValue));
 		}
 		com.klaviyo.analytics.Klaviyo.INSTANCE.createEvent(nativeEvent);
 	}
+}
+
+const PROFILE_PROPERTY_KEYS = new Set<string>([
+	ProfileAttributeKey.ADDRESS1,
+	ProfileAttributeKey.ADDRESS2,
+	ProfileAttributeKey.CITY,
+	ProfileAttributeKey.COUNTRY,
+	ProfileAttributeKey.FIRST_NAME,
+	ProfileAttributeKey.IMAGE,
+	ProfileAttributeKey.LAST_NAME,
+	ProfileAttributeKey.LATITUDE,
+	ProfileAttributeKey.LONGITUDE,
+	ProfileAttributeKey.ORGANIZATION,
+	ProfileAttributeKey.REGION,
+	ProfileAttributeKey.TIMEZONE,
+	ProfileAttributeKey.TITLE,
+	ProfileAttributeKey.ZIP,
+]);
+
+function toSerializable(value: any): java.io.Serializable {
+	if (typeof value === 'number') {
+		return java.lang.Double.valueOf(value);
+	}
+	if (typeof value === 'boolean') {
+		return java.lang.Boolean.valueOf(value);
+	}
+	return Utils.dataSerialize(value, true);
+}
+
+function setProfileProperty(profile: com.klaviyo.analytics.model.Profile, key: ProfileAttributeKey, value: string | number) {
+	if (value === undefined || value === null) {
+		return;
+	}
+	profile.setProperty(toProfileKey(key), toSerializable(value));
+}
+
+function toProfileKey(key: ProfileAttributeKey, customKey?: string): com.klaviyo.analytics.model.ProfileKey {
+	const keys = com.klaviyo.analytics.model.ProfileKey;
+	switch (key) {
+		case ProfileAttributeKey.ADDRESS1:
+			return keys.ADDRESS1.INSTANCE;
+		case ProfileAttributeKey.ADDRESS2:
+			return keys.ADDRESS2.INSTANCE;
+		case ProfileAttributeKey.ANONYMOUS_ID:
+			return keys.ANONYMOUS_ID.INSTANCE;
+		case ProfileAttributeKey.CITY:
+			return keys.CITY.INSTANCE;
+		case ProfileAttributeKey.COUNTRY:
+			return keys.COUNTRY.INSTANCE;
+		case ProfileAttributeKey.CUSTOM:
+			return customKey ? new keys.CUSTOM(customKey) : null;
+		case ProfileAttributeKey.EMAIL:
+			return keys.EMAIL.INSTANCE;
+		case ProfileAttributeKey.EXTERNAL_ID:
+			return keys.EXTERNAL_ID.INSTANCE;
+		case ProfileAttributeKey.FIRST_NAME:
+			return keys.FIRST_NAME.INSTANCE;
+		case ProfileAttributeKey.IMAGE:
+			return keys.IMAGE.INSTANCE;
+		case ProfileAttributeKey.LAST_NAME:
+			return keys.LAST_NAME.INSTANCE;
+		case ProfileAttributeKey.LATITUDE:
+			return keys.LATITUDE.INSTANCE;
+		case ProfileAttributeKey.LONGITUDE:
+			return keys.LONGITUDE.INSTANCE;
+		case ProfileAttributeKey.ORGANIZATION:
+			return keys.ORGANIZATION.INSTANCE;
+		case ProfileAttributeKey.PHONE_NUMBER:
+			return keys.PHONE_NUMBER.INSTANCE;
+		case ProfileAttributeKey.PUSH_STATE:
+			return keys.PUSH_STATE.INSTANCE;
+		case ProfileAttributeKey.PUSH_TOKEN:
+			return keys.PUSH_TOKEN.INSTANCE;
+		case ProfileAttributeKey.REGION:
+			return keys.REGION.INSTANCE;
+		case ProfileAttributeKey.TIMEZONE:
+			return keys.TIMEZONE.INSTANCE;
+		case ProfileAttributeKey.TITLE:
+			return keys.TITLE.INSTANCE;
+		case ProfileAttributeKey.ZIP:
+			return keys.ZIP.INSTANCE;
+	}
+	return null;
 }

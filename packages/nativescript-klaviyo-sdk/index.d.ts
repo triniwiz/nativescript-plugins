@@ -1,3 +1,7 @@
+import { EventName, ProfileAttributeKey } from './common';
+
+export { EventName, ProfileAttributeKey } from './common';
+
 export interface Location {
 	latitude?: number;
 	longitude?: number;
@@ -11,9 +15,10 @@ export interface Location {
 }
 
 export interface Profile {
-	email: string;
-	externalId: string;
-	phoneNumber: string;
+	email?: string;
+	externalId?: string;
+	phoneNumber?: string;
+	/** Android only. The iOS SDK manages the anonymous ID itself. */
 	anonymousId?: string;
 	firstName?: string;
 	lastName?: string;
@@ -21,15 +26,18 @@ export interface Profile {
 	title?: string;
 	image?: string;
 	location?: Location;
-	properties?: { [key: string]: string };
+	/** Extra profile properties. Keys that match a `ProfileAttributeKey` value set that attribute; other keys are custom properties. */
+	properties?: { [key: string]: any };
 }
 
 export class Klaviyo {
 	static initialize(key: string);
 
-	static handleIntent(value);
+	/** Android only. Pass an `android.content.Intent`, or an event object with an `intent` property. */
+	static handleIntent(value: any): void;
 
-	static handleNotification(message, deepLink?: (string) => void): boolean;
+	/** iOS only. Pass a `UNNotificationResponse`. Always returns `false` on Android. */
+	static handleNotification(message: any, deepLink?: (url: string) => void): boolean;
 
 	static registerForInAppForms();
 
@@ -55,5 +63,5 @@ export class Klaviyo {
 
 	static setProfileAttribute(key: ProfileAttributeKey, value: string, customKey?: string);
 
-	static createEvent(event: { name: 'Opened App' | 'Viewed Product' | 'Added to Cart' | 'Started Checkout' | (string & {}); properties?: { [key: string]: any }; value?: number });
+	static createEvent(event: { name: EventName | 'Opened App' | 'Viewed Product' | 'Added to Cart' | 'Started Checkout' | (string & {}); properties?: { [key: string]: any }; value?: number }): void;
 }
