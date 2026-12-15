@@ -1,5 +1,5 @@
-import { Application, Color, Screen } from '@nativescript/core';
-import { ToolTipConfig } from './common';
+import { Application, Color } from '@nativescript/core';
+import { ToolTipConfig, normalizePosition } from './common';
 
 function lazy<T>(action: () => T): () => T {
 	let _value: T;
@@ -34,7 +34,7 @@ export class ToolTip {
 		}
 
 		if (config.width) {
-			this.builder.setWidth(config.width * Screen.mainScreen.scale);
+			this.builder.setWidth(Math.round(config.width));
 		}
 
 		if (typeof config.padding === 'number') {
@@ -86,7 +86,7 @@ export class ToolTip {
 			);
 		}
 
-		switch (this.config.position) {
+		switch (normalizePosition(this.config.position)) {
 			case 'left':
 				this.builder.setArrowOrientation(ORIENTATION_RIGHT());
 				break;
@@ -104,31 +104,35 @@ export class ToolTip {
 				break;
 		}
 
-		this.tip = this.builder.build();
 	}
 
 	show() {
-		const isNative = this.view instanceof android.view.View;
-		switch (this.config.position) {
+		const anchor = this.view instanceof android.view.View ? this.view : this.view.nativeView;
+		if (!anchor) {
+			return;
+		}
+		this.tip?.dismiss();
+		this.tip = this.builder.build();
+		switch (normalizePosition(this.config.position)) {
 			case 'left':
-				this.builder.build().showAlignLeft(isNative ? this.view : this.view.nativeView);
+				this.tip.showAlignLeft(anchor);
 				break;
 			case 'right':
-				this.builder.build().showAlignRight(isNative ? this.view : this.view.nativeView);
+				this.tip.showAlignRight(anchor);
 				break;
 			case 'bottom':
-				this.builder.build().showAlignBottom(isNative ? this.view : this.view.nativeView);
+				this.tip.showAlignBottom(anchor);
 				break;
 			case 'top':
-				this.builder.build().showAlignTop(isNative ? this.view : this.view.nativeView);
+				this.tip.showAlignTop(anchor);
 				break;
 			default:
-				this.builder.build().show(isNative ? this.view : this.view.nativeView);
+				this.tip.show(anchor);
 				break;
 		}
 	}
 
 	hide() {
-		this.tip.dismiss();
+		this.tip?.dismiss();
 	}
 }
