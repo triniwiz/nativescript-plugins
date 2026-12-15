@@ -51,7 +51,7 @@ public class NSCAccelerometer: NSObject {
     }
     public var sensorDelay = NSCAccelerometerSensorDelay.Normal {
         didSet {
-            NSCAccelerometer.accManager.deviceMotionUpdateInterval = sensorDelay.value
+            NSCAccelerometer.accManager.accelerometerUpdateInterval = sensorDelay.value
         }
     }
     private var isListeningForUpdates = false
