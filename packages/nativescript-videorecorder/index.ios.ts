@@ -8,34 +8,19 @@ import { File, knownFolders, path as nsPath } from '@nativescript/core';
 let listener;
 
 export class VideoRecorder extends VideoRecorderBase {
-	public requestPermissions(explanation?: string): Promise<void> {
-		return new Promise(async (resolve, reject) => {
-			const cameraPermissionStatus = AVCaptureDevice.authorizationStatusForMediaType(AVMediaTypeVideo);
-			const audioPermissionStatus = AVCaptureDevice.authorizationStatusForMediaType(AVMediaTypeAudio);
-			let authStatus = cameraPermissionStatus === AVAuthorizationStatus.Authorized && audioPermissionStatus === AVAuthorizationStatus.Authorized;
-			if (cameraPermissionStatus === AVAuthorizationStatus.NotDetermined) {
-				try {
-					await this.requestCameraPermission();
-					authStatus = true;
-				} catch (e) {
-					authStatus = false;
-				}
-			}
-
-			if (audioPermissionStatus === AVAuthorizationStatus.NotDetermined) {
-				try {
-					await this.requestAudioPermission();
-					authStatus = true;
-				} catch (e) {
-					authStatus = false;
-				}
-			}
-			if (authStatus) {
-				resolve();
-			} else {
-				reject();
-			}
-		});
+	public async requestPermissions(explanation?: string): Promise<void> {
+		const camera = AVCaptureDevice.authorizationStatusForMediaType(AVMediaTypeVideo);
+		if (camera === AVAuthorizationStatus.NotDetermined) {
+			await this.requestCameraPermission();
+		} else if (camera !== AVAuthorizationStatus.Authorized) {
+			throw new Error('Camera permission denied');
+		}
+		const audio = AVCaptureDevice.authorizationStatusForMediaType(AVMediaTypeAudio);
+		if (audio === AVAuthorizationStatus.NotDetermined) {
+			await this.requestAudioPermission();
+		} else if (audio !== AVAuthorizationStatus.Authorized) {
+			throw new Error('Microphone permission denied');
+		}
 	}
 
 	private requestCameraPermission(): Promise<void> {
@@ -211,64 +196,53 @@ class UIImagePickerControllerDelegateImpl extends NSObject implements UIImagePic
 	}
 
 	imagePickerControllerDidFinishPickingMediaWithInfo(picker: any /*UIImagePickerController*/, info: any /*NSDictionary<string, any>*/) {
-		if (info) {
-			let currentDate: Date = new Date();
-			if (this._saveToGallery) {
-				let source = info.objectForKey(UIImagePickerControllerMediaURL);
-				if (this._format === VideoFormat.MP4) {
-					let asset = AVAsset.assetWithURL(source);
-					let preset = this._hd ? AVAssetExportPresetHighestQuality : AVAssetExportPresetLowQuality;
-					let session = AVAssetExportSession.exportSessionWithAssetPresetName(asset, preset);
-					session.outputFileType = AVFileTypeMPEG4;
-					let fileName = `VID_${+new Date()}.mp4`;
-					let path = nsPath.join(knownFolders.documents().path, fileName);
-					let nativePath = NSURL.fileURLWithPath(path);
-					session.outputURL = nativePath;
-					session.exportAsynchronouslyWithCompletionHandler(() => {
-						const assetLibrary = ALAssetsLibrary.new();
-						assetLibrary.writeVideoAtPathToSavedPhotosAlbumCompletionBlock(nativePath, (file, error) => {
-							if (!error) {
-								this._resolve({ file: file.path });
-							} else {
-								File.fromPath(path).removeSync();
-								this._reject(error.localizedDescription);
-							}
-						});
-					});
-				} else {
-					const assetLibrary = ALAssetsLibrary.new();
-					assetLibrary.writeVideoAtPathToSavedPhotosAlbumCompletionBlock(source, (file, error) => {
-						if (!error) {
-							this._resolve({ file: file.path });
-						} else {
-							this._reject(error.localizedDescription);
-						}
-					});
-				}
-			} else {
-				const source = info.objectForKey(UIImagePickerControllerMediaURL);
-				if (this._format === VideoFormat.MP4) {
-					const asset = AVAsset.assetWithURL(source);
-					const preset = this._hd ? AVAssetExportPresetHighestQuality : AVAssetExportPresetLowQuality;
-					const session = AVAssetExportSession.exportSessionWithAssetPresetName(asset, preset);
-					session.outputFileType = AVFileTypeMPEG4;
-					const fileName = `VID_${+new Date()}.mp4`;
-					const path = nsPath.join(knownFolders.documents().path, fileName);
-					session.outputURL = NSURL.fileURLWithPath(path);
-					session.exportAsynchronouslyWithCompletionHandler(() => {
-						if (session.error) {
-							this._reject(session.error.localizedDescription);
-						} else {
-							File.fromPath(source.path).removeSync();
-							this._resolve({ file: path });
-						}
-					});
-				} else {
-					this._resolve({ file: source.path });
-				}
-			}
-			picker.presentingViewController.dismissViewControllerAnimatedCompletion(true, null);
-			listener = null;
+		picker.presentingViewController.dismissViewControllerAnimatedCompletion(true, null);
+		listener = null;
+		const source: NSURL = info?.objectForKey(UIImagePickerControllerMediaURL);
+		if (!source) {
+			this._reject({ event: 'failed' });
+			return;
 		}
+
+		const finish = (path: string) => {
+			if (!this._saveToGallery) {
+				this._resolve({ file: path });
+				return;
+			}
+			PHPhotoLibrary.sharedPhotoLibrary().performChangesCompletionHandler(
+				() => {
+					PHAssetChangeRequest.creationRequestForAssetFromVideoAtFileURL(NSURL.fileURLWithPath(path));
+				},
+				(success, error) => {
+					if (success) {
+						this._resolve({ file: path });
+					} else {
+						this._reject(error?.localizedDescription ?? 'Failed to save the video to the photo library');
+					}
+				}
+			);
+		};
+
+		if (this._format !== VideoFormat.MP4) {
+			finish(source.path);
+			return;
+		}
+
+		const asset = AVAsset.assetWithURL(source);
+		const preset = this._hd ? AVAssetExportPresetHighestQuality : AVAssetExportPresetLowQuality;
+		const session = AVAssetExportSession.exportSessionWithAssetPresetName(asset, preset);
+		session.outputFileType = AVFileTypeMPEG4;
+		const path = nsPath.join(knownFolders.documents().path, `VID_${Date.now()}.mp4`);
+		session.outputURL = NSURL.fileURLWithPath(path);
+		session.exportAsynchronouslyWithCompletionHandler(() => {
+			if (session.error) {
+				this._reject(session.error.localizedDescription);
+				return;
+			}
+			try {
+				File.fromPath(source.path).removeSync();
+			} catch (e) {}
+			finish(path);
+		});
 	}
 }
