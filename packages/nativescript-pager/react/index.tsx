@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { ItemsSource, Pager as NativeScriptPager, PagerItem as NativeScriptPagerItem } from '../';
+import type { Indicator } from '../common';
 import { registerElement } from 'react-nativescript';
 import { Orientation } from '../';
 registerElement('pager', () => require('../').Pager);
@@ -11,25 +12,31 @@ import { render as RNSRender, unmountComponentAtNode, NSVRoot, NSVElement, ViewA
 
 export declare type PagerAttributes = ViewAttributes & {
     items?: any;
-    selectedIndex: number;
+    selectedIndex?: number;
     onItemLoading?: (args: any) => void;
     itemIdGenerator?: (item: any, index: number, items: any) => number;
     itemTemplate?: string | Template;
     itemTemplateSelector?: string | ((item: any, index: number, items: any) => string);
     itemTemplates?: string | KeyedTemplate[];
-    canGoRight: boolean;
-    canGoLeft: boolean;
-    spacing: CoreTypes.PercentLengthType | string;
-    peaking: CoreTypes.PercentLengthType | string;
-    perPage: number;
-    orientation: Orientation;
-    transformers: string;
-    loadMoreCount: number;
-    disableSwipe: boolean;
-    indicator: any
-    showIndicator: boolean;
-    indicatorColor: Color | string;
-    indicatorSelectedColor: Color | string;
+    spacing?: CoreTypes.PercentLengthType | string;
+    peaking?: CoreTypes.PercentLengthType | string;
+    perPage?: number;
+    orientation?: Orientation;
+    transformer?: string;
+    /** @deprecated Use `transformer`. */
+    transformers?: string;
+    loadMoreCount?: number;
+    disableSwipe?: boolean;
+    disableAnimation?: boolean;
+    circularMode?: boolean;
+    autoPlay?: boolean;
+    autoPlayDelay?: number;
+    enableEvents?: boolean;
+    pagesCount?: number;
+    indicator?: Indicator | `${Indicator}`;
+    showIndicator?: boolean;
+    indicatorColor?: Color | string;
+    indicatorSelectedColor?: Color | string;
     ios?: any;
     android?: any;
 };
@@ -46,11 +53,11 @@ type OwnProps = {
 
     onSelectedIndexChange?(args: any): void;
     onSelectedIndexChanged?(args: any): void;
-    scroll?(args: any): void;
-    swipe?(args: any): void;
-    swipeStart?(args: any): void;
-    swipeOver?(args: any): void;
-    swipeEnd?(args: any): void;
+    onScroll?(args: any): void;
+    onSwipe?(args: any): void;
+    onSwipeStart?(args: any): void;
+    onSwipeOver?(args: any): void;
+    onSwipeEnd?(args: any): void;
 
     onLoadMoreItems?: (args: any) => void;
     _debug?: {
@@ -127,7 +134,6 @@ export class _Pager extends React.Component<Props, State> {
 
             if (onCellFirstLoad) onCellFirstLoad(rootKeyAndRef.nativeView);
         } else {
-            console.log(`[Pager] existing view: `, view);
             if (onCellRecycle) onCellRecycle(view as CellViewContainer);
 
             const { rootKey, nativeView } = this.argsViewToRootKeyAndRef.get(view);
@@ -164,7 +170,6 @@ export class _Pager extends React.Component<Props, State> {
             throw new Error("Unable to get ref to Pager");
         }
 
-        console.log(`[Pager] no existing view.`);
         const rootKey: string = `Pager-${node._domId}-${this.roots.size.toString()}`;
 
         const root = new NSVRoot<View>();
@@ -200,7 +205,6 @@ export class _Pager extends React.Component<Props, State> {
                 itemTemplates.push({
                     key,
                     createView: () => {
-                        console.log(`[Pager] item template "${key}"`);
                         const rootKeyAndRef: RootKeyAndTNSView = this.renderNewRoot(placeholderItem, cellFactory);
                         this.argsViewToRootKeyAndRef.set(rootKeyAndRef.nativeView, rootKeyAndRef);
 
@@ -224,7 +228,6 @@ export class _Pager extends React.Component<Props, State> {
 
 
     render() {
-        console.log(`Pager's render()`);
         const {
             // Only used by the class component; not the JSX element.
             forwardedRef,
@@ -232,9 +235,14 @@ export class _Pager extends React.Component<Props, State> {
             _debug,
             cellFactories,
             cellFactory,
+            transformers,
 
             ...rest
         } = this.props;
+
+        if (rest.transformer === undefined && transformers !== undefined) {
+            rest.transformer = transformers;
+        }
 
         return (
             // React.createElement('pager',{

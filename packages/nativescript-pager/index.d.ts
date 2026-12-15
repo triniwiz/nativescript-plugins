@@ -1,7 +1,7 @@
 import {View} from '@nativescript/core';
 import {PagerBase, PagerItem} from './common';
 
-export {ItemsSource, PagerError, PagerLog, PagerItem} from './common';
+export {ItemsSource, PagerError, PagerLog, PagerItem, Indicator, Transformer, ItemEventData} from './common';
 export type Orientation = 'horizontal' | 'vertical';
 
 export declare class Pager extends PagerBase {

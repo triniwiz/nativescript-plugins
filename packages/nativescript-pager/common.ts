@@ -97,7 +97,7 @@ export abstract class PagerBase extends ContainerView implements AddChildFromBui
 	public showIndicator: boolean;
 	public indicatorColor: Color | string;
 	public indicatorSelectedColor: Color | string;
-	public enableEvents = false;
+	public enableEvents: boolean;
 	// TODO: get rid of such hacks.
 	public static knownFunctions = ['itemTemplateSelector', 'itemIdGenerator']; // See component-builder.ts isKnownFunction
 
@@ -420,6 +420,14 @@ export const selectedIndexProperty = new CoercibleProperty<PagerBase, number>({
 	name: 'selectedIndex',
 	defaultValue: -1,
 	affectsLayout: global.isIOS,
+	valueChanged: (target, oldValue, newValue) => {
+		target.notify({
+			eventName: PagerBase.selectedIndexChangedEvent,
+			object: target,
+			oldIndex: oldValue,
+			newIndex: newValue,
+		});
+	},
 	coerceValue: (target, value) => {
 		let items = target._childrenCount;
 		if (items) {
@@ -542,6 +550,13 @@ export const showIndicatorProperty = new Property<PagerBase, boolean>({
 	valueConverter: booleanConverter,
 });
 showIndicatorProperty.register(PagerBase);
+
+export const enableEventsProperty = new Property<PagerBase, boolean>({
+	name: 'enableEvents',
+	defaultValue: false,
+	valueConverter: booleanConverter,
+});
+enableEventsProperty.register(PagerBase);
 
 export const autoPlayProperty = new Property<PagerBase, boolean>({
 	name: 'autoPlay',
