@@ -93,3 +93,15 @@ declare class ToastStyle extends NSObject {
 declare var Toast_SwiftVersionNumber: number;
 
 declare var Toast_SwiftVersionString: interop.Reference<number>;
+
+interface UIView {
+  toastViewForMessageTitleImageStyleError(message: string, title: string, image: UIImage, style: ToastStyle): UIView;
+
+  showToastDurationPositionCompletionOffset(toast: UIView, duration: number, position: ToastPosition, completion: (didTap: boolean) => void, offset: CGPoint): void;
+
+  hideToast(toast?: UIView): void;
+
+  hideAllToastsWithIncludeActivityClearQueue(includeActivity: boolean, clearQueue: boolean): void;
+
+  makeToastWithOffset(message: string, offset: CGPoint): void;
+}
