@@ -319,6 +319,8 @@ declare module com {
 					public static init(param0: globalAndroid.content.Context): void;
 					public static hasItem(param0: string, param1: com.github.triniwiz.imagecacheit.ImageCache.Callback): void;
 					public static getItem(param0: string, param1: java.util.Map<string,string>, param2: com.github.triniwiz.imagecacheit.ImageCache.Callback): void;
+					public static getItemWithHeaders(param0: string, param1: java.util.Map<string,string>, param2: com.github.triniwiz.imagecacheit.ImageCache.Callback): void;
+					public static deleteItem(param0: string, param1: com.github.triniwiz.imagecacheit.ImageCache.Callback): void;
 					public constructor();
 					public static clear(): void;
 				}

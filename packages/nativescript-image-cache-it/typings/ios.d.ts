@@ -96,6 +96,10 @@ declare class NSCImageCacheItView extends SDAnimatedImageView {
 
 	color: UIColor;
 
+	decodeHeight: number;
+
+	decodeWidth: number;
+
 	errorHolder: UIImage;
 
 	fallback: UIImage;
