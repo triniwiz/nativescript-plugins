@@ -9,6 +9,8 @@ export class SSE extends BaseSSE {
   private readonly _es: any;
   private lastEventId: string;
   private _eventListeners: any;
+  private _closed = false;
+  private _reconnectTimer: any;
 
   constructor(url: string, headers: any = {}) {
     super(url, headers);
@@ -33,7 +35,7 @@ export class SSE extends BaseSSE {
       })
     });
     this._es.onComplete((statusCode, shouldReconnect, err) => {
-      if (err) {
+      if (err && !this._closed) {
         owner.events.notify({
           eventName: 'onError',
           object: fromObject({
@@ -41,17 +43,28 @@ export class SSE extends BaseSSE {
           })
         });
       }
-      this._eventListeners[err ? "error" : "close"]?.forEach((handler) => {
-        handler(err
-          ? {error: err.localizedDescription}
-          : {willReconnect: shouldReconnect}
-        );
-      })
+      if (err && !this._closed) {
+        this._eventListeners.error?.forEach((handler) => {
+          handler({error: err.localizedDescription});
+        });
+      }
+      this._eventListeners.close?.forEach((handler) => {
+        handler({willReconnect: !this._closed});
+      });
 
-      // NOTE we are not using the shouldReconnect boolean here
-      // so that we match how the android implementation works
-      setTimeout(() => {
-        this._es.connectWithLastEventId(this.lastEventId);
+      if (this._closed) {
+        return;
+      }
+      owner.events.notify({
+        eventName: 'willReconnect',
+        object: fromObject({willReconnect: true})
+      });
+      // Reconnects regardless of shouldReconnect to match Android.
+      this._reconnectTimer = setTimeout(() => {
+        this._reconnectTimer = undefined;
+        if (!this._closed) {
+          this._es.connectWithLastEventId(this.lastEventId ?? "");
+        }
       }, 2000);
     });
     this._es.onOpen(() => {
@@ -107,11 +120,17 @@ export class SSE extends BaseSSE {
 
   public connect(): void {
     if (!this._es) return;
-    this._es.connectWithLastEventId("");
+    this._closed = false;
+    this._es.connectWithLastEventId(this.lastEventId ?? "");
   }
 
   public close(): void {
     if (!this._es) return;
+    this._closed = true;
+    if (this._reconnectTimer !== undefined) {
+      clearTimeout(this._reconnectTimer);
+      this._reconnectTimer = undefined;
+    }
     this._es.disconnect();
   }
 }
