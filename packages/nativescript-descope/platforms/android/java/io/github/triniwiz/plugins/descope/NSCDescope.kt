@@ -78,16 +78,10 @@ class NSCDescope(private val context: Context) {
     val uri = uriBuilder.build()
 
     if (!isStarted && isStarting.value == false) {
-      isStarting.observeForever(object : Observer<Boolean> {
-        override fun onChanged(value: Boolean) {
-          init(context)
-          if (!value && isStarted) {
-            launchUri(context, uri, callback)
-            isStarting.removeObserver(this)
-          }
-        }
-      })
-    } else if (isStarting.value == true) {
+      init(context)
+    }
+
+    if (isStarting.value == true) {
       isStarting.observeForever(object : Observer<Boolean> {
         override fun onChanged(value: Boolean) {
           if (!value) {
@@ -154,7 +148,7 @@ class NSCDescope(private val context: Context) {
         ?: // Do nothing as service connection is not supported.
         return
       isStarting.value = true
-      CustomTabsClient.bindCustomTabsService(
+      val bound = CustomTabsClient.bindCustomTabsService(
         context,
         packageName,
         object : CustomTabsServiceConnection() {
@@ -184,6 +178,9 @@ class NSCDescope(private val context: Context) {
           }
         }
       )
+      if (!bound) {
+        isStarting.value = false
+      }
     }
 
     private val customTabsCallback: CustomTabsCallback = object : CustomTabsCallback() {
@@ -201,25 +198,25 @@ class NSCDescope(private val context: Context) {
 }
 
 private fun launchUri(context: Context, uri: Uri, callback: NSCDescope.Callback) {
-  if (NSCDescope.customTabsSession == null) {
-    // todo
-    return
-  }
+  NSCDescope.currentCallback = callback
 
-  val customTabsIntent = CustomTabsIntent.Builder()
-    .setSession(NSCDescope.customTabsSession!!)
+  val builder = CustomTabsIntent.Builder()
+  NSCDescope.customTabsSession?.let { builder.setSession(it) }
+  val customTabsIntent = builder
     .setUrlBarHidingEnabled(true)
     .setShowTitle(true)
     .setShareState(CustomTabsIntent.SHARE_STATE_OFF)
     .build()
 
-  if (Build.VERSION.SDK_INT >= 30) {
-    customTabsIntent.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK and Intent.FLAG_ACTIVITY_REQUIRE_NON_BROWSER)
-  } else {
+  if (context !is android.app.Activity) {
     customTabsIntent.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
   }
 
-  customTabsIntent.launchUrl(context, uri)
+  try {
+    customTabsIntent.launchUrl(context, uri)
+  } catch (e: Exception) {
+    callback.onError()
+  }
 }
 
 private class EncryptedStorage(context: Context) {

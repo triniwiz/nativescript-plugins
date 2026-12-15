@@ -43,20 +43,8 @@ export class DescopeNative {
 	static startFlow(flowUrl: string, deepLinkUrl: string, backupCustomScheme: string, codeChallenge: string): Promise<string> {
 		return new Promise((resolve, reject) => {
 			try {
-				DescopeNative.getInstance()[native_].startFlow(
-					flowUrl,
-					deepLinkUrl,
-					backupCustomScheme,
-					codeChallenge,
-					new io.github.triniwiz.plugins.descope.NSCDescope.Callback({
-						onSuccess() {
-							resolve('');
-						},
-						onError(error) {
-							reject(error?.getMessage?.());
-						},
-					}),
-				);
+				DescopeNative.getInstance()[native_].startFlow(flowUrl, deepLinkUrl ?? '', backupCustomScheme ?? '', codeChallenge, createCallback(reject));
+				resolve('');
 			} catch (error) {
 				reject(error);
 			}
@@ -65,7 +53,7 @@ export class DescopeNative {
 	static resumeFlow(flowUrl: string, incomingUrl: string): Promise<void> {
 		return new Promise((resolve, reject) => {
 			try {
-				DescopeNative.getInstance()[native_].resumeFlow(flowUrl, incomingUrl);
+				DescopeNative.getInstance()[native_].resumeFlow(flowUrl, incomingUrl, createCallback(reject));
 				resolve();
 			} catch (error) {
 				reject(error);
@@ -85,7 +73,7 @@ export class DescopeNative {
 	static saveItem(key: string, value: string): Promise<string> {
 		return new Promise((resolve, reject) => {
 			try {
-				resolve(DescopeNative.getInstance()[native_].saveItemE(key, value));
+				resolve(DescopeNative.getInstance()[native_].saveItem(key, value));
 			} catch (error) {
 				reject(error);
 			}
@@ -95,10 +83,19 @@ export class DescopeNative {
 	static removeItem(key: string): Promise<string> {
 		return new Promise((resolve, reject) => {
 			try {
-				resolve(DescopeNative.getInstance()[native_].removeItemError(key));
+				resolve(DescopeNative.getInstance()[native_].removeItem(key));
 			} catch (error) {
 				reject(error);
 			}
 		});
 	}
+}
+
+function createCallback(reject: (reason?: any) => void) {
+	return new io.github.triniwiz.plugins.descope.NSCDescope.Callback({
+		onSuccess() {},
+		onError() {
+			reject(new Error('Failed to open the flow'));
+		},
+	});
 }

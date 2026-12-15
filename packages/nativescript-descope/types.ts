@@ -138,18 +138,15 @@ export interface DescopeFlow {
 	 * If the user has an **active session** and this function was provided with `FlowAuthentication`,
 	 * this flow will run with the user logged in.
 	 *
-	 * For Android only, you can provide a backup custom scheme. The custom scheme will be used
-	 * only for users whose default browser doesn't open App Links automatically, such as Opera.
+	 * `deepLinkUrl` is the URL Descope redirects to when the flow completes. On Android it must be
+	 * an App Link handled by the app, and the incoming URL must be passed to [exchange]. On iOS a
+	 * custom-scheme URL is used as the authentication session callback; for http(s) URLs or when
+	 * omitted, a built-in callback is used.
 	 *
-	 * The flow screens are presented in a sandboxed browser view that's displayed by this
-	 * function call. The function then waits until the authentication completed successfully,
-	 * at which point it will return an [JwtResponse] as in all other
-	 * authentication functions. Provide this call with a [flowUrl] where the flow
-	 * is hosted, and optionally a [deepLinkUrl] if targeting Android. This is the URL
-	 * that needs to be called by Descope in order to return a result from the flow.
-	 * This result URI should then be processed by the [exchange] function.
+	 * `backupCustomScheme` is Android only. It is used for users whose default browser doesn't open
+	 * App Links automatically, such as Opera.
 	 */
-	start(flowUrl: string, deepLinkUrl: string, backupCustomScheme?: string, authentication?: FlowAuthentication): Promise<SdkResponse<JWTResponse>>;
+	start(flowUrl: string, deepLinkUrl?: string, backupCustomScheme?: string, authentication?: FlowAuthentication): Promise<SdkResponse<JWTResponse>>;
 	/**
 	 * Resumes an ongoing flow after a redirect back to the app with an [incomingUri].
 	 * This is required for *Magic Link only* at this stage.

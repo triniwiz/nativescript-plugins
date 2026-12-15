@@ -45,7 +45,7 @@ active session of the session manager.
 ```ts
 import { Descope } from '@triniwiz/nativescript-descope';
 
-const resp = await Descope.otp.email.verify('andy@example.com', '123456');
+const resp = await Descope.otp.verify.email('andy@example.com', '123456');
 Descope.sessionManager.manageSession(resp.data);
 ```
 
@@ -73,8 +73,8 @@ import { Descope } from '@triniwiz/nativescript-descope';
 await Descope.sessionManager.loadSession();
 
 // Logout a session
-await descope.logout(session.refreshJwt);
-await clearSession(resp.data);
+await Descope.logout(Descope.sessionManager.session.refreshJwt);
+await Descope.sessionManager.clearSession();
 ```
 
 ### Accessing the Session
@@ -115,8 +115,8 @@ That code might look something like this
 // assuming 401 is returned ONLY when the session JWT is invalid
 if (error.status === 401) {
 	try {
-		const resp = await descope.refresh(Descope.sessionManager.session.refreshJwt);
-		await updateTokens(resp.data.sessionJwt, resp.data.refreshJwt);
+		const resp = await Descope.refresh(Descope.sessionManager.session.refreshJwt);
+		await Descope.sessionManager.updateTokens(resp.data.sessionJwt, resp.data.refreshJwt);
 
 		// you can now retry the original request
 		// NEED TO MAKE SURE THAT THIS RETRY IS ONLY PERFORMED ONCE
@@ -230,14 +230,14 @@ import { registerUniversalLinkCallback } from '@nativescript-community/universal
 registerUniversalLinkCallback((url) => {
 	if (url === 'my-deep-link-for-authenticating') {
 		try {
-			await flow.exchange(event.url); // Call exchange to complete the flow
+			await Descope.flow.exchange(url); // Call exchange to complete the flow
 		} catch (e) {
 			// Handle errors here
 		}
 	} else if (url === 'my-deep-link-for-magic-links') {
 		// Adding the magic link handling here
 		try {
-			await flow.resume(url); // Resume the flow after returning from a magic link
+			await Descope.flow.resume(url); // Resume the flow after returning from a magic link
 		} catch (e) {
 			// Handle errors here
 		}

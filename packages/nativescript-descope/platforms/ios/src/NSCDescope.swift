@@ -52,6 +52,7 @@ public class NSCDescope: NSObject {
     private let keychainStore = KeychainStore()
     private let defaultContextProvider = DefaultContextProvider()
     private var sessions: [ASWebAuthenticationSession] = []
+    private var currentFlowCallback: FlowCallback?
    
 
     // Flow
@@ -75,10 +76,12 @@ public class NSCDescope: NSObject {
             return
         }
 
+        let flowCallback = FlowCallback(deepLinkURL)
         do {
-            let initialURL = try prepareInitialRequest(for: flowURL, with: codeChallenge)
+            let initialURL = try prepareInitialRequest(for: flowURL, with: codeChallenge, callbackURL: flowCallback.url)
+            currentFlowCallback = flowCallback
             Task { @MainActor in
-                await self.startFlow(initialURL, callback)
+                await self.startFlow(initialURL, flowCallback, callback)
             }
         } catch {
             callback(nil, NSCDescopeError.flowSetup(error) as NSError)
@@ -100,16 +103,17 @@ public class NSCDescope: NSObject {
         guard let resumeURL = components.url else {
             throw NSCDescopeError.flowResume("unable to construct resuming url params")
         }
+        let flowCallback = currentFlowCallback ?? FlowCallback("")
         Task { @MainActor in
-            await self.startFlow(resumeURL, nil)
+            await self.startFlow(resumeURL, flowCallback, nil)
         }
     }
 
     @MainActor
-    private func startFlow(_ url: URL, _ callback:((String?, NSError?) -> Void)?) async {
+    private func startFlow(_ url: URL, _ flowCallback: FlowCallback, _ callback:((String?, NSError?) -> Void)?) async {
        await defaultContextProvider.waitKeyWindow(attempts: maxKeyWindowAttempts)
 
-        let session = ASWebAuthenticationSession(url: url, callbackURLScheme: redirectScheme) { [self] callbackURL, error in
+        let completion: ASWebAuthenticationSession.CompletionHandler = { [self] callbackURL, error in
             if let error {
                 switch error {
                 case ASWebAuthenticationSessionError.canceledLogin:
@@ -118,7 +122,6 @@ public class NSCDescope: NSObject {
                     return
                 case ASWebAuthenticationSessionError.presentationContextInvalid,
                     ASWebAuthenticationSessionError.presentationContextNotProvided:
-                    // not handled for now
                     fallthrough
                 default:
                     callback?(nil, NSCDescopeError.flowFailed as NSError)
@@ -129,7 +132,9 @@ public class NSCDescope: NSObject {
             callback?(callbackURL?.absoluteString ?? "", nil)
             cleanUp()
         }
-       session.prefersEphemeralWebBrowserSession = true
+
+        let session = flowCallback.makeSession(url: url, completion: completion)
+        session.prefersEphemeralWebBrowserSession = true
         session.presentationContextProvider = defaultContextProvider
         sessions += [session]
         session.start()
@@ -188,11 +193,30 @@ private extension Data {
     }
 }
 
-private func prepareInitialRequest(for flowURL: String, with codeChallenge: String) throws -> URL {
+private struct FlowCallback {
+    let url: String
+    let scheme: String
+
+    init(_ deepLinkURL: String) {
+        if let parsedScheme = URL(string: deepLinkURL)?.scheme?.lowercased(), parsedScheme != "http", parsedScheme != "https" {
+            url = deepLinkURL
+            scheme = parsedScheme
+        } else {
+            url = redirectURL
+            scheme = redirectScheme
+        }
+    }
+
+    func makeSession(url sessionURL: URL, completion: @escaping ASWebAuthenticationSession.CompletionHandler) -> ASWebAuthenticationSession {
+        return ASWebAuthenticationSession(url: sessionURL, callbackURLScheme: scheme, completionHandler: completion)
+    }
+}
+
+private func prepareInitialRequest(for flowURL: String, with codeChallenge: String, callbackURL: String) throws -> URL {
     guard let url = URL(string: flowURL) else { throw DescopeError.flowFailed("Invalid flow URL") }
     guard var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { throw DescopeError.flowFailed("Malformed flow URL") }
     components.queryItems = components.queryItems ?? []
-    components.queryItems?.append(URLQueryItem(name: "ra-callback", value: redirectURL))
+    components.queryItems?.append(URLQueryItem(name: "ra-callback", value: callbackURL))
     components.queryItems?.append(URLQueryItem(name: "ra-challenge", value: codeChallenge))
     components.queryItems?.append(URLQueryItem(name: "ra-initiator", value: "ios"))
 

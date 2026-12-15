@@ -4,6 +4,8 @@ import { FlowManager } from './use/flow';
 import { SessionManager } from './use/session';
 import { DescopeFlow, DescopeSessionManager } from './types';
 
+export type { DescopeSession, DescopeSessionManager, DescopeFlow, FlowAuthentication } from './types';
+
 const sessionManager_ = Symbol('[[sessionManager]]');
 const context_ = Symbol('[[context]]');
 const flow_ = Symbol('[[flow]]');
