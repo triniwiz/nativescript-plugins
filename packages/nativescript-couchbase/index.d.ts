@@ -1,23 +1,8 @@
-export enum ConcurrencyMode {
-	LastWriteWins = 0,
-	FailOnConflict = 1,
-}
+import { ConcurrencyMode, QueryLogicalOperator, ReplicatorConfiguration } from './common';
 
-export enum QueryMeta {
-	ALL = 'COUCHBASE_ALL',
-	ID = 'COUCHBASE_ID',
-}
+export { ConcurrencyMode, QueryMeta, QueryLogicalOperator, QueryArrayOperator, ReplicatorConfiguration } from './common';
 
 export type QueryComparisonOperator = 'modulo' | 'is' | 'between' | 'isNot' | 'collate' | 'in' | 'add' | 'isNullOrMissing' | 'isNotValued' | 'greaterThan' | 'divide' | 'notEqualTo' | 'greaterThanOrEqualTo' | 'like' | 'subtract' | 'lessThanOrEqualTo' | 'lessThan' | 'notNullOrMissing' | 'isValued' | 'regex' | 'equalTo' | 'multiply' | 'contains';
-
-export enum QueryLogicalOperator {
-	AND = 'and',
-	OR = 'or',
-}
-
-export enum QueryArrayOperator {
-	CONTAINS = 'contains',
-}
 
 export interface QueryWhereItem {
 	logical?: QueryLogicalOperator;
@@ -31,7 +16,7 @@ export interface QueryOrderItem {
 	direction: 'asc' | 'desc';
 }
 
-export type ValueType = string | number | boolean | null | Blob | Dictionary | Array | { [key: string]: ValueType } | ValueType[];
+export type ValueType = string | number | boolean | null | Date | Blob | Dictionary | Array | { [key: string]: ValueType } | ValueType[];
 
 export type ObjectType = { [key: string]: ValueType };
 
@@ -52,7 +37,7 @@ export class Dictionary {
 	getDouble(key: string): number;
 	getDate(key: string): Date;
 	readonly count: number;
-	toJSON(): string;
+	toJSON(): any;
 	getInt(key: string): number;
 	getArray(key: string): Array;
 }
@@ -119,7 +104,7 @@ export class Array {
 export class MutableArray extends Array {
 	readonly native;
 
-	constructor(value: ObjectType[] | CBLMutableArray);
+	constructor(value?: ValueType[]);
 
 	public addDictionary(value: Dictionary): this;
 
@@ -185,7 +170,7 @@ export class MutableArray extends Array {
 
 	public addValue(value: ValueType): this;
 
-	public setData(value: ValueType[]);
+	public setData(value: ValueType[]): this;
 
 	public addBlob(value: Blob): this;
 
@@ -196,6 +181,8 @@ export class MutableArray extends Array {
 
 export class Document {
 	readonly native;
+
+	readonly id: string;
 
 	getKeys(): string[];
 
@@ -222,7 +209,7 @@ export class Document {
 	toMutable(): MutableDocument;
 }
 
-export class MutableDocument extends Omit<Document, 'toMutable'> {
+export class MutableDocument extends Document {
 	constructor(id?: string | ObjectType);
 
 	readonly native;
@@ -245,6 +232,8 @@ export class MutableDocument extends Omit<Document, 'toMutable'> {
 
 	setArray(key: string, value: Array): this;
 
+	setDictionary(key: string, value: Dictionary): this;
+
 	toJSON();
 }
 
@@ -253,7 +242,7 @@ export class Scope {
 
 	readonly name: string;
 
-	readonly collections: Array<Collection>;
+	readonly collections: Collection[];
 
 	getCollection(name: string): Collection | null;
 }
@@ -295,29 +284,27 @@ export class Collection {
 
 	createIndex(name: string, index: Index): void;
 
-	save(document: MutableDocument, concurrencyMode: ConcurrencyMode = ConcurrencyMode.LastWriteWins);
+	save(document: MutableDocument, concurrencyMode?: ConcurrencyMode): void;
 
-	delete(document: Document, concurrencyMode: ConcurrencyMode = ConcurrencyMode.LastWriteWins);
+	delete(document: Document, concurrencyMode?: ConcurrencyMode): boolean;
 
-	purge(documentOrId: string | Document);
+	purge(documentOrId: string | Document): void;
 
-	close();
+	close(): void;
 
 	getDocument(documentId: string): Document | null;
 
 	getDocumentExpiration(id: string): Date | null;
 
-	get indexes(): Set<string>;
+	readonly indexes: Set<string>;
 
-	setDocumentExpiration(id: string, date: Date);
+	setDocumentExpiration(id: string, date: Date): void;
 
-	deleteIndex(name: string);
+	deleteIndex(name: string): void;
 }
 
-export declare class CouchBase extends Common {
-	readonly config: any;
-	readonly android: any;
-	readonly ios: any;
+export declare class CouchBase {
+	readonly native: any;
 
 	readonly defaultCollection: Collection;
 	readonly defaultScope: Scope;
@@ -328,33 +315,20 @@ export declare class CouchBase extends Common {
 
 	getCollection(name: string, scope?: string): Collection | null;
 
-	close();
+	deleteCollection(name: string, scope?: string): void;
+
+	createQuery(query: string): Query;
+
+	close(): void;
 
 	destroyDatabase(): void;
-
-	query(query?: Query): any[];
 
 	inBatch(batch: () => void): void;
 }
 
-export declare class ReplicatorConfiguration {
-	remoteUrl: string;
-	direction: 'push' | 'pull' | 'both';
-	continuous: boolean;
-	username: string;
-	password: string;
-	sessionId: string;
-	cookieName: string;
-	collections: Collection[];
-	channels: Map<Collection, string[]>;
-	autoPurge: boolean;
-	headers: Map<string, string>;
-	networkInterface: string;
-	constructor(remoteUrl: string);
-	constructor(remoteUrl: string, direction: 'push' | 'pull' | 'both');
-}
+export declare class Replicator {
+	readonly native: any;
 
-export declare class Replicator extends ReplicatorBase {
 	constructor(config: ReplicatorConfiguration);
 
 	start(): void;
@@ -401,7 +375,7 @@ export class Blob {
 }
 
 export class QueryBuilder {
-	setSelect(select: string[] = [QueryMeta.ALL, QueryMeta.ID]): this;
+	setSelect(select?: string[]): this;
 
 	setFrom(collection: Collection): this;
 
@@ -462,8 +436,9 @@ export class Result {
 
 export class ResultSet {
 	readonly native;
-	[Symbol.iterator]();
-	allResults(): any[];
+	[Symbol.iterator](): Iterator<Result>;
+	[Symbol.asyncIterator](): AsyncIterator<Result>;
+	allResults(): Result[];
 }
 
 export class Query {

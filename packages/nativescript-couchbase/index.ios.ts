@@ -1,9 +1,9 @@
 import { getClass } from '@nativescript/core/utils/types';
 import { Utils, knownFolders, path } from '@nativescript/core';
-import { ValueType, ObjectType, QueryWhereItem, QueryOrderItem, QueryComparisonOperator, ConcurrencyMode } from '.';
-import { getExtension, QueryArrayOperator, QueryLogicalOperator, QueryMeta, ReplicatorConfiguration } from './common';
+import { ValueType, ObjectType, QueryWhereItem, QueryOrderItem, QueryComparisonOperator } from '.';
+import { ConcurrencyMode, getExtension, QueryArrayOperator, QueryLogicalOperator, QueryMeta, ReplicatorConfiguration } from './common';
 
-export { QueryMeta, QueryLogicalOperator, QueryArrayOperator, ReplicatorConfiguration } from './common';
+export { ConcurrencyMode, QueryMeta, QueryLogicalOperator, QueryArrayOperator, ReplicatorConfiguration } from './common';
 
 function deserialize(value: any) {
 	if (value === null || value === undefined) {
@@ -60,6 +60,11 @@ function serializeObject(item: ValueType, object: CBLMutableDictionary, key: str
 				return;
 			}
 
+			if (isWrapper(item)) {
+				object.setValueForKey(item.native, key);
+				return;
+			}
+
 			if (global.Array.isArray(item)) {
 				const array = CBLMutableArray.new();
 				item.forEach((data) => {
@@ -86,7 +91,7 @@ function serializeObject(item: ValueType, object: CBLMutableDictionary, key: str
 				}
 			} else {
 				if (numberHasDecimals(item)) {
-					object.setFloatForKey(item, key);
+					object.setDoubleForKey(item, key);
 				} else {
 					object.setIntegerForKey(item, key);
 				}
@@ -110,6 +115,11 @@ function serializeArray(item: ValueType, array: CBLMutableArray) {
 		case 'object': {
 			if (item instanceof Date) {
 				array.addDate(item);
+				return;
+			}
+
+			if (isWrapper(item)) {
+				array.addValue(item.native);
 				return;
 			}
 
@@ -139,7 +149,7 @@ function serializeArray(item: ValueType, array: CBLMutableArray) {
 				}
 			} else {
 				if (numberHasDecimals(item)) {
-					array.addFloat(item);
+					array.addDouble(item);
 				} else {
 					array.addInteger(item);
 				}
@@ -163,6 +173,11 @@ function serialize(item: ValueType, doc: CBLMutableDocument, key: string) {
 		case 'object': {
 			if (item instanceof Date) {
 				doc.setDateForKey(item, key);
+				return;
+			}
+
+			if (isWrapper(item)) {
+				doc.setValueForKey(item.native, key);
 				return;
 			}
 
@@ -192,7 +207,7 @@ function serialize(item: ValueType, doc: CBLMutableDocument, key: string) {
 				}
 			} else {
 				if (numberHasDecimals(item)) {
-					doc.setFloatForKey(item, key);
+					doc.setDoubleForKey(item, key);
 				} else {
 					doc.setIntegerForKey(item, key);
 				}
@@ -214,36 +229,46 @@ function numberIs64Bit(item: number) {
 	return item < -Math.pow(2, 31) + 1 || item > Math.pow(2, 31) - 1;
 }
 
-function valueToObject(value: ValueType) {
+function isWrapper(value: any): value is Dictionary | Array | Blob {
+	return value instanceof Dictionary || value instanceof Array || value instanceof Blob;
+}
+
+function toNative(value: ValueType | Date | undefined): any {
+	if (value === null || value === undefined) {
+		return NSNull.new();
+	}
 	switch (typeof value) {
 		case 'string':
-			return java.lang.String.valueOf(value);
-		case 'number':
-			if (numberIs64Bit(value)) {
-				if (numberHasDecimals(value)) {
-					return java.lang.Double.valueOf(value);
-				} else {
-					return java.lang.Long.valueOf(value);
-				}
-			} else {
-				if (numberHasDecimals(value)) {
-					return java.lang.Float.valueOf(value);
-				} else {
-					return java.lang.Integer.valueOf(value);
-				}
-			}
+			return value;
 		case 'boolean':
-			return new java.lang.Boolean(value);
-		case 'bigint':
-			return new java.math.BigInteger((value as bigint).toString());
-		case 'object':
-			if (value === null) {
-				return null;
+			return NSNumber.numberWithBool(value);
+		case 'number':
+			if (numberHasDecimals(value) || !Number.isSafeInteger(value)) {
+				return NSNumber.numberWithDouble(value);
 			}
-			if (value instanceof Array || value instanceof Dictionary || value instanceof Blob) {
+			return NSNumber.numberWithLongLong(value);
+		case 'bigint':
+			return NSNumber.numberWithLongLong(Number(value));
+		case 'object': {
+			if (value instanceof Date) {
+				return value;
+			}
+			if (isWrapper(value)) {
 				return value.native;
 			}
-			return undefined;
+			if (global.Array.isArray(value)) {
+				const array = CBLMutableArray.new();
+				value.forEach((item) => {
+					serializeArray(item, array);
+				});
+				return array;
+			}
+			const dictionary = CBLMutableDictionary.new();
+			Object.keys(value).forEach((key) => {
+				serializeObject(value[key], dictionary, key);
+			});
+			return dictionary;
+		}
 		default:
 			return undefined;
 	}
@@ -272,7 +297,7 @@ function serializeExpression(item) {
 				}
 			} else {
 				if (numberHasDecimals(item)) {
-					return CBLQueryExpression.float(item);
+					return CBLQueryExpression.double(item);
 				} else {
 					return CBLQueryExpression.integer(item);
 				}
@@ -452,14 +477,14 @@ export class Dictionary {
 export class MutableDictionary extends Dictionary {
 	protected _native: CBLMutableDictionary;
 
-	constructor(value: ObjectType | CBLMutableDictionary) {
+	constructor(value?: ObjectType | CBLMutableDictionary) {
 		super();
 		if (value instanceof CBLMutableDictionary) {
 			this._native = value as any;
 		} else {
 			this._native = CBLMutableDictionary.new();
 
-			if (value !== null || (value !== undefined && typeof value === 'object')) {
+			if (value != null && typeof value === 'object') {
 				Object.keys(value).forEach((key) => {
 					serializeObject(value[key], this._native, key);
 				});
@@ -511,7 +536,9 @@ export class MutableDictionary extends Dictionary {
 
 	public setData(value: Map<string, ValueType>): this {
 		if (value instanceof Map) {
-			const keys = value.keys();
+			value.forEach((item, key) => {
+				this.setValue(key, item);
+			});
 		}
 		return this;
 	}
@@ -530,11 +557,16 @@ export class MutableDictionary extends Dictionary {
 	}
 
 	public setJSON(value: { [key: string]: ValueType }): this {
+		if (value != null && typeof value === 'object') {
+			Object.keys(value).forEach((key) => {
+				this.setValue(key, value[key]);
+			});
+		}
 		return this;
 	}
 
 	public setValue(key: string, value: ValueType): this {
-		const native = valueToObject(value);
+		const native = toNative(value);
 		if (native !== undefined) {
 			this.native.setValueForKey(native, key);
 		}
@@ -619,7 +651,7 @@ export class Array {
 export class MutableArray extends Array {
 	_native: CBLMutableArray;
 
-	constructor(value: ObjectType[] | CBLMutableArray) {
+	constructor(value?: ValueType[] | CBLMutableArray) {
 		super();
 		if (value instanceof CBLMutableArray) {
 			this._native = value;
@@ -789,7 +821,7 @@ export class MutableArray extends Array {
 	}
 
 	public insertValue(index: number, value: ValueType): this {
-		const native = valueToObject(value);
+		const native = toNative(value);
 		if (native !== undefined) {
 			this.native.insertValueAtIndex(native, index);
 		}
@@ -797,7 +829,7 @@ export class MutableArray extends Array {
 	}
 
 	public setValue(index: number, value: ValueType): this {
-		const native = valueToObject(value);
+		const native = toNative(value);
 		if (native !== undefined) {
 			this.native.setValueAtIndex(native, index);
 		}
@@ -805,10 +837,21 @@ export class MutableArray extends Array {
 	}
 
 	public addValue(value: ValueType): this {
-		const native = valueToObject(value);
+		const native = toNative(value);
 		if (native !== undefined) {
 			this.native.addValue(native);
 		}
+		return this;
+	}
+
+	public setData(value: ValueType[]): this {
+		const array = CBLMutableArray.new();
+		if (global.Array.isArray(value)) {
+			value.forEach((item) => {
+				serializeArray(item, array);
+			});
+		}
+		this.native.setData(array.toArray());
 		return this;
 	}
 
@@ -842,6 +885,10 @@ export class Document {
 			return doc;
 		}
 		return null;
+	}
+
+	get id(): string {
+		return this.native.id;
 	}
 
 	getKeys(): string[] {
@@ -973,6 +1020,14 @@ export class MutableDocument extends Document {
 
 	setDictionary(key: string, value: Dictionary): this {
 		this.native.setDictionaryForKey(value.native, key);
+		return this;
+	}
+
+	setValue(key: string, value: ValueType): this {
+		const native = toNative(value);
+		if (native !== undefined) {
+			this.native.setValueForKey(native, key);
+		}
 		return this;
 	}
 
@@ -1145,12 +1200,12 @@ export class Collection {
 		}
 	}
 
-	save(document: MutableDocument, concurrencyMode: ConcurrencyMode = 0) {
-		this.native.saveDocumentConcurrencyControlError(document.native, concurrencyMode === 1 ? CBLConcurrencyControl.kCBLConcurrencyControlFailOnConflict : CBLConcurrencyControl.kCBLConcurrencyControlLastWriteWins);
+	save(document: MutableDocument, concurrencyMode: ConcurrencyMode = ConcurrencyMode.LastWriteWins) {
+		this.native.saveDocumentConcurrencyControlError(document.native, concurrencyMode === ConcurrencyMode.FailOnConflict ? CBLConcurrencyControl.kCBLConcurrencyControlFailOnConflict : CBLConcurrencyControl.kCBLConcurrencyControlLastWriteWins);
 	}
 
-	delete(document: Document, concurrencyMode: ConcurrencyMode = 0) {
-		return this.native.deleteDocumentConcurrencyControlError(document.native, concurrencyMode === 1 ? CBLConcurrencyControl.kCBLConcurrencyControlFailOnConflict : CBLConcurrencyControl.kCBLConcurrencyControlLastWriteWins);
+	delete(document: Document, concurrencyMode: ConcurrencyMode = ConcurrencyMode.LastWriteWins) {
+		return this.native.deleteDocumentConcurrencyControlError(document.native, concurrencyMode === ConcurrencyMode.FailOnConflict ? CBLConcurrencyControl.kCBLConcurrencyControlFailOnConflict : CBLConcurrencyControl.kCBLConcurrencyControlLastWriteWins);
 	}
 
 	purge(documentOrId: string | Document) {
@@ -1340,7 +1395,7 @@ export class QueryBuilder {
 				} else if (item === QueryMeta.ALL) {
 					select.addObject(CBLQuerySelectResult.all());
 				} else {
-					select.addObject(CBLQueryExpression.property(item));
+					select.addObject(CBLQuerySelectResult.property(item));
 				}
 			});
 		}
@@ -1578,12 +1633,13 @@ export class ResultSet {
 	};
 
 	async *[Symbol.asyncIterator]() {
-		const next = await asyncNext(this._queue, this.native);
-		const done = !next;
-		if (!done) {
+		while (true) {
+			const next = await asyncNext(this._queue, this.native);
+			if (!next) {
+				return;
+			}
 			yield Result.fromNative(next);
 		}
-		return { done: done };
 	}
 }
 
@@ -1748,12 +1804,17 @@ export class Blob {
 				return blob;
 			} else if (file.startsWith(`~`)) {
 				const filePath = path.join(knownFolders.currentApp().path, file.replace('~', ''));
-				blob._native = CBLBlob.alloc().initWithContentTypeFileURLError(mimeType, NSURL.URLWithString(filePath));
+				blob._native = CBLBlob.alloc().initWithContentTypeFileURLError(mimeType, NSURL.fileURLWithPath(filePath));
 				return blob;
-			} else if (file.startsWith(`res`)) {
+			} else if (file.startsWith(`res://`)) {
+				const resource = file.substring(6);
 				const bundle = NSBundle.mainBundle;
-				const path = bundle.pathForResourceOfType(file.replace('res://', ''), getExtension(mimeType));
-				blob._native = CBLBlob.alloc().initWithContentTypeFileURLError(mimeType, NSURL.URLWithString(path));
+				const dot = resource.lastIndexOf('.');
+				const resourcePath = dot > 0 ? bundle.pathForResourceOfType(resource.substring(0, dot), resource.substring(dot + 1)) : bundle.pathForResourceOfType(resource, getExtension(mimeType));
+				if (!resourcePath) {
+					return null;
+				}
+				blob._native = CBLBlob.alloc().initWithContentTypeFileURLError(mimeType, NSURL.fileURLWithPath(resourcePath));
 				return blob;
 			}
 		}

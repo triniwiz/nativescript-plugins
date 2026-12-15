@@ -2,6 +2,11 @@
 // this module free of any runtime dependency on the platform files.
 import type { Collection } from '.';
 
+export enum ConcurrencyMode {
+	LastWriteWins = 0,
+	FailOnConflict = 1,
+}
+
 export enum QueryMeta {
 	ALL = 'COUCHBASE_ALL',
 	ID = 'COUCHBASE_ID',
