@@ -32,7 +32,12 @@ import {
 import {PaymentMethodCard} from './paymentMethod';
 import {Source} from './source';
 
+const EMPTY_METADATA: Readonly<{ [key: string]: string }> = Object.freeze({});
+
 export {init} from './utils';
+export { BankAccountHolderType, BankAccountStatus, CaptureMethod, CardBrand, CardFunding, CardFundingType, PaymentMethodCardCheckResult, PaymentMethodCardWalletType, PaymentMethodType, SourceCard3DSecureStatus, SourceFlow, SourceRedirectStatus, SourceStatus, SourceType, SourceUsage, SourceVerificationStatus, StripePaymentIntentStatus, StripeRedirectState } from './common';
+export * from './source';
+export * from './paymentMethod';
 
 /**
  * A JS Error for whatever the SDK threw or handed back.
@@ -64,7 +69,10 @@ export class Address implements IAddress {
   private _name: string;
   private _phone: string;
   ios: any;
-  android: any;
+
+  get android(): com.stripe.android.model.Address.Builder | com.stripe.android.model.Address | com.stripe.android.model.Card {
+    return this.addressBuilder ?? this.address ?? this.card;
+  }
 
   constructor(address?: any) {
     if (address instanceof com.stripe.android.model.Card) {
@@ -100,7 +108,7 @@ export class Address implements IAddress {
 
   get name(): string {
     if (this.card) {
-      return this.name;
+      return this.card.getName();
     }
     return this._name;
   }
@@ -171,7 +179,7 @@ export class Address implements IAddress {
       return this.card.getAddressState();
     }
     if (this.address) {
-      return this.card.getAddressState();
+      return this.address.getState();
     }
     if (this.addressBuilder) {
       return this._state;
@@ -778,6 +786,7 @@ export class Stripe {
 export class CardParams implements ICardParams {
   _cardParams: com.stripe.android.model.CardParams;
   _address = new com.stripe.android.model.Address.Builder();
+  private _addressRef: Address;
 
   constructor();
   constructor(params: com.stripe.android.model.CardParams);
@@ -785,40 +794,15 @@ export class CardParams implements ICardParams {
   constructor(...args) {
     if (args[0] instanceof com.stripe.android.model.CardParams) {
       this._cardParams = args[0];
-      this._address = new com.stripe.android.model.Address.Builder();
-      const address = this._cardParams.getAddress();
-      if (address) {
-        this._address.setCity(address.getCity());
-        this._address.setState(address.getState());
-        this._address.setLine1(address.getLine1());
-        this._address.setLine2(address.getLine2());
-        this._address.setPostalCode(address.getPostalCode());
-        this._address.setCountry(address.getCountry());
-      }
     } else if (args.length === 4) {
       this._cardParams = new com.stripe.android.model.CardParams(args[0], args[1], args[2], args[3]);
-      this._address = new com.stripe.android.model.Address.Builder();
     } else {
-      this._number = '';
-      this._expMonth = 0;
-      this._expYear = 0;
-      this._cvc = '';
       this._cardParams = new com.stripe.android.model.CardParams('', 0, 0);
-      this._address = new com.stripe.android.model.Address.Builder();
     }
-  }
-
-  private _copyAddress(oldParams: com.stripe.android.model.CardParams, newParams: com.stripe.android.model.CardParams) {
-    this._address = new com.stripe.android.model.Address.Builder();
-    const address = oldParams.getAddress();
+    this._addressRef = Address.fromNativeBuilder(this._address);
+    const address = this._cardParams.getAddress();
     if (address) {
-      this._address.setCity(address.getCity());
-      this._address.setState(address.getState());
-      this._address.setLine1(address.getLine1());
-      this._address.setLine2(address.getLine2());
-      this._address.setPostalCode(address.getPostalCode());
-      this._address.setCountry(address.getCountry());
-      this._cardParams.setAddress(newParams.getAddress());
+      copyAddress(address, this._addressRef);
     }
   }
 
@@ -829,65 +813,57 @@ export class CardParams implements ICardParams {
     return new CardParams(card);
   }
 
-  private _number: string;
-  get number() {
-    return this._number;
+  get number(): string {
+    return this._cardParams.getNumber$payments_core_release();
   }
 
   set number(number: string) {
-    this._number = number;
-    const newParams = new com.stripe.android.model.CardParams(number, this.expMonth, this.expYear, this.cvc);
-    this._copyAddress(this._cardParams, newParams);
-    this._cardParams = newParams;
+    this._cardParams.setNumber$payments_core_release(number ?? '');
   }
 
-  private _expMonth: number;
-  get expMonth() {
-    return this._expMonth;
+  get expMonth(): number {
+    return this._cardParams.getExpMonth$payments_core_release();
   }
 
   set expMonth(month: number) {
-    this._expMonth = month;
-    const newParams = new com.stripe.android.model.CardParams(this.number, month, this.expYear, this.cvc);
-    this._copyAddress(this._cardParams, newParams);
-    this._cardParams = newParams;
+    this._cardParams.setExpMonth$payments_core_release(month ?? 0);
   }
 
-  private _expYear: number;
-  get expYear() {
-    return this._expYear;
+  get expYear(): number {
+    return this._cardParams.getExpYear$payments_core_release();
   }
 
   set expYear(year: number) {
-    this._expYear = year;
-    const newParams = new com.stripe.android.model.CardParams(this.number, this.expMonth, year, this.cvc);
-    this._copyAddress(this._cardParams, newParams);
-    this._cardParams = newParams;
+    this._cardParams.setExpYear$payments_core_release(year ?? 0);
   }
 
-  private _cvc: string;
-  get cvc() {
-    return this._cvc;
+  get cvc(): string {
+    return this._cardParams.getCvc$payments_core_release();
   }
 
   set cvc(cvc: string) {
-    this._cvc = cvc;
-    const newParams = new com.stripe.android.model.CardParams(this.number, this.expMonth, this.expYear, cvc);
-    this._copyAddress(this._cardParams, newParams);
-    this._cardParams = newParams;
+    this._cardParams.setCvc$payments_core_release(cvc ?? null);
   }
 
   get address(): Address {
-    return Address.fromNativeBuilder(this._address);
+    return this._addressRef;
   }
 
   set address(address: Address) {
-    if (!address.isReadOnly && address.address instanceof com.stripe.android.model.Address.Builder) {
-      this._cardParams.setAddress(address.address.build());
+    this._address = new com.stripe.android.model.Address.Builder();
+    this._addressRef = Address.fromNativeBuilder(this._address);
+    if (address) {
+      copyAddress(address, this._addressRef);
     }
   }
 
   get native(): com.stripe.android.model.CardParams {
+    const ref = this._addressRef;
+    if (ref.line1 || ref.line2 || ref.city || ref.state || ref.postalCode || ref.country) {
+      this._cardParams.setAddress(this._address.build());
+    } else {
+      this._cardParams.setAddress(null);
+    }
     return this._cardParams;
   }
 
@@ -906,6 +882,24 @@ export class CardParams implements ICardParams {
   set currency(value: string) {
     this._cardParams.setCurrency(value);
   }
+}
+
+function copyAddress(from: { line1?: string; line2?: string; city?: string; state?: string; postalCode?: string; country?: string; getLine1?: () => string }, to: Address) {
+  if (from instanceof com.stripe.android.model.Address) {
+    to.line1 = from.getLine1();
+    to.line2 = from.getLine2();
+    to.city = from.getCity();
+    to.state = from.getState();
+    to.postalCode = from.getPostalCode();
+    to.country = from.getCountry();
+    return;
+  }
+  to.line1 = from.line1;
+  to.line2 = from.line2;
+  to.city = from.city;
+  to.state = from.state;
+  to.postalCode = from.postalCode;
+  to.country = from.country;
 }
 
 function getBitmapFromResource(resID: number): android.graphics.Bitmap {
@@ -971,16 +965,17 @@ export class CreditCardView extends CreditCardViewBase {
           if (param0) {
             const str = typeof param0 === 'object' ? param0.toString() ?? '' : param0;
             const values = str?.split?.('/') ?? '';
-            ref.get()?.notify({
+            const owner = ref.get();
+            owner?.notify({
               eventName: CreditCardView.expMonthChangedEvent,
-              object: ref.get(),
-              expMonth: (values?.length ?? 0) > 0 ? values[0] : 0,
+              object: owner,
+              expMonth: (values?.length ?? 0) > 0 ? parseInt(values[0], 10) || 0 : 0,
             });
 
-            ref.get()?.notify({
+            owner?.notify({
               eventName: CreditCardView.expYearChangedEvent,
-              object: ref.get(),
-              expYear: (values?.length ?? 0) === 2 ? values[1] : 0,
+              object: owner,
+              expYear: (values?.length ?? 0) === 2 ? parseInt(values[1], 10) || 0 : 0,
             });
           }
         },
@@ -1060,7 +1055,6 @@ export class CreditCardView extends CreditCardViewBase {
 }
 
 export class PaymentMethod implements IPaymentMethod {
-  metadata: object;
   native: com.stripe.android.model.PaymentMethod;
 
   static fromNative(native: com.stripe.android.model.PaymentMethod): PaymentMethod {
@@ -1124,6 +1118,10 @@ export class PaymentMethod implements IPaymentMethod {
 
   get customerId(): string {
     return this.native.customerId;
+  }
+
+  get metadata(): Readonly<{ [key: string]: string }> {
+    return EMPTY_METADATA;
   }
 }
 

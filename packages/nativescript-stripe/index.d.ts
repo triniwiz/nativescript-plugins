@@ -46,12 +46,36 @@ import {
 	StripePaymentIntentStatus,
 	IPaymentMethodCardWalletGooglePay,
 	IPaymentMethodCardWalletSamsungPay,
+	StripeRedirectState,
 } from './common';
 
-export { StripePaymentIntentStatus } from './common';
+export {
+	BankAccountHolderType,
+	BankAccountStatus,
+	CaptureMethod,
+	CardBrand,
+	CardFunding,
+	CardFundingType,
+	PaymentMethodCardCheckResult,
+	PaymentMethodCardWalletType,
+	PaymentMethodType,
+	SourceCard3DSecureStatus,
+	SourceFlow,
+	SourceRedirectStatus,
+	SourceStatus,
+	SourceType,
+	SourceUsage,
+	SourceVerificationStatus,
+	StripePaymentIntentStatus,
+	StripeRedirectState,
+} from './common';
+export * from './source';
+export * from './paymentMethod';
+import { Source } from './source';
+import { PaymentMethodCard } from './paymentMethod';
 
 export { init } from './utils';
-import { EventData } from '@nativescript/core';
+import { EventData, View } from '@nativescript/core';
 
 export function handleOpenURL(url: any): boolean;
 
@@ -122,102 +146,6 @@ export declare class Token implements IToken {
 	liveMode: boolean;
 }
 
-export declare class SourceCardDetails implements ISourceCardDetails {
-	readonly android: any;
-	readonly brand: CardBrand;
-	readonly country: string;
-	readonly expMonth: number;
-	readonly expYear: number;
-	readonly funding: CardFundingType;
-	readonly ios: any;
-	readonly isApplePayCard: boolean;
-	readonly last4: string;
-	readonly threeDSecureUsage: SourceCard3DSecureStatus;
-	readonly dynamicLast4: string;
-}
-
-export declare class SourceKlarnaDetails implements ISourceKlarnaDetails {
-	readonly clientToken: string;
-	readonly purchaseCountry: string;
-}
-
-export declare class SourceOwner implements ISourceOwner {
-	readonly address: Address;
-	readonly email: string;
-	readonly name: string;
-	readonly phone: string;
-	readonly verifiedAddress: Address;
-	readonly verifiedEmail: string;
-	readonly verifiedName: string;
-	readonly verifiedPhone: string;
-}
-
-export declare class SourceReceiver implements ISourceReceiver {
-	readonly address: string;
-	readonly amountCharged: number;
-	readonly amountReceived: number;
-	readonly amountReturned: number;
-	readonly apiResponse: Readonly<{}>;
-}
-
-export declare class SourceRedirect implements ISourceRedirect {
-	readonly android: any;
-	readonly apiResponse: Readonly<{}>;
-	readonly ios: any;
-	readonly returnURL: string;
-	readonly status: SourceRedirectStatus;
-	readonly url: string;
-}
-
-export declare class SourceSEPADebitDetails implements ISourceSEPADebitDetails {
-	readonly android: any;
-	readonly apiResponse: Readonly<{}>;
-	readonly bankCode: string;
-	readonly country: string;
-	readonly fingerprint: string;
-	readonly ios: any;
-	readonly last4: string;
-	readonly mandateReference: string;
-	readonly mandateURL: string;
-}
-
-export declare class SourceVerification implements ISourceVerification {
-	readonly apiResponse: Readonly<{}>;
-	readonly attemptsRemaining: number;
-	readonly status: SourceVerificationStatus;
-}
-
-export declare class SourceWeChatPayDetails implements ISourceWeChatPayDetails {
-	readonly apiResponse: Readonly<{}>;
-	readonly weChatAppURL: string;
-}
-
-export declare class Source implements ISource {
-	readonly amount: number;
-	readonly android: any;
-	readonly apiResponse: Readonly<{}>;
-	readonly cardDetails: SourceCardDetails;
-	readonly clientSecret: string;
-	readonly created: Date;
-	readonly currency: string;
-	readonly details: Readonly<{}>;
-	readonly flow: SourceFlow;
-	readonly id: string;
-	readonly ios: any;
-	readonly klarnaDetails: SourceKlarnaDetails;
-	readonly liveMode: boolean;
-	readonly metaData: Readonly<{}>;
-	readonly owner: SourceOwner;
-	readonly receiver: SourceReceiver;
-	readonly redirect: SourceRedirect;
-	readonly sepaDebitDetails: SourceSEPADebitDetails;
-	readonly status: SourceStatus;
-	readonly type: SourceType;
-	readonly usage: SourceUsage;
-	readonly verification: SourceVerification;
-	readonly weChatPayDetails: SourceWeChatPayDetails;
-}
-
 export declare class Stripe {
 	constructor(apiKey: string, stripeAccountId?: string);
 
@@ -258,94 +186,6 @@ export declare class CardParams implements ICardParams {
 	cvc: string;
 }
 
-export declare class PaymentMethodCardChecks implements IPaymentMethodCardChecks {
-	readonly addressLine1Check: PaymentMethodCardCheckResult;
-	readonly addressPostalCodeCheck: PaymentMethodCardCheckResult;
-	readonly cvcCheck: PaymentMethodCardCheckResult;
-}
-
-export declare class PaymentMethodCardNetworks implements IPaymentMethodCardNetworks {
-	readonly available: string[];
-	readonly preferred: string;
-}
-
-export declare class PaymentMethodThreeDSecureUsage implements IPaymentMethodThreeDSecureUsage {
-	readonly supported: boolean;
-}
-
-export declare class PaymentMethodAddress implements IPaymentMethodAddress {
-	readonly city: string;
-	readonly country: string;
-	readonly line1: string;
-	readonly line2: string;
-	readonly postalCode: string;
-	readonly state: string;
-	readonly android: any;
-}
-
-export declare class PaymentMethodCardWalletMasterpass implements IPaymentMethodCardWalletMasterpass {
-	readonly billingAddress: PaymentMethodAddress;
-	readonly email: string;
-	readonly name: string;
-	readonly shippingAddress: PaymentMethodAddress;
-	readonly android: any;
-}
-
-export declare class PaymentMethodCardWalletAmexExpressCheckout implements IPaymentMethodCardWalletAmexExpressCheckout {
-	readonly dynamicLast4: string;
-	readonly android: any;
-}
-
-export declare class PaymentMethodCardWalletVisaCheckout implements IPaymentMethodCardWalletVisaCheckout {
-	readonly billingAddress: PaymentMethodAddress;
-	readonly email: string;
-	readonly name: string;
-	readonly shippingAddress: PaymentMethodAddress;
-	readonly dynamicLast4: string;
-	readonly android: any;
-}
-
-export declare class PaymentMethodCardWalletApplePay implements IPaymentMethodCardWalletApplePay {
-	readonly dynamicLast4: string;
-	readonly android: any;
-}
-
-export declare class PaymentMethodCardWalletGooglePay implements IPaymentMethodCardWalletGooglePay {
-	readonly dynamicLast4: string;
-	readonly android: any;
-}
-
-export declare class PaymentMethodCardWalletSamsungPay implements IPaymentMethodCardWalletSamsungPay {
-	readonly dynamicLast4: string;
-	readonly android: any;
-}
-
-export declare class PaymentMethodCardWallet implements IPaymentMethodCardWallet {
-	readonly masterpass: PaymentMethodCardWalletMasterpass;
-	readonly type: PaymentMethodCardWalletType;
-	readonly visaCheckout: PaymentMethodCardWalletVisaCheckout;
-	readonly amex: PaymentMethodCardWalletAmexExpressCheckout;
-	readonly applePay: PaymentMethodCardWalletApplePay;
-	readonly googlePay: PaymentMethodCardWalletGooglePay;
-	readonly samsungPay: PaymentMethodCardWalletSamsungPay;
-}
-
-export declare class PaymentMethodCard implements IPaymentMethodCard {
-	readonly brand: CardBrand;
-	readonly checks: PaymentMethodCardChecks;
-	readonly country: string;
-	readonly expMonth: number;
-	readonly expYear: number;
-	readonly fingerprint: string;
-	readonly funding: string;
-	readonly last4: string;
-	readonly networks: PaymentMethodCardNetworks;
-	readonly threeDSecureUsage: PaymentMethodThreeDSecureUsage;
-	readonly wallet: PaymentMethodCardWallet;
-
-	public static fromNative(paymentCard: any): PaymentMethodCard;
-}
-
 export interface NumberChangedEvent extends EventData {
 	number: string;
 }
@@ -377,6 +217,7 @@ export declare class CreditCardView extends CreditCardViewBase {
 	on(event: 'expMonthChanged', callback: (args: ExpMonthChangedEvent) => void, thisArg?: any);
 	on(event: 'expYearChanged', callback: (args: ExpYearChangedEvent) => void, thisArg?: any);
 	on(event: 'cvcChanged', callback: (args: CVCChangedEvent) => void, thisArg?: any);
+	on(event: 'postalCodeChanged', callback: (args: PostalCodeChangedEvent) => void, thisArg?: any);
 }
 
 export declare class PaymentMethod implements IPaymentMethod {
@@ -387,7 +228,8 @@ export declare class PaymentMethod implements IPaymentMethod {
 	readonly billingDetails: object;
 	readonly card: PaymentMethodCard;
 	readonly customerId: string;
-	readonly metadata: object;
+	/** iOS only. The Android SDK doesn't expose PaymentMethod metadata; it is an empty object there. */
+	readonly metadata: Readonly<{ [key: string]: string }>;
 }
 
 declare class StripeIntent {
@@ -431,6 +273,12 @@ export declare class StripePaymentIntentParams {
 	paymentMethodId: string;
 	sourceId: string;
 	returnURL: string;
+	/** Android only. Save the payment method to the customer when confirming. */
+	savePaymentMethod?: boolean;
+	/** iOS only. A native `STPPaymentMethodParams`. */
+	paymentMethodParams?: any;
+	/** iOS only. A native `STPSourceParams`. */
+	sourceParams?: any;
 
 	get native(): any;
 }
@@ -447,13 +295,6 @@ export declare class StripeSetupIntent extends StripeIntent {
 	static fromNative(native: any): StripeSetupIntent;
 
 	get paymentMethodId(): string;
-}
-
-export enum StripeRedirectState {
-	NotStarted = 0,
-	InProgress = 1,
-	Cancelled = 2,
-	Completed = 3,
 }
 
 /**

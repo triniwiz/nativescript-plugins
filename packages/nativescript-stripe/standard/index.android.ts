@@ -119,7 +119,7 @@ export class StripeStandardPaymentSession {
 	private _activityResultListener;
 	private _callback: any;
 
-	constructor(_page: Page, amount: number, currency: string, listener: StripeStandardPaymentListener, prefilledAddress?: Address) {
+	constructor(_page: Page, amount: number, currency: string, listener: StripeStandardPaymentListener, prefilledAddress?: Address | StripeStandardAddress) {
 		this.listener = listener;
 		// show the loader while getting the ephemeralKey
 		const paymentData = {
@@ -132,11 +132,17 @@ export class StripeStandardPaymentSession {
 		this.build(_page, amount, currency, listener, prefilledAddress);
 	}
 
-	private async build(_page: Page, amount: number, currency: string, listener: StripeStandardPaymentListener, prefilledAddress?: Address) {
+	private async build(_page: Page, amount: number, currency: string, listener: StripeStandardPaymentListener, prefilledAddress?: Address | StripeStandardAddress) {
 		await this.customerSession.getInstance();
 		const builder = StripeStandardConfig.shared.nativeBuilder;
 		if (prefilledAddress) {
-			const address: com.stripe.android.model.Address.Builder = prefilledAddress.android;
+			const address = new com.stripe.android.model.Address.Builder()
+				.setLine1(prefilledAddress.line1)
+				.setLine2(prefilledAddress.line2)
+				.setCity(prefilledAddress.city)
+				.setState(prefilledAddress.state)
+				.setPostalCode(prefilledAddress.postalCode)
+				.setCountry(prefilledAddress.country);
 			const info = new com.stripe.android.model.ShippingInformation(address.build(), prefilledAddress.name, prefilledAddress.phone);
 			builder.setPrepopulatedShippingInfo(info);
 		}
