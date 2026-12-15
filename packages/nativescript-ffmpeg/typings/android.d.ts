@@ -167,6 +167,25 @@ declare module com {
 declare module com {
 	export module arthenica {
 		export module ffmpegkit {
+			export class FFmpegSessionCompleteCallback {
+				public static class: java.lang.Class<com.arthenica.ffmpegkit.FFmpegSessionCompleteCallback>;
+				public constructor(implementation: { apply(param0: com.arthenica.ffmpegkit.FFmpegSession): void });
+				public constructor();
+				public apply(param0: com.arthenica.ffmpegkit.FFmpegSession): void;
+			}
+			export class MediaInformationSessionCompleteCallback {
+				public static class: java.lang.Class<com.arthenica.ffmpegkit.MediaInformationSessionCompleteCallback>;
+				public constructor(implementation: { apply(param0: com.arthenica.ffmpegkit.MediaInformationSession): void });
+				public constructor();
+				public apply(param0: com.arthenica.ffmpegkit.MediaInformationSession): void;
+			}
+		}
+	}
+}
+
+declare module com {
+	export module arthenica {
+		export module ffmpegkit {
 			export class FFmpegKit {
 				public static class: java.lang.Class<com.arthenica.ffmpegkit.FFmpegKit>;
 				public static executeAsync(param0: string, param1: com.arthenica.ffmpegkit.ExecuteCallback, param2: com.arthenica.ffmpegkit.LogCallback, param3: com.arthenica.ffmpegkit.StatisticsCallback, param4: java.util.concurrent.ExecutorService): com.arthenica.ffmpegkit.FFmpegSession;
@@ -184,6 +203,8 @@ declare module com {
 				public static executeAsync(param0: string, param1: com.arthenica.ffmpegkit.ExecuteCallback): com.arthenica.ffmpegkit.FFmpegSession;
 				public static cancel(): void;
 				public static execute(param0: native.Array<string>): com.arthenica.ffmpegkit.FFmpegSession;
+				public static executeAsync(param0: string, param1: com.arthenica.ffmpegkit.FFmpegSessionCompleteCallback, param2: com.arthenica.ffmpegkit.LogCallback, param3: com.arthenica.ffmpegkit.StatisticsCallback): com.arthenica.ffmpegkit.FFmpegSession;
+				public static executeWithArgumentsAsync(param0: native.Array<string>, param1: com.arthenica.ffmpegkit.FFmpegSessionCompleteCallback, param2: com.arthenica.ffmpegkit.LogCallback, param3: com.arthenica.ffmpegkit.StatisticsCallback): com.arthenica.ffmpegkit.FFmpegSession;
 			}
 		}
 	}
@@ -220,6 +241,7 @@ declare module com {
 				public static enableRedirection(): void;
 				public static setEnvironmentVariable(param0: string, param1: string): number;
 				public static getLastCompletedSession(): com.arthenica.ffmpegkit.Session;
+				public static getFFmpegSessions(): java.util.List<com.arthenica.ffmpegkit.FFmpegSession>;
 				public static ignoreSignal(param0: com.arthenica.ffmpegkit.Signal): void;
 				public static enableExecuteCallback(param0: com.arthenica.ffmpegkit.ExecuteCallback): void;
 				public static getSafParameterForWrite(param0: globalAndroid.content.Context, param1: globalAndroid.net.Uri): string;
@@ -313,6 +335,7 @@ declare module com {
 				public static getMediaInformationAsync(param0: string, param1: com.arthenica.ffmpegkit.ExecuteCallback, param2: java.util.concurrent.ExecutorService): com.arthenica.ffmpegkit.MediaInformationSession;
 				public static executeAsync(param0: string, param1: com.arthenica.ffmpegkit.ExecuteCallback, param2: com.arthenica.ffmpegkit.LogCallback, param3: java.util.concurrent.ExecutorService): com.arthenica.ffmpegkit.FFprobeSession;
 				public static getMediaInformation(param0: string): com.arthenica.ffmpegkit.MediaInformationSession;
+				public static getMediaInformationAsync(param0: string, param1: com.arthenica.ffmpegkit.MediaInformationSessionCompleteCallback, param2: com.arthenica.ffmpegkit.LogCallback, param3: number): com.arthenica.ffmpegkit.MediaInformationSession;
 				public static getMediaInformationAsync(param0: string, param1: com.arthenica.ffmpegkit.ExecuteCallback, param2: com.arthenica.ffmpegkit.LogCallback, param3: java.util.concurrent.ExecutorService, param4: number): com.arthenica.ffmpegkit.MediaInformationSession;
 			}
 		}
@@ -756,6 +779,7 @@ declare module com {
 				public getSampleAspectRatio(): string;
 				public getAverageFrameRate(): string;
 				public getFullCodec(): string;
+				public getCodecLong(): string;
 				public getNumberProperty(param0: string): java.lang.Long;
 				public getWidth(): java.lang.Long;
 				public getTimeBase(): string;
