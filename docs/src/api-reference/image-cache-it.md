@@ -1,147 +1,196 @@
-# ImageCacheIt
+---
+title: Image Cache It
+description: An image view that downloads, caches and post-processes remote images.
+---
 
-<p>
-<a href="https://www.npmjs.com/package/@triniwiz/nativescript-image-cache-it">
-<img src="https://img.shields.io/npm/v/@triniwiz/nativescript-image-cache-it.svg?style=for-the-badge"
-            alt="NativeScript ImageCacheIt on NPM"/></a>
+# Image Cache It
 
-<a href="https://www.npmjs.com/package/@triniwiz/nativescript-image-cache-it">
-<img src="https://img.shields.io/npm/dt/@triniwiz/nativescript-image-cache-it.svg?style=for-the-badge&label=npm%20downloads&" alt="NativeScript ImageCacheIt on NPM"></a>
+<PluginHeader />
 
-<a href="https://twitter.com/intent/follow?screen_name=triniwiz">
-<img src="https://img.shields.io/twitter/follow/triniwiz?style=style=for-the-badge&logo=twitter" alt="follow on Twitter"></a>
-</p>
- 
+An image view with a disk and memory cache. On iOS it is built on [SDWebImage](https://github.com/SDWebImage/SDWebImage) 5.21.2 (added through Swift Package Manager), and on Android on [Glide](https://github.com/bumptech/glide) 5.0.5 with the OkHttp integration. It supports request headers, placeholder, error and fallback images, CSS-like image filters, and colour overlays. Static helpers let you prefetch and query the cache without a view.
 
-|   Android Device  |   Android Emulator    |   iOS Device  |   iOS Simulator   |
-| :-------------:     |:-------------:        |:-------------:| :-----:            |
-| :white_check_mark:|:white_check_mark:     |:white_check_mark:|    :white_check_mark:| 
-
-- [Properties()](image-cache-it.md#properties)
-- [Static Properties()](image-cache-it.md#static-properties)
-- [Methods()](image-cache-it.md#methods)
-- [Static Methods()](image-cache-it.md#static-methods)
-- [Enums()](image-cache-it.md#enums)
-
-
-## Installing 
+## Installation
 
 ```bash
-    ns plugin add @triniwiz/nativescript-image-cache-it
+npm install @triniwiz/nativescript-image-cache-it
 ```
 
-## Configuration
-
-### Core
-
-::: tip IMPORTANT
-Ensure you've included `xmlns:ui="@triniwiz/nativescript-image-cache-it"` on the
-Page element
-:::
-
-```xml
-<ui:ImageCacheIt src="https://source.unsplash.com/random" width="300" height="300"/>
-```
-
-### Angular
-
-```ts
-import { ImageCacheItModule } from '@triniwiz/nativescript-image-cache-it/angular';
-
-@NgModule({
-    imports: [
-    ImageCacheItModule
-    ],
-    declarations: [
-        AppComponent
-    ],
-    bootstrap: [AppComponent]
-})
-```
-
-### Vue
-
-```ts
-import { registerElement } from "nativescript-vue'";
-registerElement('ImageCacheIt', () => require('@triniwiz/nativescript-image-cache-it').ImageCacheIt);
-```
-
+No manual setup is required. On iOS, the SDWebImage Swift package is declared in the plugin's `nativescript.config.ts`. On Android, the Glide, OkHttp and transformation libraries are pulled from Maven Central and JitPack.
 
 ## Usage
 
+```xml
+<Page xmlns="http://schemas.nativescript.org/tns.xsd"
+      xmlns:ui="@triniwiz/nativescript-image-cache-it">
+  <StackLayout>
+    <ui:ImageCacheIt src="https://picsum.photos/id/237/600/400"
+                     width="300" height="200"
+                     stretch="aspectFill"
+                     placeHolder="res://placeholder"
+                     errorHolder="res://broken"
+                     fallback="~/assets/fallback.png"
+                     headers="{{ headers }}"
+                     loadEnd="{{ onLoadEnd }}"
+                     error="{{ onError }}" />
+
+    <ui:ImageCacheIt src="https://picsum.photos/id/238/600/400"
+                     height="200"
+                     style="filter: blur(4) grayscale(100%); overlay-color: rgba(0, 0, 0, 0.4);" />
+  </StackLayout>
+</Page>
+```
+
+```ts
+import { EventData, Observable } from '@nativescript/core';
+
+export class GalleryViewModel extends Observable {
+  headers = new Map<string, string>([['Authorization', 'Bearer my-token']]);
+
+  onLoadEnd(args: EventData) {
+    console.log('loaded');
+  }
+
+  onError(args: EventData & { message?: string; error?: string }) {
+    console.log('failed', args.message ?? args.error);
+  }
+}
+```
+
+`filter`, `overlay-color` and `tint-color` are CSS properties. Set them in a stylesheet or an inline `style`.
+
+### Cache helpers
+
 ```ts
 import { ImageCacheIt } from '@triniwiz/nativescript-image-cache-it';
-// add to the app.ts/ main.ts/ app.js to enable image-cache to hook into the device's lowmemory events
-ImageCacheIt.enableAutoMM();
+
+ImageCacheIt.maxDiskCacheSize = 200 * 1024 * 1024;
+
+const url = 'https://picsum.photos/id/237/600/400';
+const cachedPath = await ImageCacheIt.getItem(url);
+
+try {
+  await ImageCacheIt.hasItem(url);
+  console.log('cached at', cachedPath);
+} catch {
+  console.log('not cached');
+}
+
+await ImageCacheIt.clear();
 ```
+
+### Frameworks
+
+::: code-group
+
+```ts [Angular]
+import { NgModule } from '@angular/core';
+import { ImageCacheItModule } from '@triniwiz/nativescript-image-cache-it/angular';
+
+@NgModule({
+  imports: [ImageCacheItModule],
+})
+export class GalleryModule {}
+```
+
+```html [Angular template]
+<ImageCacheIt [src]="url" height="200" stretch="aspectFill" placeHolder="res://placeholder" (loadEnd)="onLoadEnd($event)"></ImageCacheIt>
+```
+
+```ts [Vue 2]
+import Vue from 'nativescript-vue';
+import ImageCacheIt from '@triniwiz/nativescript-image-cache-it/vue';
+
+Vue.use(ImageCacheIt);
+```
+
+```html [Vue 2 template]
+<ImageCacheIt :src="url" height="200" stretch="aspectFill" placeHolder="res://placeholder" @loadEnd="onLoadEnd" />
+```
+
+:::
+
+The Vue binding is a NativeScript-Vue 2 plugin (`Vue.registerElement('ImageCacheIt', ...)`). On NativeScript-Vue 3, register `ImageCacheIt` from `@triniwiz/nativescript-image-cache-it` yourself, see [Registering a view yourself](/guide/frameworks#registering-a-view-yourself). React and Svelte can register it the same way.
 
 ## API
 
-### Properties
+### ImageCacheIt
 
-|   Property  |   Default    |   Type  |   iOS  | Android | Notes |
-| :-------------:|:-------------: |:-------------:| :-----:| :-----:| :-----:|
-| src | undefined    | string | :white_check_mark: | :white_check_mark: | |
-| imageSource | undefined    | ImageSource | :white_check_mark: | :white_check_mark: | |
-| placeHolder | undefined    | any | :white_check_mark: | :white_check_mark: | `local url | platform asset` |
-| errorHolder | undefined    | any | :white_check_mark: | :white_check_mark: | `local url | platform asset` |
-| stretch | "aspectFit"    | Stretch | :white_check_mark: | :white_check_mark: |  |
-| filter | undefined    | string | :white_check_mark: | :white_check_mark: | [Web Filters :tada:](https://developer.mozilla.org/en-US/docs/Web/CSS/filter) |
-| transition |  None  | [Transition](image-cache-it.md#transition) | :white_check_mark: | :white_check_mark: | |
-| fallback | undefined    | any | :white_check_mark: | :white_check_mark: | `local url | platform asset` |
-| priority | Normal    | [Priority](image-cache-it.md#priority) | :white_check_mark: | :white_check_mark: |  |
-| tintColor | undefined   | `Color | string` | :white_check_mark: | :white_check_mark: |  |
-| overLayColor | undefined   | `Color | string` | :white_check_mark: | :white_check_mark: |  |
-| loadMode | async   | `sync | async` | :white_check_mark: | :white_check_mark: |  |
-| isLoading | false   | boolean | :white_check_mark: | :white_check_mark: |  |
-| progress | 0   | number | :white_check_mark: | :white_check_mark: |  |
-| isLoading | false   | boolean | :white_check_mark: | :white_check_mark: |  |
-| headers | undefined   | Map<string,string> | :white_check_mark: | :white_check_mark: |  |
+Extends `View`. CSS type name: `ImageCacheIt`.
 
-### Static Properties
+#### Properties
 
-|   Property  |   Value    |   Type  |   iOS  | Android | Notes |
-| :-------------:|:-------------: |:-------------:| :-----:| :-----:| :-----:|
-| onLoadStartEvent | "loadStart"    | string | :white_check_mark: | :white_check_mark: | |
-| onProgressEvent | "progress"    | string | :white_check_mark: | :white_check_mark: | |
-| onErrorEvent | "error"    | string | :white_check_mark: | :white_check_mark: |  |
-| onLoadEndEvent | "loadEnd"    | sting | :white_check_mark: | :white_check_mark: |  |
+| Property | Type | Default | Description |
+| --- | --- | --- | --- |
+| `src` | `string \| ImageSource \| ImageAsset` | — | Image to show: an `http(s)` URL, a `~/` app path, a file path or `res://` resource. |
+| `imageSource` | `ImageSource` | — | Set the displayed image directly. |
+| `stretch` | `'none' \| 'aspectFill' \| 'aspectFit' \| 'fill'` | `'aspectFit'` | Scaling mode. |
+| `placeHolder` | `string \| ImageSource` | — | Shown while loading. A `res://` resource, a `~/` path or an `ImageSource`. |
+| `errorHolder` | `string \| ImageSource` | — | Shown when loading fails. |
+| `fallback` | `string \| ImageSource` | — | Shown when `src` is empty or fails. On iOS, strings are loaded with `ImageSource.fromFileOrResourceSync`. |
+| `headers` | `Map<string, string>` | — | HTTP headers sent with the request. |
+| `priority` | `Priority` | `Priority.Normal` | Download priority. |
+| `loadMode` | `'sync' \| 'async'` | `'async'` | Load mode for local images. iOS only. |
+| `decodeWidth` | `number` | — | Downsample the decoded bitmap to this width, in pixels. Android only resizes when both sizes are set. On iOS it only applies to remote images. |
+| `decodeHeight` | `number` | — | Downsample the decoded bitmap to this height, in pixels. |
+| `transition` | `Transition` | `Transition.None` | `Transition.Fade` fades in images that weren't served from the memory cache. iOS only. |
+| `isLoading` | `boolean` | `false` | Declared. Only updated by the shared `ImageSource` loading path. |
+| `progress` | `number` | `0` | Declared. Use the `progress` event for download progress. |
 
+#### CSS properties
 
-### Methods
+| CSS property | View property | Description |
+| --- | --- | --- |
+| `filter` | `filter` | Space-separated filter functions: `blur()`, `brightness()`, `contrast()`, `grayscale()` / `greyscale()`, `hue()`, `invert()`, `opacity()`, `saturate()` and `sepia()`. Arguments accept numbers, `%`, `px` or `dip` where applicable. |
+| `overlay-color` | `overLayColor` (style) | Colour composited over the image. |
+| `tint-color` | `tintColor` | Tint applied to the image, useful for template icons. |
 
-| Method    | Type  |
-| :---     |:---: |
-| on(event: 'loadStart', callback: (args: any) => void, thisArg?: any);   | void|
-| on(event: 'progress', callback: (args: any) => void, thisArg?: any);   |void  |
-| on(event: 'error', callback: (args: any) => void, thisArg?: any);   | void|
-| on(event: 'loadEnd', callback: (args: any) => void, thisArg?: any);  |void  |
+#### Static members
 
+| Member | Type | Description |
+| --- | --- | --- |
+| `getItem(src: string, headers?: Map<string, string>)` | `Promise<string>` | Download `src` into the cache (if needed) and resolve with the cached file path. |
+| `hasItem(src: string)` | `Promise<void>` | Resolves if `src` is cached and rejects if it isn't. |
+| `deleteItem(src: string)` | `Promise<void>` | Remove `src` from the disk cache. On Android this also clears the memory cache, because Glide can't evict a single entry from it. |
+| `clear()` | `Promise<void>` | Clear the memory and disk caches. |
+| `enableAutoMM()` | `void` | Clear the memory cache when the system reports low memory. |
+| `disableAutoMM()` | `void` | Stop automatic memory management. |
+| `maxDiskCacheSize` | `number` | Disk cache size in bytes. |
+| `maxMemoryCacheSize` | `number` | Memory cache size. On iOS this is SDWebImage's `maxMemoryCost`. |
+| `maxDiskCacheAge` | `number` | Maximum age of disk entries, in seconds. iOS only. On Android the value is stored but never applied. |
 
-### Static Methods
+On Android, the cache sizes take effect when Glide initializes, so set them before the first image loads.
 
-| Method    | Type  |    iOS  | Android |  Notes |
-| :---      |:---:  | :---:  | :---:  | :---: |
-| getItem(src: string, headers?: Map<string, string>)   | `Promise<string>` | :white_check_mark:  | :white_check_mark: | cache remote url then returns local path if url has not been cached before |
-| deleteItem(src: string)   | `Promise<any>` | :white_check_mark:  | :x: | deletes local item cached for the url supplied |
-| hasItem(src: string)   | `Promise<any>` | :white_check_mark:  | :white_check_mark: | resolves if an item is currently cached for remote url supplied. |
-| clear()   | `Promise<any>` | :white_check_mark:  | :white_check_mark: |  |
-| enableAutoMM   | void| :white_check_mark:  | :white_check_mark: |  |
-| disableAutoMM   | void| :white_check_mark:  | :white_check_mark: |  |
+#### Events
 
-## Enums
+| Event | Data | Description |
+| --- | --- | --- |
+| `loadStart` | iOS: `src`. Android: `url` | A load began. |
+| `progress` | iOS: `current`, `total`, `progress`, `src`. Android: `loaded`, `total`, `progress`, `url` | Download progress. |
+| `loadEnd` | iOS: `src`, `image`. Android: `url`, `image` | The image finished loading. |
+| `error` | iOS: `src`, `error`. Android: `message`, `url` | Loading failed. |
 
-### Transition
-
-| Members | Value           |
-| :---:   | :---:           |
-| Fade     | "fade" |
-| None      | "none"  |
+The static event-name fields are `ImageCacheIt.onLoadStartEvent`, `onProgressEvent`, `onLoadEndEvent` and `onErrorEvent`.
 
 ### Priority
 
-| Members | Value           |
-| :---:   | :---:           |
-| Low     | 0 |
-| Normal      | 1  |
-| High      | 2  |
+| Member | Value |
+| --- | --- |
+| `Priority.Low` | `0` |
+| `Priority.Normal` | `1` |
+| `Priority.High` | `2` |
+
+### Transition
+
+| Member | Value |
+| --- | --- |
+| `Transition.Fade` | `'fade'` |
+| `Transition.None` | `'none'` |
+
+### ImageCacheItError
+
+Promise rejections from the static helpers are `ImageCacheItError` instances. `message` holds the native description and `native` the underlying `NSError` or `java.lang.Exception`.
+
+## Platform notes
+
+- Event payload field names differ between platforms (see the events table). If you share handlers, read both names.
+- On Android, `deleteItem` removes the original download from Glide's disk cache. Resized or transformed copies that Glide cached separately stay until they expire or `clear()` is called.

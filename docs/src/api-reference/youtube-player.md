@@ -1,185 +1,222 @@
-# Youtube-Player
+---
+title: YouTube Player
+description: An embedded YouTube player view with playback controls and player events.
+---
 
-<p>
-<a href="https://www.npmjs.com/package/@triniwiz/nativescript-youtubeplayer">
-<img src="https://img.shields.io/npm/v/@triniwiz/nativescript-youtubeplayer.svg?style=for-the-badge"
-            alt="NativeScript YoutubePlayer on NPM"/></a>
+# YouTube Player
 
-<a href="https://www.npmjs.com/package/@triniwiz/nativescript-youtubeplayer">
-<img src="https://img.shields.io/npm/dt/@triniwiz/nativescript-youtubeplayer.svg?style=for-the-badge&label=npm%20downloads&" alt="NativeScript ImageCacheIt on NPM"></a>
+<PluginHeader />
 
-<a href="https://twitter.com/intent/follow?screen_name=triniwiz">
-<img src="https://img.shields.io/twitter/follow/triniwiz?style=style=for-the-badge&logo=twitter" alt="follow on Twitter"></a>
-</p>
+An embedded YouTube player. It loads the [YouTube IFrame Player API](https://developers.google.com/youtube/iframe_api_reference) in a `WKWebView` on iOS and an `android.webkit.WebView` on Android, and bridges player commands and events to NativeScript. No API key or YouTube SDK is needed.
 
-|   Android Device   |  Android Emulator  |     iOS Device     |   iOS Simulator    |
-| :----------------: | :----------------: | :----------------: | :----------------: |
-| :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
-
-- [Properties()](youtube-player.md#properties)
-- [Static Properties()](youtube-player.md#static-properties)
-- [Methods()](youtube-player.md#methods)
-- [Enums()](youtube-player.md#enums)
-
-## Installing
+## Installation
 
 ```bash
-    ns plugin add @triniwiz/nativescript-youtubeplayer
+npm install @triniwiz/nativescript-youtubeplayer
 ```
 
-## Configuration
+The plugin's Android manifest adds the `READ_CLIPBOARD` and `WRITE_CLIPBOARD` permissions. Your app also needs the `INTERNET` permission (included in the default NativeScript template). On iOS, no setup is required.
 
-### Core
-
-::: tip IMPORTANT Ensure you've included `xmlns:ui="@triniwiz/nativescript-youtubeplayer"` on the Page element
-:::
+## Usage
 
 ```xml
-
-<ui:YoutubePlayer videoId="vEG4qNW33mA"/>
+<Page xmlns="http://schemas.nativescript.org/tns.xsd"
+      xmlns:yt="@triniwiz/nativescript-youtubeplayer">
+  <GridLayout rows="240, auto">
+    <yt:YoutubePlayer id="player"
+                      videoId="{{ videoId }}"
+                      autoPlay="true"
+                      controls="true"
+                      ready="{{ onReady }}"
+                      stateChange="{{ onStateChange }}"
+                      currentTime="{{ onCurrentTime }}"
+                      error="{{ onError }}" />
+    <Button row="1" text="Fullscreen" tap="{{ toggleFullScreen }}" />
+  </GridLayout>
+</Page>
 ```
 
-### Angular
-
 ```ts
-import { YoutubePlayerModule } from "@triniwiz/nativescript-youtubeplayer/angular";
+import { EventData, Observable, Page } from '@nativescript/core';
+import { YoutubePlayer, YoutubePlayerState, YoutubePlayerCurrentTimeEvent, YoutubePlayerErrorEvent, YoutubePlayerStateChangeEvent } from '@triniwiz/nativescript-youtubeplayer';
+
+export class PlayerViewModel extends Observable {
+  videoId = 'M7lc1UVf-VE';
+
+  onReady(args: EventData) {
+    const player = args.object as YoutubePlayer;
+    player.setVolume(50);
+  }
+
+  onStateChange(args: YoutubePlayerStateChangeEvent) {
+    if (args.state === YoutubePlayerState.Ended) {
+      console.log('finished');
+    }
+  }
+
+  onCurrentTime(args: YoutubePlayerCurrentTimeEvent) {
+    console.log('at', args.currentTime, 'of', (args.object as YoutubePlayer).duration);
+  }
+
+  onError(args: YoutubePlayerErrorEvent) {
+    console.log('player error', args.code, args.error);
+  }
+
+  toggleFullScreen(args: EventData) {
+    const page = (args.object as any).page as Page;
+    page.getViewById<YoutubePlayer>('player').toggleFullScreen();
+  }
+}
+```
+
+Change the video by setting `videoId`, or by calling `playById()` once the player is ready.
+
+### Frameworks
+
+::: code-group
+
+```ts [Angular]
+import { NgModule } from '@angular/core';
+import { YoutubePlayerModule } from '@triniwiz/nativescript-youtubeplayer/angular';
 
 @NgModule({
-    imports: [
-    YoutubePlayerModule
-    ],
-    declarations: [
-        AppComponent
-    ],
-    bootstrap: [AppComponent]
+  imports: [YoutubePlayerModule],
 })
+export class VideoModule {}
 ```
 
-```html
-<YoutubePlayer videoId="vEG4qNW33mA"><YoutubePlayer /></YoutubePlayer>
+```html [Angular template]
+<YoutubePlayer height="240" [videoId]="videoId" autoPlay="true" (stateChange)="onStateChange($event)"></YoutubePlayer>
 ```
 
-### Vue
-
-```ts
+```ts [Vue 2]
 import Vue from 'nativescript-vue';
 import YoutubePlayer from '@triniwiz/nativescript-youtubeplayer/vue';
+
 Vue.use(YoutubePlayer);
 ```
 
-```html
-<YoutubePlayer videoId="vEG4qNW33mA" />
+```html [Vue 2 template]
+<YoutubePlayer height="240" :videoId="videoId" autoPlay="true" @stateChange="onStateChange" />
 ```
 
-### React
-
-```jsx
+```tsx [React]
+import * as React from 'react';
 import '@triniwiz/nativescript-youtubeplayer/react';
-<youtubePlayer videoId="vEG4qNW33mA" />;
+
+export function Video() {
+  return <youtubePlayer height={240} videoId="M7lc1UVf-VE" autoPlay={true} />;
+}
 ```
 
-### Svelte
+```svelte [Svelte]
+<script>
+  import '@triniwiz/nativescript-youtubeplayer/svelte';
+</script>
 
-```jsx
-import '@triniwiz/nativescript-youtubeplayer/svelte';
-<youtubePlayer videoId="vEG4qNW33mA" />;
+<youtubePlayer height="240" videoId="M7lc1UVf-VE" autoPlay="true" on:stateChange={(e) => console.log(e.state)} />
 ```
+
+:::
+
+The Vue binding is a NativeScript-Vue 2 plugin (`Vue.registerElement('YoutubePlayer', ...)`). On NativeScript-Vue 3, register `YoutubePlayer` from `@triniwiz/nativescript-youtubeplayer` yourself, see [Registering a view yourself](/guide/frameworks#registering-a-view-yourself).
+
+The React typings for `youtubePlayer` only declare the base view attributes. Player properties such as `videoId` work at runtime but are not typed.
 
 ## API
 
-### Properties
+### YoutubePlayer
 
-|       Property       |  Default  |  Type   |        iOS         |      Android       |                                   Notes                                   |
-| :------------------: | :-------: | :-----: | :----------------: | :----------------: | :-----------------------------------------------------------------------: |
-|       videoId        | undefined | string  | :white_check_mark: | :white_check_mark: | The YouTube video ID that identifies the video that the player will load. |
-|  showRelatedVideos   |   true    | boolean | :white_check_mark: | :white_check_mark: |        https://developers.google.com/youtube/player_parameters#rel        |
-|   showYoutubeLogo    |   true    | boolean | :white_check_mark: | :white_check_mark: |  https://developers.google.com/youtube/player_parameters#modestbranding   |
-|         loop         |   false   | boolean | :white_check_mark: | :white_check_mark: |       https://developers.google.com/youtube/player_parameters#loop        |
-|       autoPlay       |   false   | boolean | :white_check_mark: | :white_check_mark: |                     Auto play video once it's ready.                      |
-| showFullScreenToggle |   true    | boolean | :white_check_mark: | :white_check_mark: |        https://developers.google.com/youtube/player_parameters#fs         |
-|       controls       |   true    | boolean | :white_check_mark: | :white_check_mark: |     https://developers.google.com/youtube/player_parameters#controls      |
-|     playsInLine      |   true    | boolean | :white_check_mark: | :white_check_mark: |    https://developers.google.com/youtube/player_parameters#playsinline    |
-|       duration       |     0     | number  | :white_check_mark: | :white_check_mark: |                          Current video duration.                          |
+Extends `View`. CSS type name: `YoutubePlayer`.
 
-### Static Properties
+#### Properties
 
-|         Property          |       Value       |  Type  |        iOS         |      Android       | Notes |
-| :-----------------------: | :---------------: | :----: | :----------------: | :----------------: | :---: |
-|       onReadyEvent        |      "ready"      | string | :white_check_mark: | :white_check_mark: |       |
-|       onErrorEvent        |      "error"      | string | :white_check_mark: | :white_check_mark: |       |
-|    onCurrentTimeEvent     |   "currentTime"   | string | :white_check_mark: | :white_check_mark: |       |
-|      onApiReadyEvent      |    "apiReady"     | sting  | :white_check_mark: | :white_check_mark: |       |
-|    onStateChangeEvent     |   "stateChange"   | string | :white_check_mark: | :white_check_mark: |       |
-|     onFullScreenEvent     |   "fullScreen"    | string | :white_check_mark: | :white_check_mark: |       |
-|  onPlayBackQualityEvent   | "playBackQuality" | string | :white_check_mark: | :white_check_mark: |       |
-| onPlaybackRateChangeEvent |  "playbackRate"   | sting  | :white_check_mark: | :white_check_mark: |       |
+| Property | Type | Default | Description |
+| --- | --- | --- | --- |
+| `videoId` | `string` | — | YouTube video ID. Changing it loads and plays the new video (on Android, only after `ready`). |
+| `autoPlay` | `boolean` | `false` | Player var `autoplay`. |
+| `controls` | `boolean` | `true` | Player var `controls`. |
+| `loop` | `boolean` | `false` | Player var `loop`. The video is also passed as its own `playlist`, which YouTube requires for a single video to loop. |
+| `playsInLine` | `boolean` | `true` | Player var `playsinline`. |
+| `showFullScreenToggle` | `boolean` | `true` | Player var `fs`. On Android this also controls whether the web view can enter fullscreen. |
+| `showRelatedVideos` | `boolean` | `true` | Player var `rel`. |
+| `showYoutubeLogo` | `boolean` | `true` | Sets player var `modestbranding` to `1` when `false`. YouTube has deprecated this parameter and may ignore it. |
+| `duration` | `number` | | Read-only. Video length in whole seconds, available once playback starts. |
+| `state` | `YoutubePlayerState` | | Read-only. Last reported player state. |
+| `isFullScreen` | `boolean` | | Read-only. Whether the player is in fullscreen. |
 
-### Methods
+All properties except `videoId` are player vars. They're read once, when the native view is created.
 
-| Method                                                                      | Type |
-| :-------------------------------------------------------------------------- | :--: |
-| on(event: 'ready', callback: (args: any) => void, thisArg?: any);           | void |
-| on(event: 'error', callback: (args: any) => void, thisArg?: any);           | void |
-| on(event: 'currentTime', callback: (args: any) => void, thisArg?: any);     | void |
-| on(event: 'apiReady', callback: (args: any) => void, thisArg?: any);        | void |
-| on(event: 'stateChange', callback: (args: any) => void, thisArg?: any);     | void |
-| on(event: 'fullScreen', callback: (args: any) => void, thisArg?: any);      | void |
-| on(event: 'playBackQuality', callback: (args: any) => void, thisArg?: any); | void |
-| on(event: 'playbackRate', callback: (args: any) => void, thisArg?: any);    | void |
-| play();                                                                     | void |
-| playById(id: string);                                                       | void |
-| playByUrl(url: string);                                                     | void |
-| cueVideoById(id: string, startSeconds?: number, endSeconds?: number);                                                   | void |
-| cueVideoByUrl(url: string, startSeconds?: number, endSeconds?: number);                                                 | void |
-| pause();                                                                    | void |
-| next();                                                                     | void |
-| previous();                                                                 | void |
-| mute();                                                                     | void |
-| unmute();                                                                   | void |
-| seekTo(value: number);                                                      | void |
-| setVolume(value: number);                                                   | void |
-| stop();                                                                     | void |
+#### Methods
 
-## Enums
+| Method | Returns | Description |
+| --- | --- | --- |
+| `play()` | `void` | Play the current video. |
+| `pause()` | `void` | Pause. |
+| `stop()` | `void` | Stop and cancel loading. |
+| `playById(id: string)` | `void` | Load and play a video by ID. |
+| `playByUrl(url: string)` | `void` | Load and play a video by media content URL. |
+| `cueVideoById(id: string, start?: number, end?: number)` | `void` | Cue a video without playing it. `start` / `end` are in seconds. |
+| `cueVideoByUrl(url: string, start?: number, end?: number)` | `void` | Cue a video by URL. |
+| `seekTo(seconds: number)` | `void` | Seek, allowing a request to the server for unbuffered content. |
+| `startSeeking()` | `void` | Stop `currentTime` updates while you scrub. |
+| `next()` | `void` | Next video in a playlist. |
+| `previous()` | `void` | Previous video in a playlist. |
+| `mute()` | `void` | Mute. |
+| `unmute()` | `void` | Unmute. |
+| `setVolume(value: number)` | `void` | Volume from `0` to `100`. |
+| `toggleFullScreen()` | `void` | Enter or leave fullscreen. |
+| `destroy()` | `void` | Destroy the IFrame player. Called automatically when the native view is disposed. |
+
+All commands are forwarded to the IFrame API as JavaScript, so they do nothing until the `ready` event has fired.
+
+#### Events
+
+| Event | Data | Description |
+| --- | --- | --- |
+| `apiReady` | `EventData` | The IFrame API script loaded and the player was created. |
+| `ready` | `EventData` | The player is ready to accept commands. |
+| `stateChange` | `YoutubePlayerStateChangeEvent` (`state`) | The player state changed. |
+| `currentTime` | `YoutubePlayerCurrentTimeEvent` (`currentTime`) | Sent every 500 ms while playing, with the position in whole seconds. |
+| `error` | `YoutubePlayerErrorEvent` (`error`, `code`) | A player error. `code` is the IFrame API code (see `YoutubePlayerInternalErrors`). `error` is the matching `YoutubePlayerErrors` message, or `undefined` for unknown codes. |
+| `playBackQuality` | `YoutubePlayerPlaybackQualityEvent` (`quality`) | Playback quality changed. |
+| `playbackRate` | `YoutubePlayerPlaybackRateChangeEvent` (`rate`) | Playback rate changed. |
+| `fullScreen` | `YoutubePlayerFullScreenEvent` (`fullscreen`) | Fullscreen entered or exited. |
+
+The static event-name fields are `YoutubePlayer.onReadyEvent`, `onApiReadyEvent`, `onStateChangeEvent`, `onCurrentTimeEvent`, `onErrorEvent`, `onPlayBackQualityEvent`, `onPlaybackRateChangeEvent` and `onFullScreenEvent`.
 
 ### YoutubePlayerState
 
-|  Members  | Value |
-| :-------: | :---: |
-| Unstarted |  -1   |
-|   Ended   |   0   |
-|  Playing  |   1   |
-|  Paused   |   2   |
-| Buffering |   3   |
-|   Cued    |   5   |
-
-### YoutubePlayerQuality
-
-| Members |   Value   |
-| :-----: | :-------: |
-|  Small  |  "small"  |
-| Medium  | "medium"  |
-|  Large  |  "large"  |
-|  HD720  |  "hd720"  |
-| HD1080  | "hd1080"  |
-| HighRes | "highres" |
-
-### YoutubePlayerErrors
-
-|    Members    |                                         Value                                          |
-| :-----------: | :------------------------------------------------------------------------------------: |
-| InvalidParam  |                   "The request contains an invalid parameter value"                    |
-|  HTML5Error   |              "The requested content cannot be played in an HTML5 player"               |
-| VideoNotFound |                          "The video requested was not found"                           |
-| NotEmbeddable | "The owner of the requested video does not allow it to be played in embedded players." |
+| Member | Value |
+| --- | --- |
+| `Unstarted` | `-1` |
+| `Ended` | `0` |
+| `Playing` | `1` |
+| `Paused` | `2` |
+| `Buffering` | `3` |
+| `Cued` | `5` |
 
 ### YoutubePlayerInternalErrors
 
-|           Members            | Value |
-| :--------------------------: | :---: |
-|    InvalidParamErrorCode     |   2   |
-|        HTML5ErrorCode        |   5   |
-|    VideoNotFoundErrorCode    |  100  |
-|    NotEmbeddableErrorCode    |  101  |
-|   CannotFindVideoErrorCode   |  105  |
-| SameAsNotEmbeddableErrorCode |  150  |
+IFrame API error codes, as delivered in the `error` event.
+
+| Member | Value |
+| --- | --- |
+| `InvalidParamErrorCode` | `2` |
+| `HTML5ErrorCode` | `5` |
+| `VideoNotFoundErrorCode` | `100` |
+| `NotEmbeddableErrorCode` | `101` |
+| `CannotFindVideoErrorCode` | `105` |
+| `SameAsNotEmbeddableErrorCode` | `150` |
+
+### YoutubePlayerErrors
+
+Human-readable messages, delivered as `error` in the `error` event: `InvalidParam` (code 2), `HTML5Error` (5), `VideoNotFound` (100, 105) and `NotEmbeddable` (101, 150).
+
+## Platform notes
+
+- iOS detects fullscreen through window visibility notifications. Android listens for the page's fullscreen change events.
+- On Android, fullscreen video is attached to the activity's content view, and the activity orientation is unlocked while it is shown. The original orientation is restored on exit.
+- On Android, web contents debugging is turned on automatically for debuggable builds.
+- Videos whose owners disable embedding fail with error `101` or `150`.
+- `toggleFullScreen()` asks the page to enter fullscreen from script. Without a user gesture, the web view may refuse. The player's own fullscreen button always works when `showFullScreenToggle` is on.

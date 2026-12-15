@@ -1,0 +1,358 @@
+---
+title: PDF
+description: Display PDF documents and generate new ones with text, shapes, images and tables.
+---
+
+# PDF
+
+<PluginHeader />
+
+A PDF viewer and a PDF generator sharing one rendering core. Both platforms use [PDFium](https://pdfium.googlesource.com/pdfium/) through a Rust layer built on `pdfium-render`, so documents render and are generated identically on iOS and Android. The document API follows [jsPDF](https://github.com/parallax/jsPDF) and its `autoTable` plugin: draw text, shapes and images at coordinates, add pages, and lay out paginated tables.
+
+## Installation
+
+```bash
+npm install @triniwiz/nativescript-pdf
+```
+
+No platform setup is required. The native libraries (`PdfNative.xcframework` and `pdfium.xcframework` on iOS, `pdf-release.aar` on Android) ship with the plugin. Android requires `minSdk` 21.
+
+## Usage
+
+### Viewing a PDF
+
+```xml
+<Page xmlns="http://schemas.nativescript.org/tns.xsd"
+      xmlns:pdf="@triniwiz/nativescript-pdf">
+  <GridLayout>
+    <pdf:PDFView
+      src="~/assets/manual.pdf"
+      documentLoaded="onDocumentLoaded"
+      documentError="onDocumentError"
+      pageChanged="onPageChanged" />
+  </GridLayout>
+</Page>
+```
+
+```ts
+import { EventData } from '@nativescript/core';
+import { PDFView, PDFViewErrorEventData, PDFViewPageChangedEventData } from '@triniwiz/nativescript-pdf';
+
+export function onDocumentLoaded(args: EventData) {
+  const view = args.object as PDFView;
+  console.log('pages', view.document.count());
+}
+
+export function onDocumentError(args: PDFViewErrorEventData) {
+  console.error(args.error);
+}
+
+export function onPageChanged(args: PDFViewPageChangedEventData) {
+  console.log('page', args.currentPage);
+}
+```
+
+`src` accepts an `http(s)://` URL, a path starting with `~/` (resolved against the app folder) or an absolute file path. To show bytes you already have, call `loadFromBuffer`:
+
+```ts
+import { PDFView } from '@triniwiz/nativescript-pdf';
+
+export async function showInvoice(view: PDFView, token: string) {
+  const response = await fetch('https://example.com/api/invoice.pdf', {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  view.loadFromBuffer(await response.arrayBuffer());
+}
+```
+
+The viewer scrolls vertically through all pages and supports pinch zoom. On Android, double-tap also toggles zoom.
+
+### Creating a PDF
+
+A new `PDFDocument` starts with one A4 portrait page. Coordinates are measured from the top-left corner of the page in the document's units (millimetres by default).
+
+```ts
+import { ImageSource, knownFolders, path } from '@nativescript/core';
+import { PDFDocument, PDFView, PdfImage } from '@triniwiz/nativescript-pdf';
+
+export async function buildInvoice(view: PDFView) {
+  const doc = new PDFDocument();
+
+  doc.setFontSize(24);
+  doc.setFontColor(33, 33, 33);
+  doc.text('Invoice #1042', 20, 20);
+
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Billed to', 20, 35);
+  doc.setFont('helvetica', 'normal');
+  doc.text('Jane Doe, 1 Main Street', 20, 42, { maxWidth: 80 });
+
+  const logo = await ImageSource.fromUrl('https://example.com/logo.png');
+  const image = await PdfImage.fromAsync(logo);
+  doc.addImage(image, 160, 12, 30, 30);
+
+  doc.setDrawColor(200, 200, 200);
+  doc.setLineWidth(0.5);
+  doc.rect(15, 55, doc.width - 30, 0.1);
+
+  const end = doc.table({
+    startY: 60,
+    theme: 'striped',
+    head: [['Item', 'Qty', 'Price']],
+    body: [
+      ['Design', '1', '$1,200.00'],
+      ['Development', '40', '$4,000.00'],
+    ],
+    foot: [['Total', '', '$5,200.00']],
+    headStyles: { fillColor: [41, 128, 185], textColor: 255, fontStyle: 'bold' },
+    columnStyles: { 2: { horizontalAlign: 'right' } },
+  });
+
+  doc.text('Thank you for your business.', 20, end.y + 10);
+
+  doc.addPage('a4', 'landscape');
+  doc.text('Terms and conditions', 20, 20);
+
+  const file = path.join(knownFolders.documents().path, 'invoice.pdf');
+  await doc.save(file);
+
+  view.document = doc;
+}
+```
+
+To display a generated document, assign it to `PDFView.document` after the view has loaded (for example in its `loaded` event).
+
+The package ships no Angular, Vue, React or Svelte bindings. Register `PDFView` yourself as shown in [Registering a view yourself](/guide/frameworks#registering-a-view-yourself); `PDFDocument` and `PdfImage` are plain classes and work everywhere.
+
+## API
+
+### PDFView
+
+Extends `View`.
+
+| Member | Type | Description |
+| --- | --- | --- |
+| `src` | `string` | URL, `~/` path or absolute path of the PDF to load. Setting an empty string clears the view. |
+| `document` | `PDFDocument` | The displayed document. Set it to show a generated document; after loading from `src`, it holds the loaded document. |
+| `currentPage` | `number` (read-only) | Current 1-based page. |
+| `loadFromBuffer(value: ArrayBuffer \| Uint8Array, password?: string)` | `void` | Loads a PDF from bytes. Pass `password` for encrypted files. |
+
+#### Events
+
+| Event | Data | Description |
+| --- | --- | --- |
+| `documentLoaded` (`PDFView.documentLoadedEvent`) | `EventData` | A document from `src` or `loadFromBuffer` finished loading. `view.document` is set. |
+| `documentError` (`PDFView.documentErrorEvent`) | `PDFViewErrorEventData` (`error`) | Loading failed. `error` is the native error. |
+| `pageChanged` (`PDFView.pageChangedEvent`) | `PDFViewPageChangedEventData` (`currentPage`) | The visible page changed. Pages are 1-based. |
+
+### PDFDocument
+
+```ts
+new PDFDocument(options?: { units?: 'mm' | 'cm' | 'inches' | 'points' })
+```
+
+`units` sets the unit for every coordinate and size passed to the document. Default `'mm'`.
+
+Drawing methods return the document, so calls can be chained.
+
+#### Properties
+
+| Property | Type | Description |
+| --- | --- | --- |
+| `width` | `number` (read-only) | Width of the current page. |
+| `height` | `number` (read-only) | Height of the current page. |
+| `native` | `NSCPdfDocument \| io.github.triniwiz.plugins.pdf.PdfDocument` (read-only) | The underlying native document. |
+| `willDrawPage` | `(data: HookData) => void` | Table hook called before a table draws on a page. |
+| `didDrawPage` | `(data: HookData) => void` | Table hook called after a table draws on a page. Useful for headers and footers. |
+| `willDrawCell` | `(data: CellHookData) => boolean` | Table hook called before each cell. Edit `data.content` to change the text; return `false` to skip drawing the cell. |
+| `didDrawCell` | `(data: CellHookData) => void` | Table hook called after each cell. Useful for drawing images or shapes inside cells. |
+
+Set the hooks before calling `table()`.
+
+#### Pages
+
+| Method | Returns | Description |
+| --- | --- | --- |
+| `addPage(size?: PageSize, orientation?: 'portrait' \| 'landscape')` | `this` | Appends a page and makes it current. Defaults to A4 portrait. |
+| `count()` | `number` | Number of pages. |
+| `getHeight()` | `number` | Same as `height`. |
+
+`PageSize` is one of `'a0'`–`'a10'`, `'b0'`–`'b10'`, `'c0'`–`'c10'`, `'dl'`, `'letter'`, `'government-letter'`, `'legal'`, `'junior-legal'`, `'ledger'`, `'tabloid'`, `'credit-card'`, or a custom `[width, height]` in millimetres.
+
+#### Text and fonts
+
+| Method | Returns | Description |
+| --- | --- | --- |
+| `text(text: string, x: number, y: number, options?: TextOptions)` | `this` | Draws text at `x`, `y`. |
+| `setFontSize(value: number)` | `this` | Sets the font size in points. |
+| `getFontSize()` | `number` | Current font size. |
+| `setFontColor(r, g, b, a = 255)` | `this` | Sets the text color. Components are 0–255. |
+| `setFont(fontName: string, fontStyle: string, fontWeight?: string)` | `this` | Selects a font. Built-in families are `helvetica` (default), `times` and `courier`; styles are `normal`, `bold`, `italic` and `bolditalic`. |
+| `addFont(postScriptNameOrFilePath: string \| File, id: string, fontStyle: string, fontWeight = 'normal', encoding = 'Identity-H')` | `this` | Registers a TrueType font under `id`, then select it with `setFont(id, fontStyle)`. Pass an absolute path, a `~/` path or a `File`, or the name of a file added with `addFileToVFS`. `encoding` is `'Identity-H'`, `'StandardEncoding'`, `'MacRomanEncoding'` or `'WinAnsiEncoding'`. |
+| `addFileToVFS(filename: string, filecontent: string)` | `this` | Stores base64 file content (for example a font) under `filename` in the document's virtual file system. |
+| `existsFileInVFS(filename: string)` | `boolean` | Whether `filename` was added to the virtual file system. |
+| `getFileFromVFS(filename: string)` | `string` | Base64 content stored under `filename`. |
+
+```ts
+import { knownFolders, path } from '@nativescript/core';
+
+doc.addFont(path.join(knownFolders.currentApp().path, 'fonts/Inter-Regular.ttf'), 'Inter', 'normal');
+doc.setFont('Inter', 'normal');
+doc.text('Custom font', 20, 20);
+```
+
+#### TextOptions
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `align` | `'left' \| 'center' \| 'right' \| 'justify'` | `'left'` | Horizontal alignment relative to `x`. `justify` spreads the words across `maxWidth`. |
+| `baseline` | `'alphabetic' \| 'ideographic' \| 'bottom' \| 'top' \| 'middle' \| 'hanging'` | `'alphabetic'` | Vertical alignment relative to `y`. |
+| `angle` | `number \| [a, b, c, d, e, f]` | | Rotation in degrees, or a transformation matrix. |
+| `rotationDirection` | `'cw' \| 'ccw'` | `'cw'` | Direction for `angle`. |
+| `charSpace` | `number` | `0` | Extra space between characters. |
+| `horizontalScale` | `number` | `1` | Horizontal text scaling. |
+| `lineHeightFactor` | `number` | `1` | Line height multiplier for multi-line text. |
+| `maxWidth` | `number` | `0` | Wraps text to this width. `0` disables wrapping. |
+
+`TextAlignment`, `TextBaseline`, `RotationDirection` and `PageBreak` are also exported as enums with the same string values.
+
+#### Shapes and colors
+
+`style` is `'S'` (stroke, default), `'F'` (fill), `'DF'` or `'FD'` (fill and stroke).
+
+| Method | Returns | Description |
+| --- | --- | --- |
+| `rect(x, y, width, height, style?)` | `this` | Draws a rectangle. |
+| `roundedRect(x, y, width, height, rx, ry, style?)` | `this` | Draws a rectangle with rounded corners. |
+| `circle(x, y, r, style?)` | `this` | Draws a circle centered on `x`, `y`. |
+| `ellipse(x, y, rx, ry, style?)` | `this` | Draws an ellipse centered on `x`, `y`. |
+| `setDrawColor(r, g, b, a = 255)` | `this` | Stroke color, 0–255. |
+| `setFillColor(r, g, b, a = 255)` | `this` | Fill color, 0–255. |
+| `setLineWidth(value: number)` | `this` | Stroke width. |
+
+#### Images
+
+| Method | Returns | Description |
+| --- | --- | --- |
+| `addImage(image, x, y, width?, height?)` | `this` | Draws an image. `image` is a `PdfImage`, an `ImageSource`, an `Image` view (its loaded image is used), a `UIImage` / `android.graphics.Bitmap`, or a `Uint8Array` of encoded image bytes. Omit `width` / `height` to use the image's size. |
+| `addImage(data: string, mime: string, x, y, width?, height?)` | `this` | Draws a base64 image (a `data:` URL prefix is allowed). `mime` is `'PNG'`, `'JPG'` or `'JPEG'` (case-insensitive), plus `'WEBP'` on Android. |
+
+When the same image is drawn many times (for example in table cells), decode it once with `PdfImage` and reuse it.
+
+### PdfImage
+
+A decoded image that can be drawn repeatedly without re-decoding.
+
+| Member | Returns | Description |
+| --- | --- | --- |
+| `PdfImage.from(source)` | `PdfImage \| null` | Decodes synchronously. `source` is an `ImageSource`, `UIImage` / `android.graphics.Bitmap`, or an `ArrayBuffer` / `Uint8Array` of encoded bytes (PNG, JPEG). |
+| `PdfImage.from(source: Uint8Array, width: number, height: number)` | `PdfImage \| null` | Creates an image from raw RGBA pixels. |
+| `PdfImage.fromAsync(source, width?, height?)` | `Promise<PdfImage>` | Same as `from`, decoded off the main thread. Rejects if the image can't be created. |
+| `width` | `number` | Image width in pixels. |
+| `height` | `number` | Image height in pixels. |
+
+### Tables
+
+```ts
+table(options?: TableOptions): { x: number; y: number }
+```
+
+Draws a table at the current position, adding pages as needed. Returns the table's starting `x` and the `y` position just below it, so you can continue drawing underneath.
+
+#### TableOptions
+
+| Option | Type | Description |
+| --- | --- | --- |
+| `head` | `TableCellOrString[][]` | Header rows. |
+| `body` | `TableCellOrString[][]` | Body rows. |
+| `foot` | `TableCellOrString[][]` | Footer rows. |
+| `columns` | `{ header?: string; dataKey?: string }[]` | Column definitions. |
+| `theme` | `'striped' \| 'grid' \| 'plain'` | Built-in look. `'Plain'` is accepted as an alias of `'plain'`. |
+| `styles` | `StyleDef` | Styles for all cells. |
+| `alternateRowsStyles` | `StyleDef` | Styles for every other body row. |
+| `headStyles` | `StyleDef` | Styles for header cells. |
+| `bodyStyles` | `StyleDef` | Styles for body cells. |
+| `footStyles` | `StyleDef` | Styles for footer cells. |
+| `columnStyles` | `Record<string \| number, StyleDef>` | Per-column styles keyed by column index or `dataKey`. |
+| `startX` / `startY` | `number` | Top-left position of the table. |
+| `position` | `[number, number]` | Same as `startX` / `startY`. |
+| `margin` | `number \| [all] \| [vertical, horizontal] \| [top, horizontal, bottom] \| [top, right, bottom, left]` | Page margins used when the table flows across pages. |
+| `pageBreak` | `'auto' \| 'avoid' \| 'always'` | `'auto'` splits the table across pages where needed, `'avoid'` starts it on a new page if it would fit there but not in the remaining space, `'always'` always starts it on a new page. |
+| `showHead` | `'everyPage' \| 'firstPage' \| 'never'` | Where the header rows repeat. |
+| `showFoot` | `'everyPage' \| 'lastPage' \| 'never'` | Where the footer rows repeat. |
+
+A cell is either a string or a `TableCell`:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `content` | `string` | Cell text. |
+| `rowSpan` | `number` | Rows the cell spans. Default `1`. |
+| `colSpan` | `number` | Columns the cell spans. Default `1`. |
+| `style` | `StyleDef` | Styles for this cell. |
+
+#### StyleDef
+
+Colors are a gray level (`0`–`255`), `[r, g, b]` or `[r, g, b, a]`.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `font` | `'helvetica' \| 'times' \| 'courier'` | Font family. |
+| `fontStyle` | `'normal' \| 'bold' \| 'italic' \| 'bolditalic'` | Font style. |
+| `fontSize` | `number` | Font size in points. |
+| `textColor` | `Color` | Text color. |
+| `fillColor` | `Color` | Cell background. |
+| `lineColor` | `Color` | Border color. |
+| `lineWidth` | `number` | Border width. |
+| `overflow` | `'linebreak' \| 'ellipsize' \| 'visible' \| 'hidden'` | How text that doesn't fit is handled. |
+| `cellWidth` | `'auto' \| 'wrap' \| number` | Column width strategy or fixed width. |
+| `minCellWidth` | `number` | Minimum cell width. |
+| `minCellHeight` | `number` | Minimum cell height. |
+| `horizontalAlign` | `'left' \| 'center' \| 'right'` | Horizontal text alignment. |
+| `verticalAlign` | `'top' \| 'middle' \| 'bottom'` | Vertical text alignment. |
+| `cellPadding` | `number \| [all] \| [vertical, horizontal] \| [top, horizontal, bottom] \| [top, right, bottom, left]` | Inner padding. |
+
+#### HookData
+
+Passed to `willDrawPage` / `didDrawPage`.
+
+| Property | Type | Description |
+| --- | --- | --- |
+| `index` | `number` | Page index. |
+| `x` | `number` | Current drawing x position on the page. |
+| `y` | `number` | Current drawing y position on the page. |
+
+#### CellHookData
+
+Extends `HookData`; passed to `willDrawCell` / `didDrawCell`. `x` and `y` are the cell's top-left corner.
+
+| Property | Type | Description |
+| --- | --- | --- |
+| `content` | `string` | Cell text. Writable in `willDrawCell`. |
+| `section` | `'head' \| 'body' \| 'foot'` | Section the cell belongs to. |
+| `rowIndex` | `number` | Row index within the section. |
+| `columnIndex` | `number` | Column index. |
+| `rowSpan` / `colSpan` | `number` | Span of the cell. |
+| `width` / `height` | `number` | Cell size. |
+| `lineCount` | `number` | Number of text lines in the cell. |
+
+```ts
+doc.didDrawCell = (cell) => {
+  if (cell.section === 'body' && cell.columnIndex === 2) {
+    doc.addImage(image, cell.x + 2, cell.y + 2, 6, 6);
+  }
+};
+doc.table({ head: [['Name', 'Role', 'Avatar']], body: rows });
+```
+
+### Saving
+
+| Method | Returns | Description |
+| --- | --- | --- |
+| `save(path: string)` | `Promise<void>` | Writes the PDF to an absolute file path in the background. Rejects with the native error message. |
+| `saveSync(path: string)` | `boolean` | Writes the PDF synchronously. Returns `false` and logs the error on failure. |
+
+## Platform notes
+
+- Four-value `margin` and `cellPadding` arrays use the CSS / jsPDF-AutoTable order, `[top, right, bottom, left]`.
+- Assigning `PDFView.document` before the native view exists stores the document without displaying it. Assign it from the view's `loaded` event or later.

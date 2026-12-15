@@ -1,87 +1,112 @@
-# Star-Ratings
+---
+title: Star Ratings
+description: A star rating view backed by Cosmos on iOS and RatingBar on Android.
+---
 
-<p>
-<a href="https://www.npmjs.com/package/@triniwiz/nativescript-star-ratings">
-<img src="https://img.shields.io/npm/v/@triniwiz/nativescript-star-ratings.svg?style=for-the-badge"
-            alt="NativeScript StarRatings on NPM"/></a>
+# Star Ratings
 
-<a href="https://www.npmjs.com/package/@triniwiz/nativescript-star-ratings">
-<img src="https://img.shields.io/npm/dt/@triniwiz/nativescript-star-ratings.svg?style=for-the-badge&label=npm%20downloads&" alt="NativeScript StarRatings on NPM"></a>
+<PluginHeader />
 
-<a href="https://twitter.com/intent/follow?screen_name=triniwiz">
-<img src="https://img.shields.io/twitter/follow/triniwiz?style=style=for-the-badge&logo=twitter" alt="follow on Twitter"></a>
-</p>
- 
+A star rating view for displaying or collecting a rating. On iOS it wraps [Cosmos](https://github.com/triniwiz/Cosmos) (a fork of `evgenyneu/Cosmos`, installed from Git via CocoaPods). On Android it wraps `android.widget.RatingBar`.
 
-|   Android Device  |   Android Emulator    |   iOS Device  |   iOS Simulator   |
-| :-------------:     |:-------------:        |:-------------:| :-----:            |
-| :white_check_mark:|:white_check_mark:     |:white_check_mark:|    :white_check_mark:| 
-
-
-## Installing 
+## Installation
 
 ```bash
-    ns plugin add @triniwiz/nativescript-star-ratings
+npm install @triniwiz/nativescript-star-ratings
 ```
 
-## Configuration
+No platform setup is required. The `Cosmos` pod is pulled in by the plugin's Podfile.
 
-### Core
-
-::: tip IMPORTANT
-Ensure you've included `xmlns:ui="@triniwiz/nativescript-star-ratings"` on the
-Page element
-:::
+## Usage
 
 ```xml
-<ui:StarRating emptyBorderColor="white" emptyColor="white" filledBorderColor="black" filledColor="red" value="2" max="5"/>
+<Page xmlns="http://schemas.nativescript.org/tns.xsd"
+      xmlns:ui="@triniwiz/nativescript-star-ratings">
+  <StackLayout class="p-20">
+    <Label text="{{ 'Rating: ' + value }}" />
+    <ui:StarRating
+      value="{{ value }}"
+      max="5"
+      fillMode="half"
+      updateOnTouch="true"
+      emptyColor="white"
+      emptyBorderColor="black"
+      filledColor="orange"
+      filledBorderColor="black"
+      valueChange="{{ onValueChange }}" />
+  </StackLayout>
+</Page>
 ```
-
-### Angular
 
 ```ts
-import { registerElement } from '@nativescript/angular/element-registry';
-registerElement('StarRating', () => require('@triniwiz/nativescript-star-ratings').StarRating);
+import { EventData, PropertyChangeData, fromObject } from '@nativescript/core';
+
+export function navigatingTo(args: EventData) {
+  const page = args.object as any;
+  page.bindingContext = fromObject({
+    value: 3,
+    onValueChange(event: PropertyChangeData) {
+      console.log('rating', event.value);
+    },
+  });
+}
 ```
 
-### Vue
+To display a read-only rating, set `indicator="true"`. On iOS touch input also requires `updateOnTouch="true"`.
 
-```ts
-import { registerElement } from "nativescript-vue'";
-registerElement('StarRating', () => require('@triniwiz/nativescript-star-ratings').StarRating);
+The colors are CSS properties too, so they can be set from a stylesheet:
+
+```css
+.rating {
+  filled-color: #ffb300;
+  empty-color: #eeeeee;
+  filled-border-color: #ffb300;
+  empty-border-color: #bdbdbd;
+}
 ```
 
-
-
-### React
-
-```ts
-import { registerElement } from "react-nativescript";
-registerElement('StarRating', () => require('@triniwiz/nativescript-star-ratings').StarRating);
-```
-
-
-
-### Svelte
-
-```ts
-import { registerNativeViewElement } from 'svelte-native/dom';
-registerNativeViewElement('StarRating', () => require('@triniwiz/nativescript-star-ratings').StarRating);
-```
-
-```html
-<StarRating emptyBorderColor="white" emptyColor="white" filledBorderColor="black" filledColor="red" value="{{value}}" max="{{max}}" isindicator="false"></StarRating>
-```
-
+The package ships no Angular, Vue, React or Svelte bindings. Register `StarRating` yourself as shown in [Registering a view yourself](/guide/frameworks#registering-a-view-yourself).
 
 ## API
 
-|   Property  |   Default    |   Type  |   iOS  | Android |
-| :-------------:|:-------------: |:-------------:| :-----:| :-----:|
-| emptyBorderColor |blue    | string | :white_check_mark: | :x: |
-| emptyColor |white    | string | :white_check_mark: | :white_check_mark: |
-| filledBorderColor |blue    | string | :white_check_mark: | :x: |
-| filledColor |white    | string | :white_check_mark: | :white_check_mark: |
-| value |0    | number | :white_check_mark: | :white_check_mark: |
-| max |5    | number | :white_check_mark: | :white_check_mark: |
-| isindicator |false    | false | :x: | :white_check_mark: |
+### StarRating
+
+Extends `View`.
+
+| Property | Type | Default | Platforms | Description |
+| --- | --- | --- | --- | --- |
+| `value` | `number` | `1` | iOS, Android | Current rating. Updated when the user changes the rating. |
+| `max` | `number` | `5` | iOS, Android | Number of stars. |
+| `fillMode` | `FillMode \| 'full' \| 'half' \| 'precise'` | `'full'` | iOS, Android | How partial ratings are drawn and selected. |
+| `filledColor` | `Color \| string` | `'blue'` | iOS, Android | Fill color of selected stars. CSS: `filled-color`. |
+| `emptyColor` | `Color \| string` | `'white'` | iOS, Android | Fill color of unselected stars. CSS: `empty-color`. |
+| `filledBorderColor` | `Color \| string` | `'blue'` | iOS | Border color of selected stars. CSS: `filled-border-color`. |
+| `emptyBorderColor` | `Color \| string` | `'blue'` | iOS | Border color of unselected stars. CSS: `empty-border-color`. |
+| `starSize` | `number` | `20` | iOS | Size of each star in points. |
+| `starMargin` | `number` | `5` | iOS | Space between stars in points. |
+| `updateOnTouch` | `boolean` | `false` | iOS | Lets the user change the rating by touch. Ignored while `indicator` is `true`. |
+| `indicator` | `boolean` | `false` | iOS, Android | Makes the rating read-only. |
+
+### Events
+
+| Event | Data | Description |
+| --- | --- | --- |
+| `valueChange` | `PropertyChangeData` (`value`, `oldValue`) | Standard property-change event, fired when `value` changes, including when the user changes the rating. |
+
+### FillMode
+
+| Member | Value | iOS | Android |
+| --- | --- | --- | --- |
+| `FillMode.FULL` | `'full'` | Whole stars | Step size `1` |
+| `FillMode.HALF` | `'half'` | Half stars | Step size `0.5` |
+| `FillMode.PRECISE` | `'precise'` | Exact fractional fill | Step size `0.1` |
+
+```ts
+import { FillMode, StarRating } from '@triniwiz/nativescript-star-ratings';
+```
+
+## Platform notes
+
+- **iOS**: touch input is disabled unless `updateOnTouch` is `true`. The rating is committed when the touch ends.
+- **iOS**: the view sizes itself to the stars whenever `max`, `starSize` or `starMargin` changes, overriding any `width` / `height` you set.
+- **Android**: the rating is touch-editable unless `indicator` is `true`. `starSize`, `starMargin`, `updateOnTouch` and the border colors have no effect.

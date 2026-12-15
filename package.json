@@ -10,8 +10,8 @@
 		"add-angular": "nx g @nativescript/plugin-tools:add-angular",
 		"config": "nx g @nativescript/plugin-tools:config",
 		"publish-packages": "nx g @nativescript/plugin-tools:publish",
-		"docs:build": "cd docs && vuepress build src",
-		"docs:dev": "cd docs && vuepress dev src",
+		"docs:build": "npm --prefix docs install && npm --prefix docs run build",
+		"docs:dev": "npm --prefix docs install && npm --prefix docs run dev",
 		"start:server-demo": "node dist/apps/server-demo/main",
 		"sync-packages-with-demos": "nx g @nativescript/plugin-tools:sync-packages-with-demos",
 		"remove-package": "nx g @nativescript/plugin-tools:remove-package",
@@ -73,7 +73,6 @@
 		"ts-jest": "28.0.8",
 		"tslib": "^2.0.0",
 		"typescript": "~5.7.0",
-		"vuepress": "^1.9.8",
 		"whatwg-url": "11.0.0",
 		"zone.js": "~0.15.0"
 	},
