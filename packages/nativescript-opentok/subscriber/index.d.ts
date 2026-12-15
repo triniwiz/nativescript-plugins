@@ -1,11 +1,13 @@
 import { Observable, View } from '@nativescript/core';
+import { TNSScaleStyle } from '../common';
+import { TNSStream } from '../session';
 export declare class TNSSubscriberView extends View {
 	constructor(view);
 }
 
 export declare class TNSSubscriber extends Observable {
 	static initSubscriber(stream: TNSStream): TNSSubscriber;
-	set scale(value: TNSScaleStyle);
+	scale: TNSScaleStyle;
 	subscribeToVideo: boolean;
 	subscribeToAudio: boolean;
 	readonly view: TNSSubscriberView;

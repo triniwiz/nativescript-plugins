@@ -1,4 +1,4 @@
-import { fromObject, Observable, Utils, View } from '@nativescript/core';
+import { Observable, Utils, View } from '@nativescript/core';
 import { TNSScaleStyle, TNSSubscriberVideoEventReason } from '../common';
 import { TNSStream } from '../session';
 
@@ -25,66 +25,70 @@ class OTSubscriberDelegateImpl extends NSObject implements OTSubscriberDelegate 
 		return delegate;
 	}
 	subscriberVideoDataReceived(subscriber: OTSubscriber): void {
-		this._owner?.get?.().notify({
+		this._owner?.get?.()?.notify({
 			eventName: 'videoDataReceived',
-			object: fromObject({}),
+			object: this._owner?.get?.(),
 			subscriber: this._owner?.get?.(),
 		});
 	}
 	subscriberDidConnectToStream(subscriber: OTSubscriberKit): void {
-		this._owner?.get?.().notify({
+		this._owner?.get?.()?.notify({
 			eventName: 'connected',
-			object: fromObject({}),
+			object: this._owner?.get?.(),
 			subscriber: this._owner?.get?.(),
 		});
 	}
 	subscriberDidDisconnectFromStream(subscriber: OTSubscriberKit): void {
-		this._owner?.get?.().notify({
+		this._owner?.get?.()?.notify({
 			eventName: 'disconnected',
-			object: fromObject({}),
+			object: this._owner?.get?.(),
 			subscriber: this._owner?.get?.(),
 		});
 	}
 	subscriberDidFailWithError(subscriber: OTSubscriberKit, error: OTError): void {
-		this._owner?.get?.().notify({
+		this._owner?.get?.()?.notify({
 			eventName: 'error',
-			object: fromObject({}),
+			object: this._owner?.get?.(),
 			subscriber: this._owner?.get?.(),
+			error: {
+				message: error?.localizedDescription,
+				native: error,
+			},
 		});
 	}
 	subscriberDidReconnectToStream?(subscriber: OTSubscriberKit): void {
-		this._owner?.get?.().notify({
+		this._owner?.get?.()?.notify({
 			eventName: 'reconnected',
-			object: fromObject({}),
+			object: this._owner?.get?.(),
 			subscriber: this._owner?.get?.(),
 		});
 	}
 	subscriberVideoDisableWarning?(subscriber: OTSubscriberKit): void {
-		this._owner?.get?.().notify({
+		this._owner?.get?.()?.notify({
 			eventName: 'videoDisableWarning',
-			object: fromObject({}),
+			object: this._owner?.get?.(),
 			subscriber: this._owner?.get?.(),
 		});
 	}
 	subscriberVideoDisableWarningLifted?(subscriber: OTSubscriberKit): void {
-		this._owner?.get?.().notify({
+		this._owner?.get?.()?.notify({
 			eventName: 'videoDisableWarningLifted',
-			object: fromObject({}),
+			object: this._owner?.get?.(),
 			subscriber: this._owner?.get?.(),
 		});
 	}
 	subscriberVideoDisabledReason(subscriber: OTSubscriberKit, reason: OTSubscriberVideoEventReason): void {
-		this._owner?.get?.().notify({
+		this._owner?.get?.()?.notify({
 			eventName: 'videoDisabled',
-			object: fromObject({}),
+			object: this._owner?.get?.(),
 			subscriber: this._owner?.get?.(),
 			reason: toTNSSubscriberVideoEventReason(reason),
 		});
 	}
 	subscriberVideoEnabledReason(subscriber: OTSubscriberKit, reason: OTSubscriberVideoEventReason): void {
-		this._owner?.get?.().notify({
+		this._owner?.get?.()?.notify({
 			eventName: 'videoEnabled',
-			object: fromObject({}),
+			object: this._owner?.get?.(),
 			subscriber: this._owner?.get?.(),
 			reason: toTNSSubscriberVideoEventReason(reason),
 		});
@@ -123,7 +127,14 @@ export class TNSSubscriber extends Observable {
 		return subscriber;
 	}
 
+	private _scale: TNSScaleStyle;
+
+	get scale(): TNSScaleStyle {
+		return this._scale;
+	}
+
 	set scale(value: TNSScaleStyle) {
+		this._scale = value;
 		switch (value) {
 			case TNSScaleStyle.Fill:
 				this.ios.viewScaleBehavior = OTVideoViewScaleBehavior.Fill;

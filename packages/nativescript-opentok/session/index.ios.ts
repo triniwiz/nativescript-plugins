@@ -1,4 +1,4 @@
-import { fromObject, Observable } from '@nativescript/core';
+import { Observable } from '@nativescript/core';
 import { TNSSessionSettings, TNSStreamVideoType } from '../common';
 import { TNSPublisher } from '../publisher';
 import { TNSSubscriber } from '../subscriber';
@@ -17,64 +17,64 @@ class OTSessionDelegateImpl extends NSObject implements OTSessionDelegate {
 	}
 
 	sessionArchiveStartedWithIdName(session: OTSession, archiveId: string, name: string): void {
-		this._owner?.get?.().notify({
+		this._owner?.get?.()?.notify({
 			eventName: 'archiveStarted',
-			object: fromObject({}),
-			session: this._owner.get?.(),
+			object: this._owner?.get?.(),
+			session: this._owner?.get?.(),
 			archiveId,
 			name,
 		});
 	}
 	sessionArchiveStoppedWithId(session: OTSession, archiveId: string): void {
-		this._owner?.get?.().notify({
+		this._owner?.get?.()?.notify({
 			eventName: 'archiveStopped',
-			object: fromObject({}),
-			session: this._owner.get?.(),
+			object: this._owner?.get?.(),
+			session: this._owner?.get?.(),
 			archiveId,
 		});
 	}
 	sessionConnectionCreated(session: OTSession, connection: OTConnection): void {
-		this._owner?.get?.().notify({
+		this._owner?.get?.()?.notify({
 			eventName: 'connectionCreated',
-			object: fromObject({}),
-			session: this._owner.get?.(),
+			object: this._owner?.get?.(),
+			session: this._owner?.get?.(),
 			connection: TNSConnection.fromNativeObject(connection),
 		});
 	}
 	sessionConnectionDestroyed(session: OTSession, connection: OTConnection): void {
-		this._owner?.get?.().notify({
+		this._owner?.get?.()?.notify({
 			eventName: 'connectionDestroyed',
-			object: fromObject({}),
-			session: this._owner.get?.(),
+			object: this._owner?.get?.(),
+			session: this._owner?.get?.(),
 			connection: TNSConnection.fromNativeObject(connection),
 		});
 	}
 	sessionDidBeginReconnecting(session: OTSession): void {
-		this._owner?.get?.().notify({
+		this._owner?.get?.()?.notify({
 			eventName: 'reconnecting',
-			object: fromObject({}),
-			session: this._owner.get?.(),
+			object: this._owner?.get?.(),
+			session: this._owner?.get?.(),
 		});
 	}
 	sessionDidConnect(session: OTSession): void {
-		this._owner?.get?.().notify({
+		this._owner?.get?.()?.notify({
 			eventName: 'connected',
-			object: fromObject({}),
-			session: this._owner.get?.(),
+			object: this._owner?.get?.(),
+			session: this._owner?.get?.(),
 		});
 	}
 	sessionDidDisconnect(session: OTSession): void {
-		this._owner?.get?.().notify({
+		this._owner?.get?.()?.notify({
 			eventName: 'disconnected',
-			object: fromObject({}),
-			session: this._owner.get?.(),
+			object: this._owner?.get?.(),
+			session: this._owner?.get?.(),
 		});
 	}
 	sessionDidFailWithError(session: OTSession, error: OTError): void {
-		this._owner?.get?.().notify({
+		this._owner?.get?.()?.notify({
 			eventName: 'error',
-			object: fromObject({}),
-			session: this._owner.get?.(),
+			object: this._owner?.get?.(),
+			session: this._owner?.get?.(),
 			error: {
 				message: error.localizedDescription,
 				native: error,
@@ -82,43 +82,48 @@ class OTSessionDelegateImpl extends NSObject implements OTSessionDelegate {
 		});
 	}
 	sessionDidReconnect(session: OTSession): void {
-		this._owner?.get?.().notify({
+		this._owner?.get?.()?.notify({
 			eventName: 'reconnected',
-			object: fromObject({}),
-			session: this._owner.get?.(),
+			object: this._owner?.get?.(),
+			session: this._owner?.get?.(),
 		});
 	}
 	sessionMuteForced(session: OTSession, muteForcedInfo: OTMuteForcedInfo): void {
-		this._owner?.get?.().notify({
+		this._owner?.get?.()?.notify({
 			eventName: 'muteForced',
-			object: fromObject({}),
+			object: this._owner?.get?.(),
 			session: this._owner?.get?.(),
 		});
 	}
 	sessionReceivedSignalTypeFromConnectionWithString(session: OTSession, type: string, connection: OTConnection, string: string): void {
-		this._owner?.get?.().notify({
-			eventName: 'receivedSignal',
-			object: fromObject({}),
-			session: this._owner.get?.(),
+		const owner = this._owner?.get?.();
+		if (!owner) {
+			return;
+		}
+		const data = {
+			object: owner,
+			session: owner,
 			type,
 			connection: TNSConnection.fromNativeObject(connection),
 			string,
-		});
+		};
+		owner.notify({ eventName: 'signalReceived', ...data });
+		owner.notify({ eventName: 'receivedSignal', ...data });
 	}
 	sessionStreamCreated(session: OTSession, stream: OTStream): void {
-		this._owner?.get?.().notify({
+		this._owner?.get?.()?.notify({
 			eventName: 'streamReceived',
-			object: fromObject({}),
+			object: this._owner?.get?.(),
 			stream: TNSStream.fromNativeObject(stream),
-			session: this._owner.get?.(),
+			session: this._owner?.get?.(),
 		});
 	}
 	sessionStreamDestroyed(session: OTSession, stream: OTStream): void {
-		this._owner?.get?.().notify({
+		this._owner?.get?.()?.notify({
 			eventName: 'streamDropped',
-			object: fromObject({}),
+			object: this._owner?.get?.(),
 			stream: TNSStream.fromNativeObject(stream),
-			session: this._owner.get?.(),
+			session: this._owner?.get?.(),
 		});
 	}
 }
@@ -274,8 +279,16 @@ export class TNSSession extends Observable {
 				nativeSettings.apiURL = NSURL.URLWithString(settings.apiURL);
 			}
 
-			if (settings?.connectionEventsSuppressed) {
+			if (typeof settings.connectionEventsSuppressed === 'boolean') {
 				nativeSettings.connectionEventsSuppressed = settings.connectionEventsSuppressed;
+			}
+
+			if (settings.proxyURL) {
+				nativeSettings.proxyURL = settings.proxyURL;
+			}
+
+			if (typeof settings.ipWhitelist === 'boolean') {
+				nativeSettings.ipWhitelist = settings.ipWhitelist;
 			}
 
 			session._native = OTSession.alloc().initWithApiKeySessionIdDelegateSettings(apiKey, sessionId, delegate, nativeSettings);
@@ -293,12 +306,7 @@ export class TNSSession extends Observable {
 		const error = new interop.Reference<OTError>();
 		this.ios.connectWithTokenError(token, error);
 		if (error.value) {
-			this.notify({
-				eventName: 'error',
-				object: fromObject({}),
-				message: error.value.localizedDescription,
-				native: error,
-			});
+			this._notifyError(error.value);
 		}
 	}
 
@@ -306,12 +314,7 @@ export class TNSSession extends Observable {
 		const error = new interop.Reference<OTError>();
 		this.ios.disconnect(error);
 		if (error.value) {
-			this.notify({
-				eventName: 'error',
-				object: fromObject({}),
-				message: error.value.localizedDescription,
-				native: error,
-			});
+			this._notifyError(error.value);
 		}
 	}
 
@@ -323,12 +326,7 @@ export class TNSSession extends Observable {
 			error
 		);
 		if (error.value) {
-			this.notify({
-				eventName: 'error',
-				object: fromObject({}),
-				message: error.value.localizedDescription,
-				native: error,
-			});
+			this._notifyError(error.value);
 		}
 	}
 
@@ -336,12 +334,7 @@ export class TNSSession extends Observable {
 		const error = new interop.Reference<OTError>();
 		this.ios.forceMuteStreamOptionsError(stream.ios, OTForceMuteOptions.new(), error);
 		if (error.value) {
-			this.notify({
-				eventName: 'error',
-				object: fromObject({}),
-				message: error.value.localizedDescription,
-				native: error,
-			});
+			this._notifyError(error.value);
 		}
 	}
 
@@ -371,6 +364,18 @@ export class TNSSession extends Observable {
 		if (subscriber?.ios) {
 			this.ios.unsubscribe(subscriber.ios);
 		}
+	}
+
+	private _notifyError(error: NSError) {
+		const message = error.localizedDescription;
+		this.notify({
+			eventName: 'error',
+			object: this,
+			session: this,
+			error: { message, native: error },
+			message,
+			native: error,
+		});
 	}
 
 	get ios() {

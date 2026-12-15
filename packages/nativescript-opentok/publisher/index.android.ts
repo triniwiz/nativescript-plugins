@@ -1,4 +1,4 @@
-import { Application, fromObject, Observable, View } from '@nativescript/core';
+import { Application, Observable, View } from '@nativescript/core';
 import { TNSCameraCaptureFrameRate, TNSCameraCaptureResolution, TNSScaleStyle } from '../common';
 import { TNSStream } from '../session';
 
@@ -17,24 +17,24 @@ function ensureClass() {
 			return global.__native(this);
 		}
 		public onMuteForced(param0: com.opentok.android.PublisherKit, param1: com.opentok.android.MuteForcedInfo): void {
-			this._owner?.get?.().notify({
+			this._owner?.get?.()?.notify({
 				eventName: 'muteForced',
-				object: fromObject({}),
+				object: this._owner?.get?.(),
 				publisher: this._owner?.get?.(),
 			});
 		}
 		public onStreamDestroyed(param0: com.opentok.android.PublisherKit, param1: com.opentok.android.Stream): void {
-			this._owner?.get?.().notify({
+			this._owner?.get?.()?.notify({
 				eventName: 'streamDestroyed',
-				object: fromObject({}),
+				object: this._owner?.get?.(),
 				publisher: this._owner?.get?.(),
 				stream: (<any>TNSStream).fromNativeObject(param1),
 			});
 		}
 		public onError(param0: com.opentok.android.PublisherKit, param1: com.opentok.android.OpentokError): void {
-			this._owner?.get?.().notify({
+			this._owner?.get?.()?.notify({
 				eventName: 'error',
-				object: fromObject({}),
+				object: this._owner?.get?.(),
 				publisher: this._owner?.get?.(),
 				error: {
 					message: param1.errorMessage,
@@ -43,9 +43,9 @@ function ensureClass() {
 			});
 		}
 		public onStreamCreated(param0: com.opentok.android.PublisherKit, param1: com.opentok.android.Stream): void {
-			this._owner?.get?.().notify({
+			this._owner?.get?.()?.notify({
 				eventName: 'streamCreated',
-				object: fromObject({}),
+				object: this._owner?.get?.(),
 				publisher: this._owner?.get?.(),
 				stream: (<any>TNSStream).fromNativeObject(param1),
 			});
@@ -85,8 +85,8 @@ function toCameraCaptureFrameRate(fps: TNSCameraCaptureFrameRate) {
 			return com.opentok.android.Publisher.CameraCaptureFrameRate.FPS_30;
 		case TNSCameraCaptureFrameRate.FPS15:
 			return com.opentok.android.Publisher.CameraCaptureFrameRate.FPS_15;
-		case com.opentok.android.Publisher.CameraCaptureFrameRate.FPS_7:
-			return OTCameraCaptureFrameRate.Rate7FPS;
+		case TNSCameraCaptureFrameRate.FPS7:
+			return com.opentok.android.Publisher.CameraCaptureFrameRate.FPS_7;
 		case TNSCameraCaptureFrameRate.FPS1:
 			return com.opentok.android.Publisher.CameraCaptureFrameRate.FPS_1;
 		default:
@@ -111,7 +111,14 @@ export class TNSPublisher extends Observable {
 		publisher._native.setMuteListener(publisher._listener);
 		return publisher;
 	}
+	private _scale: TNSScaleStyle;
+
+	get scale(): TNSScaleStyle {
+		return this._scale;
+	}
+
 	set scale(value: TNSScaleStyle) {
+		this._scale = value;
 		switch (value) {
 			case TNSScaleStyle.Fill:
 				this.android.setStyle(com.opentok.android.BaseVideoRenderer.STYLE_VIDEO_SCALE, com.opentok.android.BaseVideoRenderer.STYLE_VIDEO_FILL);
