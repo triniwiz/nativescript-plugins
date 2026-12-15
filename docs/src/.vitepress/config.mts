@@ -44,7 +44,7 @@ export default defineConfig({
 				items: [
 					{ text: 'NativeScript', link: 'https://nativescript.org' },
 					{ text: 'npm', link: 'https://www.npmjs.com/~triniwiz' },
-					{ text: 'Patreon', link: 'https://www.patreon.com/triniwiz' },
+					{ text: 'Sponsor', link: 'https://github.com/sponsors/triniwiz' },
 				],
 			},
 		],
