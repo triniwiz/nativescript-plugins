@@ -41,189 +41,63 @@ public class NSCSocketIO: NSObject {
     
   }
   
+  private static func clientEvent(_ event: String) -> SocketClientEvent? {
+    switch(event){
+    case "connection", "connect":
+      return .connect
+    case "disconnect":
+      return .disconnect
+    case "error":
+      return .error
+    case "ping":
+      return .ping
+    case "pong":
+      return .pong
+    case "reconnect":
+      return .reconnect
+    case "reconnectAttempt":
+      return .reconnectAttempt
+    case "statusChange":
+      return .statusChange
+    case "websocketUpgrade":
+      return .websocketUpgrade
+    default:
+      return nil
+    }
+  }
+
+  private static func wrap(_ callback: @escaping ([Any], (([Any]) -> Void)?) -> Void) -> NormalCallback {
+    return { data, ack in
+      if ack.expected {
+        callback(data, { items in ack.with(items) })
+      } else {
+        callback(data, nil)
+      }
+    }
+  }
+
   public func on(_ event: String, callback: @escaping ([Any], (([Any]) -> Void)?) -> Void) -> (()-> Void) {
-    
+    let handler = NSCSocketIO.wrap(callback)
     let uuid: UUID
-    switch(event){
-    case "connection", "connect":
-      uuid = socket.on(clientEvent: .connect) {data, ack in
-        func ackCallback(data: [Any]) -> Void {
-          ack.with(data)
-        }
-        callback(data, ackCallback)
-      }
-      break
-    case "disconnect":
-      uuid = socket.on(clientEvent: .disconnect) {data, ack in
-        func ackCallback(data: [Any]) -> Void {
-          ack.with(data)
-        }
-        callback(data, ackCallback)
-      }
-      break
-    case "error":
-      uuid = socket.on(clientEvent: .error) {data, ack in
-        func ackCallback(data: [Any]) -> Void {
-          ack.with(data)
-        }
-        callback(data, ackCallback)
-      }
-      break
-    case "ping":
-      uuid = socket.on(clientEvent: .ping) {data, ack in
-        func ackCallback(data: [Any]) -> Void {
-          ack.with(data)
-        }
-        callback(data, ackCallback)
-      }
-      break
-    case "pong":
-      uuid = socket.on(clientEvent: .pong) {data, ack in
-        func ackCallback(data: [Any]) -> Void {
-          ack.with(data)
-        }
-        callback(data, ackCallback)
-      }
-      break
-    case "reconnect":
-      uuid = socket.on(clientEvent: .reconnect) {data, ack in
-        func ackCallback(data: [Any]) -> Void {
-          ack.with(data)
-        }
-        callback(data, ackCallback)
-      }
-      break
-    case "reconnectAttempt":
-      uuid = socket.on(clientEvent: .reconnectAttempt) {data, ack in
-        func ackCallback(data: [Any]) -> Void {
-          ack.with(data)
-        }
-        callback(data, ackCallback)
-      }
-      break
-    case "statusChange":
-      uuid = socket.on(clientEvent: .statusChange) {data, ack in
-        func ackCallback(data: [Any]) -> Void {
-          ack.with(data)
-        }
-        callback(data, ackCallback)
-      }
-      break
-    case "websocketUpgrade":
-      uuid = socket.on(clientEvent: .websocketUpgrade) {data, ack in
-        func ackCallback(data: [Any]) -> Void {
-          ack.with(data)
-        }
-        callback(data, ackCallback)
-      }
-      break
-    default:
-      uuid = socket.on(event) {data, ack in
-        func ackCallback(data: [Any]) -> Void {
-          ack.with(data)
-        }
-        callback(data, ackCallback)
-      }
-      break
+    if let clientEvent = NSCSocketIO.clientEvent(event) {
+      uuid = socket.on(clientEvent: clientEvent, callback: handler)
+    } else {
+      uuid = socket.on(event, callback: handler)
     }
-    
-    
-    
-    func off() -> Void { socket.off(id: uuid)  }
-    
-    return off
+    return { [weak self] in self?.socket.off(id: uuid) }
   }
-  
+
   public func once(_ event: String, callback: @escaping ([Any],(([Any]) -> Void)?) -> Void) -> (()-> Void){
+    let handler = NSCSocketIO.wrap(callback)
     let uuid: UUID
-    switch(event){
-    case "connection", "connect":
-      uuid = socket.once(clientEvent: .connect) {data, ack in
-        func ackCallback(data: [Any]) -> Void {
-          ack.with(data)
-        }
-        callback(data, ackCallback)
-      }
-      break
-    case "disconnect":
-      uuid = socket.once(clientEvent: .disconnect) {data, ack in
-        func ackCallback(data: [Any]) -> Void {
-          ack.with(data)
-        }
-        callback(data, ackCallback)
-      }
-      break
-    case "error":
-      uuid = socket.once(clientEvent: .error) {data, ack in
-        func ackCallback(data: [Any]) -> Void {
-          ack.with(data)
-        }
-        callback(data, ackCallback)
-      }
-      break
-    case "ping":
-      uuid = socket.once(clientEvent: .ping) {data, ack in
-        func ackCallback(data: [Any]) -> Void {
-          ack.with(data)
-        }
-        callback(data, ackCallback)
-      }
-      break
-    case "pong":
-      uuid = socket.once(clientEvent: .pong) {data, ack in
-        func ackCallback(data: [Any]) -> Void {
-          ack.with(data)
-        }
-        callback(data, ackCallback)
-      }
-      break
-    case "reconnect":
-      uuid = socket.once(clientEvent: .reconnect) {data, ack in
-        func ackCallback(data: [Any]) -> Void {
-          ack.with(data)
-        }
-        callback(data, ackCallback)
-      }
-      break
-    case "reconnectAttempt":
-      uuid = socket.once(clientEvent: .reconnectAttempt) {data, ack in
-        func ackCallback(data: [Any]) -> Void {
-          ack.with(data)
-        }
-        callback(data, ackCallback)
-      }
-      break
-    case "statusChange":
-      uuid = socket.once(clientEvent: .statusChange) {data, ack in
-        func ackCallback(data: [Any]) -> Void {
-          ack.with(data)
-        }
-        callback(data, ackCallback)
-      }
-      break
-    case "websocketUpgrade":
-      uuid = socket.once(clientEvent: .websocketUpgrade) {data, ack in
-        func ackCallback(data: [Any]) -> Void {
-          ack.with(data)
-        }
-        callback(data, ackCallback)
-      }
-      break
-    default:
-      uuid = socket.once(event) {data, ack in
-        func ackCallback(data: [Any]) -> Void {
-          ack.with(data)
-        }
-        callback(data, ackCallback)
-      }
-      break
+    if let clientEvent = NSCSocketIO.clientEvent(event) {
+      uuid = socket.once(clientEvent: clientEvent, callback: handler)
+    } else {
+      uuid = socket.once(event, callback: handler)
     }
-    
-    
-    func off() -> Void { socket.off(id: uuid)  }
-    return off
+    return { [weak self] in self?.socket.off(id: uuid) }
   }
-  
+
   public func connect(_ payload: [String: Any]?){
     if(payload != nil){
       socket.connect(withPayload: payload)

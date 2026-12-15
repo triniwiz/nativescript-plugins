@@ -6,7 +6,6 @@ export class SocketIO extends Common {
 	protected socket: io.socket.client.Socket;
 
 	auth_payload: any;
-	/* io.socket.client.Socket; */
 
 	constructor(...args: any[]) {
 		super();
@@ -50,8 +49,10 @@ export class SocketIO extends Common {
 					} else if (key === 'auth') {
 						const authMap = new java.util.HashMap();
 
-						for (const [auth_key, auth_value] of Object.entries(options[key])) {
-							authMap.put(auth_key, auth_value);
+						const auth = options[key] || {};
+						this.auth_payload = {};
+						for (const [auth_key, auth_value] of Object.entries(auth)) {
+							authMap.put(auth_key, typeof auth_value === 'object' && auth_value !== null ? serialize(auth_value) : auth_value);
 							this.auth_payload[auth_key] = auth_value;
 						}
 
@@ -61,6 +62,8 @@ export class SocketIO extends Common {
 						let cookies;
 						if (cookie && typeof cookie === 'string') {
 							cookies = cookie.split(';');
+						} else if (Array.isArray(cookie)) {
+							cookies = cookie;
 						}
 						if (cookies) {
 							const list = new java.util.ArrayList(java.util.Arrays.asList(cookies));
@@ -77,6 +80,20 @@ export class SocketIO extends Common {
 							headers.put(key, list);
 						});
 						if (!headers.isEmpty()) opts.setExtraHeaders(headers);
+					} else if (key === 'forceWebsockets' || key === 'forcePolling') {
+						if (options[key] && !options.transports) {
+							const array = (Array as any).create('java.lang.String', 1);
+							array[0] = key === 'forceWebsockets' ? 'websocket' : 'polling';
+							opts.setTransports(array);
+						}
+					} else if (key === 'reconnects') {
+						opts.setReconnection(!!options[key]);
+					} else if (key === 'reconnectAttempts') {
+						opts.setReconnectionAttempts(options[key] < 0 ? java.lang.Integer.MAX_VALUE : options[key]);
+					} else if (key === 'reconnectWait') {
+						opts.setReconnectionDelay(options[key]);
+					} else if (key === 'reconnectWaitMax') {
+						opts.setReconnectionDelayMax(options[key]);
 					} else if (opts['set' + key[0].toUpperCase() + key.substring(1)]) {
 						opts['set' + key[0].toUpperCase() + key.substring(1)](Utils.dataSerialize(options[key])); // for example transforms to setPath(options[path])
 					}
@@ -118,84 +135,14 @@ export class SocketIO extends Common {
 	}
 
 	on(event: string, callback: (...payload) => void): () => void {
-		const listener = new io.socket.emitter.Emitter.Listener({
-			call(args) {
-				let payload = Array.prototype.slice.call(args);
-				let ack = payload.pop();
-				if (ack && !(ack.getClass().getName().indexOf('io.socket.client.Socket') === 0 && ack.call)) {
-					payload.push(ack);
-					ack = null;
-				}
-
-				payload = payload.map(deserialize);
-
-				if (ack) {
-					const _ack = function () {
-						let _args = Array.prototype.slice.call(arguments);
-						ack.call(_args.map(serialize));
-					};
-					payload.push(_ack);
-				}
-				callback.apply(null, payload);
-			},
-		});
-
-		let isManager = false;
-		let eventName = event;
-		switch (event) {
-			case 'connect':
-			case 'connecting':
-				eventName = io.socket.client.Socket.EVENT_CONNECT;
-				break;
-			case 'disconnect':
-				eventName = io.socket.client.Socket.EVENT_DISCONNECT;
-				break;
-			case 'error':
-				eventName = io.socket.client.Socket.EVENT_CONNECT_ERROR;
-				break;
-			case 'ping':
-			case 'pong':
-				isManager = true;
-				// eventName = io.socket.client.Manager.EVENT_PACKET;
-				break;
-			case 'reconnect':
-				isManager = true;
-				eventName = io.socket.client.Manager.EVENT_RECONNECT;
-				break;
-			case 'reconnectAttempt':
-				isManager = true;
-				eventName = io.socket.client.Manager.EVENT_RECONNECT_ATTEMPT;
-				break;
-			case 'statusChange':
-			case 'websocketUpgrade':
-				isManager = true;
-				// eventName = io.socket.client.Manager.EVENT_PACKET;
-				break;
-			default:
-				// noop
-				break;
-		}
-
-		if (isManager) {
-			// @ts-ignore
-			this.socket.io().on(eventName, listener);
-		} else {
-			// @ts-ignore
-			this.socket.on(eventName, listener);
-		}
-
-		return () => {
-			if (isManager) {
-				// @ts-ignore
-				this.socket.io().off(event, listener);
-			} else {
-				// @ts-ignore
-				this.socket.off(event, listener);
-			}
-		};
+		return this._listen(event, callback, false);
 	}
 
 	once(event: string, callback: (...payload) => void): () => void {
+		return this._listen(event, callback, true);
+	}
+
+	private _listen(event: string, callback: (...payload) => void, once: boolean): () => void {
 		const listener = new io.socket.emitter.Emitter.Listener({
 			call(args) {
 				let payload = Array.prototype.slice.call(args);
@@ -218,8 +165,8 @@ export class SocketIO extends Common {
 			},
 		});
 
-		let eventName = event;
 		let isManager = false;
+		let eventName = event;
 		switch (event) {
 			case 'connect':
 			case 'connecting':
@@ -233,8 +180,9 @@ export class SocketIO extends Common {
 				break;
 			case 'ping':
 			case 'pong':
+			case 'statusChange':
+			case 'websocketUpgrade':
 				isManager = true;
-				// eventName = io.socket.client.Manager.EVENT_PACKET;
 				break;
 			case 'reconnect':
 				isManager = true;
@@ -244,32 +192,19 @@ export class SocketIO extends Common {
 				isManager = true;
 				eventName = io.socket.client.Manager.EVENT_RECONNECT_ATTEMPT;
 				break;
-			case 'statusChange':
-			case 'websocketUpgrade':
-				isManager = true;
-				// eventName = io.socket.client.Manager.EVENT_PACKET;
-				break;
 			default:
-				// noop
 				break;
 		}
 
-		if (isManager) {
-			// @ts-ignore
-			this.socket.io().once(eventName, listener);
+		const emitter: any = isManager ? this.socket.io() : this.socket;
+		if (once) {
+			emitter.once(eventName, listener);
 		} else {
-			// @ts-ignore
-			this.socket.once(eventName, listener);
+			emitter.on(eventName, listener);
 		}
 
 		return () => {
-			if (isManager) {
-				// @ts-ignore
-				this.socket.io().off(event, listener);
-			} else {
-				// @ts-ignore
-				this.socket.off(event, listener);
-			}
+			emitter.off(eventName, listener);
 		};
 	}
 
