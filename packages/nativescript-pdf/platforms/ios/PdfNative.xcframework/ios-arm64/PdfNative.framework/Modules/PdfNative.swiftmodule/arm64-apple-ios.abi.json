@@ -3465,6 +3465,16 @@
         ]
       },
       {
+        "kind": "Import",
+        "name": "Foundation",
+        "printedName": "Foundation",
+        "declKind": "Import",
+        "moduleName": "PdfNative",
+        "declAttributes": [
+          "RawDocComment"
+        ]
+      },
+      {
         "kind": "TypeDecl",
         "name": "NSCPdfFontFamily",
         "printedName": "NSCPdfFontFamily",
@@ -8475,7 +8485,6 @@
               "Preconcurrency",
               "Custom",
               "AccessControl",
-              "RawDocComment",
               "ObjC"
             ],
             "accessors": [
@@ -8620,427 +8629,9 @@
               "ObjC",
               "Preconcurrency",
               "Custom",
-              "AccessControl",
               "Override",
-              "RawDocComment"
+              "AccessControl"
             ],
-            "funcSelfKind": "NonMutating"
-          },
-          {
-            "kind": "Function",
-            "name": "configure",
-            "printedName": "configure(pageIndex:document:)",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "Void",
-                "printedName": "()"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "Int",
-                "printedName": "Swift.Int",
-                "usr": "s:Si"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "NSCPdfDocument",
-                "printedName": "PdfNative.NSCPdfDocument",
-                "usr": "c:@M@PdfNative@objc(cs)NSCPdfDocument"
-              }
-            ],
-            "declKind": "Func",
-            "usr": "c:@M@PdfNative@objc(cs)NSCPdfPageView(im)configureWithPageIndex:document:",
-            "mangledName": "$s9PdfNative14NSCPdfPageViewC9configure9pageIndex8documentySi_AA0C8DocumentCtF",
-            "moduleName": "PdfNative",
-            "declAttributes": [
-              "Preconcurrency",
-              "Custom",
-              "AccessControl",
-              "RawDocComment",
-              "ObjC"
-            ],
-            "funcSelfKind": "NonMutating"
-          },
-          {
-            "kind": "Function",
-            "name": "clearCache",
-            "printedName": "clearCache()",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "Void",
-                "printedName": "()"
-              }
-            ],
-            "declKind": "Func",
-            "usr": "c:@M@PdfNative@objc(cs)NSCPdfPageView(im)clearCache",
-            "mangledName": "$s9PdfNative14NSCPdfPageViewC10clearCacheyyF",
-            "moduleName": "PdfNative",
-            "declAttributes": [
-              "Preconcurrency",
-              "Custom",
-              "AccessControl",
-              "ObjC"
-            ],
-            "funcSelfKind": "NonMutating"
-          },
-          {
-            "kind": "Function",
-            "name": "updateForZoomScale",
-            "printedName": "updateForZoomScale(_:)",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "Void",
-                "printedName": "()"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "CGFloat",
-                "printedName": "CoreGraphics.CGFloat",
-                "usr": "s:14CoreFoundation7CGFloatV"
-              }
-            ],
-            "declKind": "Func",
-            "usr": "c:@M@PdfNative@objc(cs)NSCPdfPageView(im)updateForZoomScale:",
-            "mangledName": "$s9PdfNative14NSCPdfPageViewC18updateForZoomScaleyy12CoreGraphics7CGFloatVF",
-            "moduleName": "PdfNative",
-            "declAttributes": [
-              "Preconcurrency",
-              "Custom",
-              "AccessControl",
-              "RawDocComment",
-              "ObjC"
-            ],
-            "funcSelfKind": "NonMutating"
-          },
-          {
-            "kind": "Function",
-            "name": "prewarmLowRes",
-            "printedName": "prewarmLowRes(highPriority:)",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "Void",
-                "printedName": "()"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "Bool",
-                "printedName": "Swift.Bool",
-                "hasDefaultArg": true,
-                "usr": "s:Sb"
-              }
-            ],
-            "declKind": "Func",
-            "usr": "c:@M@PdfNative@objc(cs)NSCPdfPageView(im)prewarmLowResWithHighPriority:",
-            "mangledName": "$s9PdfNative14NSCPdfPageViewC13prewarmLowRes12highPriorityySb_tF",
-            "moduleName": "PdfNative",
-            "declAttributes": [
-              "Preconcurrency",
-              "Custom",
-              "AccessControl",
-              "RawDocComment",
-              "ObjC"
-            ],
-            "funcSelfKind": "NonMutating"
-          },
-          {
-            "kind": "Function",
-            "name": "touchesBegan",
-            "printedName": "touchesBegan(_:with:)",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "Void",
-                "printedName": "()"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "Set",
-                "printedName": "Swift.Set<UIKit.UITouch>",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "UITouch",
-                    "printedName": "UIKit.UITouch",
-                    "usr": "c:objc(cs)UITouch"
-                  }
-                ],
-                "usr": "s:Sh"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "Optional",
-                "printedName": "UIKit.UIEvent?",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "UIEvent",
-                    "printedName": "UIKit.UIEvent",
-                    "usr": "c:objc(cs)UIEvent"
-                  }
-                ],
-                "usr": "s:Sq"
-              }
-            ],
-            "declKind": "Func",
-            "usr": "c:@M@PdfNative@objc(cs)NSCPdfPageView(im)touchesBegan:withEvent:",
-            "mangledName": "$s9PdfNative14NSCPdfPageViewC12touchesBegan_4withyShySo7UITouchCG_So7UIEventCSgtF",
-            "moduleName": "PdfNative",
-            "overriding": true,
-            "objc_name": "touchesBegan:withEvent:",
-            "declAttributes": [
-              "Dynamic",
-              "ObjC",
-              "Preconcurrency",
-              "Custom",
-              "AccessControl",
-              "Override",
-              "RawDocComment"
-            ],
-            "funcSelfKind": "NonMutating"
-          },
-          {
-            "kind": "Function",
-            "name": "touchesMoved",
-            "printedName": "touchesMoved(_:with:)",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "Void",
-                "printedName": "()"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "Set",
-                "printedName": "Swift.Set<UIKit.UITouch>",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "UITouch",
-                    "printedName": "UIKit.UITouch",
-                    "usr": "c:objc(cs)UITouch"
-                  }
-                ],
-                "usr": "s:Sh"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "Optional",
-                "printedName": "UIKit.UIEvent?",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "UIEvent",
-                    "printedName": "UIKit.UIEvent",
-                    "usr": "c:objc(cs)UIEvent"
-                  }
-                ],
-                "usr": "s:Sq"
-              }
-            ],
-            "declKind": "Func",
-            "usr": "c:@M@PdfNative@objc(cs)NSCPdfPageView(im)touchesMoved:withEvent:",
-            "mangledName": "$s9PdfNative14NSCPdfPageViewC12touchesMoved_4withyShySo7UITouchCG_So7UIEventCSgtF",
-            "moduleName": "PdfNative",
-            "overriding": true,
-            "objc_name": "touchesMoved:withEvent:",
-            "declAttributes": [
-              "Dynamic",
-              "ObjC",
-              "Preconcurrency",
-              "Custom",
-              "AccessControl",
-              "Override"
-            ],
-            "funcSelfKind": "NonMutating"
-          },
-          {
-            "kind": "Function",
-            "name": "touchesEnded",
-            "printedName": "touchesEnded(_:with:)",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "Void",
-                "printedName": "()"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "Set",
-                "printedName": "Swift.Set<UIKit.UITouch>",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "UITouch",
-                    "printedName": "UIKit.UITouch",
-                    "usr": "c:objc(cs)UITouch"
-                  }
-                ],
-                "usr": "s:Sh"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "Optional",
-                "printedName": "UIKit.UIEvent?",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "UIEvent",
-                    "printedName": "UIKit.UIEvent",
-                    "usr": "c:objc(cs)UIEvent"
-                  }
-                ],
-                "usr": "s:Sq"
-              }
-            ],
-            "declKind": "Func",
-            "usr": "c:@M@PdfNative@objc(cs)NSCPdfPageView(im)touchesEnded:withEvent:",
-            "mangledName": "$s9PdfNative14NSCPdfPageViewC12touchesEnded_4withyShySo7UITouchCG_So7UIEventCSgtF",
-            "moduleName": "PdfNative",
-            "overriding": true,
-            "objc_name": "touchesEnded:withEvent:",
-            "declAttributes": [
-              "Dynamic",
-              "ObjC",
-              "Preconcurrency",
-              "Custom",
-              "AccessControl",
-              "Override"
-            ],
-            "funcSelfKind": "NonMutating"
-          },
-          {
-            "kind": "Function",
-            "name": "touchesCancelled",
-            "printedName": "touchesCancelled(_:with:)",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "Void",
-                "printedName": "()"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "Set",
-                "printedName": "Swift.Set<UIKit.UITouch>",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "UITouch",
-                    "printedName": "UIKit.UITouch",
-                    "usr": "c:objc(cs)UITouch"
-                  }
-                ],
-                "usr": "s:Sh"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "Optional",
-                "printedName": "UIKit.UIEvent?",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "UIEvent",
-                    "printedName": "UIKit.UIEvent",
-                    "usr": "c:objc(cs)UIEvent"
-                  }
-                ],
-                "usr": "s:Sq"
-              }
-            ],
-            "declKind": "Func",
-            "usr": "c:@M@PdfNative@objc(cs)NSCPdfPageView(im)touchesCancelled:withEvent:",
-            "mangledName": "$s9PdfNative14NSCPdfPageViewC16touchesCancelled_4withyShySo7UITouchCG_So7UIEventCSgtF",
-            "moduleName": "PdfNative",
-            "overriding": true,
-            "objc_name": "touchesCancelled:withEvent:",
-            "declAttributes": [
-              "Dynamic",
-              "ObjC",
-              "Preconcurrency",
-              "Custom",
-              "AccessControl",
-              "Override"
-            ],
-            "funcSelfKind": "NonMutating"
-          },
-          {
-            "kind": "Function",
-            "name": "tiledView",
-            "printedName": "tiledView(_:tileForRow:column:zoomLevel:zoomScale:bounds:rect:)",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "Optional",
-                "printedName": "UIKit.UIImage?",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "UIImage",
-                    "printedName": "UIKit.UIImage",
-                    "usr": "c:objc(cs)UIImage"
-                  }
-                ],
-                "usr": "s:Sq"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "LDOTiledView",
-                "printedName": "PdfNative.LDOTiledView",
-                "usr": "c:@M@PdfNative@objc(cs)LDOTiledView"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "Int",
-                "printedName": "Swift.Int",
-                "usr": "s:Si"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "Int",
-                "printedName": "Swift.Int",
-                "usr": "s:Si"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "Int",
-                "printedName": "Swift.Int",
-                "usr": "s:Si"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "CGFloat",
-                "printedName": "CoreGraphics.CGFloat",
-                "usr": "s:14CoreFoundation7CGFloatV"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "CGRect",
-                "printedName": "CoreFoundation.CGRect",
-                "usr": "c:@S@CGRect"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "CGRect",
-                "printedName": "CoreFoundation.CGRect",
-                "usr": "c:@S@CGRect"
-              }
-            ],
-            "declKind": "Func",
-            "usr": "c:@CM@PdfNative@objc(cs)NSCPdfPageView(im)tiledView:tileForRow:column:zoomLevel:zoomScale:bounds:rect:",
-            "mangledName": "$s9PdfNative14NSCPdfPageViewC05tiledE0_10tileForRow6column9zoomLevel0K5Scale6bounds4rectSo7UIImageCSgAA08LDOTiledE0C_S3i12CoreGraphics7CGFloatVSo6CGRectVATtF",
-            "moduleName": "PdfNative",
-            "declAttributes": [
-              "Dynamic",
-              "Preconcurrency",
-              "Custom",
-              "AccessControl",
-              "ObjC"
-            ],
-            "isFromExtension": true,
             "funcSelfKind": "NonMutating"
           }
         ],
@@ -9157,6 +8748,16 @@
             "usr": "s:5UIKit23UITraitChangeObservableP",
             "mangledName": "$s5UIKit23UITraitChangeObservableP"
           }
+        ]
+      },
+      {
+        "kind": "Import",
+        "name": "UIKit",
+        "printedName": "UIKit",
+        "declKind": "Import",
+        "moduleName": "PdfNative",
+        "declAttributes": [
+          "RawDocComment"
         ]
       },
       {
@@ -9655,38 +9256,478 @@
       },
       {
         "kind": "TypeDecl",
+        "name": "NSCPdfFitMode",
+        "printedName": "NSCPdfFitMode",
+        "children": [
+          {
+            "kind": "Var",
+            "name": "width",
+            "printedName": "width",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(PdfNative.NSCPdfFitMode.Type) -> PdfNative.NSCPdfFitMode",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "NSCPdfFitMode",
+                    "printedName": "PdfNative.NSCPdfFitMode",
+                    "usr": "c:@M@PdfNative@E@NSCPdfFitMode"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "PdfNative.NSCPdfFitMode.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "NSCPdfFitMode",
+                        "printedName": "PdfNative.NSCPdfFitMode",
+                        "usr": "c:@M@PdfNative@E@NSCPdfFitMode"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "c:@M@PdfNative@E@NSCPdfFitMode@NSCPdfFitModeWidth",
+            "mangledName": "$s9PdfNative13NSCPdfFitModeO5widthyA2CmF",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "ObjC"
+            ],
+            "fixedbinaryorder": 0
+          },
+          {
+            "kind": "Var",
+            "name": "page",
+            "printedName": "page",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(PdfNative.NSCPdfFitMode.Type) -> PdfNative.NSCPdfFitMode",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "NSCPdfFitMode",
+                    "printedName": "PdfNative.NSCPdfFitMode",
+                    "usr": "c:@M@PdfNative@E@NSCPdfFitMode"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "PdfNative.NSCPdfFitMode.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "NSCPdfFitMode",
+                        "printedName": "PdfNative.NSCPdfFitMode",
+                        "usr": "c:@M@PdfNative@E@NSCPdfFitMode"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "c:@M@PdfNative@E@NSCPdfFitMode@NSCPdfFitModePage",
+            "mangledName": "$s9PdfNative13NSCPdfFitModeO4pageyA2CmF",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "ObjC"
+            ],
+            "fixedbinaryorder": 1
+          },
+          {
+            "kind": "Constructor",
+            "name": "init",
+            "printedName": "init(rawValue:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "PdfNative.NSCPdfFitMode?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "NSCPdfFitMode",
+                    "printedName": "PdfNative.NSCPdfFitMode",
+                    "usr": "c:@M@PdfNative@E@NSCPdfFitMode"
+                  }
+                ],
+                "usr": "s:Sq"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Int",
+                "printedName": "Swift.Int",
+                "usr": "s:Si"
+              }
+            ],
+            "declKind": "Constructor",
+            "usr": "s:9PdfNative13NSCPdfFitModeO8rawValueACSgSi_tcfc",
+            "mangledName": "$s9PdfNative13NSCPdfFitModeO8rawValueACSgSi_tcfc",
+            "moduleName": "PdfNative",
+            "implicit": true,
+            "init_kind": "Designated"
+          },
+          {
+            "kind": "Var",
+            "name": "rawValue",
+            "printedName": "rawValue",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Int",
+                "printedName": "Swift.Int",
+                "usr": "s:Si"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:9PdfNative13NSCPdfFitModeO8rawValueSivp",
+            "mangledName": "$s9PdfNative13NSCPdfFitModeO8rawValueSivp",
+            "moduleName": "PdfNative",
+            "implicit": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:9PdfNative13NSCPdfFitModeO8rawValueSivg",
+                "mangledName": "$s9PdfNative13NSCPdfFitModeO8rawValueSivg",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "accessorKind": "get"
+              }
+            ]
+          }
+        ],
+        "declKind": "Enum",
+        "usr": "c:@M@PdfNative@E@NSCPdfFitMode",
+        "mangledName": "$s9PdfNative13NSCPdfFitModeO",
+        "moduleName": "PdfNative",
+        "objc_name": "NSCPdfFitMode",
+        "declAttributes": [
+          "AccessControl",
+          "ObjC"
+        ],
+        "enumRawTypeName": "Int",
+        "conformances": [
+          {
+            "kind": "Conformance",
+            "name": "Copyable",
+            "printedName": "Copyable",
+            "usr": "s:s8CopyableP",
+            "mangledName": "$ss8CopyableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Equatable",
+            "printedName": "Equatable",
+            "usr": "s:SQ",
+            "mangledName": "$sSQ"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Escapable",
+            "printedName": "Escapable",
+            "usr": "s:s9EscapableP",
+            "mangledName": "$ss9EscapableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Hashable",
+            "printedName": "Hashable",
+            "usr": "s:SH",
+            "mangledName": "$sSH"
+          },
+          {
+            "kind": "Conformance",
+            "name": "RawRepresentable",
+            "printedName": "RawRepresentable",
+            "children": [
+              {
+                "kind": "TypeWitness",
+                "name": "RawValue",
+                "printedName": "RawValue",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
+                  }
+                ]
+              }
+            ],
+            "usr": "s:SY",
+            "mangledName": "$sSY"
+          }
+        ]
+      },
+      {
+        "kind": "TypeDecl",
+        "name": "NSCPdfScrollDirection",
+        "printedName": "NSCPdfScrollDirection",
+        "children": [
+          {
+            "kind": "Var",
+            "name": "vertical",
+            "printedName": "vertical",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(PdfNative.NSCPdfScrollDirection.Type) -> PdfNative.NSCPdfScrollDirection",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "NSCPdfScrollDirection",
+                    "printedName": "PdfNative.NSCPdfScrollDirection",
+                    "usr": "c:@M@PdfNative@E@NSCPdfScrollDirection"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "PdfNative.NSCPdfScrollDirection.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "NSCPdfScrollDirection",
+                        "printedName": "PdfNative.NSCPdfScrollDirection",
+                        "usr": "c:@M@PdfNative@E@NSCPdfScrollDirection"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "c:@M@PdfNative@E@NSCPdfScrollDirection@NSCPdfScrollDirectionVertical",
+            "mangledName": "$s9PdfNative21NSCPdfScrollDirectionO8verticalyA2CmF",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "ObjC"
+            ],
+            "fixedbinaryorder": 0
+          },
+          {
+            "kind": "Var",
+            "name": "horizontal",
+            "printedName": "horizontal",
+            "children": [
+              {
+                "kind": "TypeFunc",
+                "name": "Function",
+                "printedName": "(PdfNative.NSCPdfScrollDirection.Type) -> PdfNative.NSCPdfScrollDirection",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "NSCPdfScrollDirection",
+                    "printedName": "PdfNative.NSCPdfScrollDirection",
+                    "usr": "c:@M@PdfNative@E@NSCPdfScrollDirection"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Metatype",
+                    "printedName": "PdfNative.NSCPdfScrollDirection.Type",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "NSCPdfScrollDirection",
+                        "printedName": "PdfNative.NSCPdfScrollDirection",
+                        "usr": "c:@M@PdfNative@E@NSCPdfScrollDirection"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "declKind": "EnumElement",
+            "usr": "c:@M@PdfNative@E@NSCPdfScrollDirection@NSCPdfScrollDirectionHorizontal",
+            "mangledName": "$s9PdfNative21NSCPdfScrollDirectionO10horizontalyA2CmF",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "ObjC"
+            ],
+            "fixedbinaryorder": 1
+          },
+          {
+            "kind": "Constructor",
+            "name": "init",
+            "printedName": "init(rawValue:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "PdfNative.NSCPdfScrollDirection?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "NSCPdfScrollDirection",
+                    "printedName": "PdfNative.NSCPdfScrollDirection",
+                    "usr": "c:@M@PdfNative@E@NSCPdfScrollDirection"
+                  }
+                ],
+                "usr": "s:Sq"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Int",
+                "printedName": "Swift.Int",
+                "usr": "s:Si"
+              }
+            ],
+            "declKind": "Constructor",
+            "usr": "s:9PdfNative21NSCPdfScrollDirectionO8rawValueACSgSi_tcfc",
+            "mangledName": "$s9PdfNative21NSCPdfScrollDirectionO8rawValueACSgSi_tcfc",
+            "moduleName": "PdfNative",
+            "implicit": true,
+            "init_kind": "Designated"
+          },
+          {
+            "kind": "Var",
+            "name": "rawValue",
+            "printedName": "rawValue",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Int",
+                "printedName": "Swift.Int",
+                "usr": "s:Si"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:9PdfNative21NSCPdfScrollDirectionO8rawValueSivp",
+            "mangledName": "$s9PdfNative21NSCPdfScrollDirectionO8rawValueSivp",
+            "moduleName": "PdfNative",
+            "implicit": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:9PdfNative21NSCPdfScrollDirectionO8rawValueSivg",
+                "mangledName": "$s9PdfNative21NSCPdfScrollDirectionO8rawValueSivg",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "accessorKind": "get"
+              }
+            ]
+          }
+        ],
+        "declKind": "Enum",
+        "usr": "c:@M@PdfNative@E@NSCPdfScrollDirection",
+        "mangledName": "$s9PdfNative21NSCPdfScrollDirectionO",
+        "moduleName": "PdfNative",
+        "objc_name": "NSCPdfScrollDirection",
+        "declAttributes": [
+          "AccessControl",
+          "ObjC"
+        ],
+        "enumRawTypeName": "Int",
+        "conformances": [
+          {
+            "kind": "Conformance",
+            "name": "Copyable",
+            "printedName": "Copyable",
+            "usr": "s:s8CopyableP",
+            "mangledName": "$ss8CopyableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Equatable",
+            "printedName": "Equatable",
+            "usr": "s:SQ",
+            "mangledName": "$sSQ"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Escapable",
+            "printedName": "Escapable",
+            "usr": "s:s9EscapableP",
+            "mangledName": "$ss9EscapableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Hashable",
+            "printedName": "Hashable",
+            "usr": "s:SH",
+            "mangledName": "$sSH"
+          },
+          {
+            "kind": "Conformance",
+            "name": "RawRepresentable",
+            "printedName": "RawRepresentable",
+            "children": [
+              {
+                "kind": "TypeWitness",
+                "name": "RawValue",
+                "printedName": "RawValue",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
+                  }
+                ]
+              }
+            ],
+            "usr": "s:SY",
+            "mangledName": "$sSY"
+          }
+        ]
+      },
+      {
+        "kind": "TypeDecl",
         "name": "NSCPdfScrollView",
         "printedName": "NSCPdfScrollView",
         "children": [
           {
             "kind": "Var",
-            "name": "document",
-            "printedName": "document",
+            "name": "bufferFileThreshold",
+            "printedName": "bufferFileThreshold",
             "children": [
               {
                 "kind": "TypeNominal",
-                "name": "Optional",
-                "printedName": "PdfNative.NSCPdfDocument?",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "NSCPdfDocument",
-                    "printedName": "PdfNative.NSCPdfDocument",
-                    "usr": "c:@M@PdfNative@objc(cs)NSCPdfDocument"
-                  }
-                ],
-                "usr": "s:Sq"
+                "name": "Int",
+                "printedName": "Swift.Int",
+                "usr": "s:Si"
               }
             ],
             "declKind": "Var",
-            "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(py)document",
-            "mangledName": "$s9PdfNative16NSCPdfScrollViewC8documentAA0C8DocumentCSgvp",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(cpy)bufferFileThreshold",
+            "mangledName": "$s9PdfNative16NSCPdfScrollViewC19bufferFileThresholdSivpZ",
             "moduleName": "PdfNative",
+            "static": true,
             "declAttributes": [
               "HasInitialValue",
+              "Final",
+              "HasStorage",
               "Preconcurrency",
               "Custom",
-              "HasStorage",
               "AccessControl",
               "RawDocComment",
               "ObjC"
@@ -9700,25 +9741,19 @@
                 "children": [
                   {
                     "kind": "TypeNominal",
-                    "name": "Optional",
-                    "printedName": "PdfNative.NSCPdfDocument?",
-                    "children": [
-                      {
-                        "kind": "TypeNominal",
-                        "name": "NSCPdfDocument",
-                        "printedName": "PdfNative.NSCPdfDocument",
-                        "usr": "c:@M@PdfNative@objc(cs)NSCPdfDocument"
-                      }
-                    ],
-                    "usr": "s:Sq"
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
                   }
                 ],
                 "declKind": "Accessor",
-                "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)document",
-                "mangledName": "$s9PdfNative16NSCPdfScrollViewC8documentAA0C8DocumentCSgvg",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(cm)bufferFileThreshold",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC19bufferFileThresholdSivgZ",
                 "moduleName": "PdfNative",
+                "static": true,
                 "implicit": true,
                 "declAttributes": [
+                  "Final",
                   "ObjC"
                 ],
                 "accessorKind": "get"
@@ -9735,25 +9770,19 @@
                   },
                   {
                     "kind": "TypeNominal",
-                    "name": "Optional",
-                    "printedName": "PdfNative.NSCPdfDocument?",
-                    "children": [
-                      {
-                        "kind": "TypeNominal",
-                        "name": "NSCPdfDocument",
-                        "printedName": "PdfNative.NSCPdfDocument",
-                        "usr": "c:@M@PdfNative@objc(cs)NSCPdfDocument"
-                      }
-                    ],
-                    "usr": "s:Sq"
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
                   }
                 ],
                 "declKind": "Accessor",
-                "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)setDocument:",
-                "mangledName": "$s9PdfNative16NSCPdfScrollViewC8documentAA0C8DocumentCSgvs",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(cm)setBufferFileThreshold:",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC19bufferFileThresholdSivsZ",
                 "moduleName": "PdfNative",
+                "static": true,
                 "implicit": true,
                 "declAttributes": [
+                  "Final",
                   "ObjC"
                 ],
                 "accessorKind": "set"
@@ -9770,10 +9799,14 @@
                   }
                 ],
                 "declKind": "Accessor",
-                "usr": "s:9PdfNative16NSCPdfScrollViewC8documentAA0C8DocumentCSgvM",
-                "mangledName": "$s9PdfNative16NSCPdfScrollViewC8documentAA0C8DocumentCSgvM",
+                "usr": "s:9PdfNative16NSCPdfScrollViewC19bufferFileThresholdSivMZ",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC19bufferFileThresholdSivMZ",
                 "moduleName": "PdfNative",
+                "static": true,
                 "implicit": true,
+                "declAttributes": [
+                  "Final"
+                ],
                 "accessorKind": "_modify"
               }
             ]
@@ -10269,6 +10302,1151 @@
           },
           {
             "kind": "Var",
+            "name": "onZoomChange",
+            "printedName": "onZoomChange",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "((CoreGraphics.CGFloat) -> ())?",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(CoreGraphics.CGFloat) -> ()",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Void",
+                        "printedName": "()"
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "CGFloat",
+                        "printedName": "CoreGraphics.CGFloat",
+                        "usr": "s:14CoreFoundation7CGFloatV"
+                      }
+                    ]
+                  }
+                ],
+                "usr": "s:Sq"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(py)onZoomChange",
+            "mangledName": "$s9PdfNative16NSCPdfScrollViewC12onZoomChangey12CoreGraphics7CGFloatVcSgvp",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "HasInitialValue",
+              "Preconcurrency",
+              "Custom",
+              "HasStorage",
+              "AccessControl",
+              "ObjC"
+            ],
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "((CoreGraphics.CGFloat) -> ())?",
+                    "children": [
+                      {
+                        "kind": "TypeFunc",
+                        "name": "Function",
+                        "printedName": "(CoreGraphics.CGFloat) -> ()",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "Void",
+                            "printedName": "()"
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "CGFloat",
+                            "printedName": "CoreGraphics.CGFloat",
+                            "usr": "s:14CoreFoundation7CGFloatV"
+                          }
+                        ]
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)onZoomChange",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC12onZoomChangey12CoreGraphics7CGFloatVcSgvg",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "get"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Set",
+                "printedName": "Set()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "((CoreGraphics.CGFloat) -> ())?",
+                    "children": [
+                      {
+                        "kind": "TypeFunc",
+                        "name": "Function",
+                        "printedName": "(CoreGraphics.CGFloat) -> ()",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "Void",
+                            "printedName": "()"
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "CGFloat",
+                            "printedName": "CoreGraphics.CGFloat",
+                            "usr": "s:14CoreFoundation7CGFloatV"
+                          }
+                        ]
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)setOnZoomChange:",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC12onZoomChangey12CoreGraphics7CGFloatVcSgvs",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "set"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Modify",
+                "printedName": "Modify()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:9PdfNative16NSCPdfScrollViewC12onZoomChangey14CoreFoundation7CGFloatVcSgvM",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC12onZoomChangey12CoreGraphics7CGFloatVcSgvM",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "accessorKind": "_modify"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "onLoadProgress",
+            "printedName": "onLoadProgress",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "((Swift.Int64, Swift.Int64) -> ())?",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(Swift.Int64, Swift.Int64) -> ()",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Void",
+                        "printedName": "()"
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Tuple",
+                        "printedName": "(Swift.Int64, Swift.Int64)",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "Int64",
+                            "printedName": "Swift.Int64",
+                            "usr": "s:s5Int64V"
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "Int64",
+                            "printedName": "Swift.Int64",
+                            "usr": "s:s5Int64V"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "usr": "s:Sq"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(py)onLoadProgress",
+            "mangledName": "$s9PdfNative16NSCPdfScrollViewC14onLoadProgressys5Int64V_AFtcSgvp",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "HasInitialValue",
+              "Preconcurrency",
+              "Custom",
+              "HasStorage",
+              "AccessControl",
+              "ObjC"
+            ],
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "((Swift.Int64, Swift.Int64) -> ())?",
+                    "children": [
+                      {
+                        "kind": "TypeFunc",
+                        "name": "Function",
+                        "printedName": "(Swift.Int64, Swift.Int64) -> ()",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "Void",
+                            "printedName": "()"
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "Tuple",
+                            "printedName": "(Swift.Int64, Swift.Int64)",
+                            "children": [
+                              {
+                                "kind": "TypeNominal",
+                                "name": "Int64",
+                                "printedName": "Swift.Int64",
+                                "usr": "s:s5Int64V"
+                              },
+                              {
+                                "kind": "TypeNominal",
+                                "name": "Int64",
+                                "printedName": "Swift.Int64",
+                                "usr": "s:s5Int64V"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)onLoadProgress",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC14onLoadProgressys5Int64V_AFtcSgvg",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "get"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Set",
+                "printedName": "Set()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "((Swift.Int64, Swift.Int64) -> ())?",
+                    "children": [
+                      {
+                        "kind": "TypeFunc",
+                        "name": "Function",
+                        "printedName": "(Swift.Int64, Swift.Int64) -> ()",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "Void",
+                            "printedName": "()"
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "Tuple",
+                            "printedName": "(Swift.Int64, Swift.Int64)",
+                            "children": [
+                              {
+                                "kind": "TypeNominal",
+                                "name": "Int64",
+                                "printedName": "Swift.Int64",
+                                "usr": "s:s5Int64V"
+                              },
+                              {
+                                "kind": "TypeNominal",
+                                "name": "Int64",
+                                "printedName": "Swift.Int64",
+                                "usr": "s:s5Int64V"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)setOnLoadProgress:",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC14onLoadProgressys5Int64V_AFtcSgvs",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "set"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Modify",
+                "printedName": "Modify()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:9PdfNative16NSCPdfScrollViewC14onLoadProgressys5Int64V_AFtcSgvM",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC14onLoadProgressys5Int64V_AFtcSgvM",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "accessorKind": "_modify"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "onScrollStateChange",
+            "printedName": "onScrollStateChange",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "((Swift.Bool) -> ())?",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(Swift.Bool) -> ()",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Void",
+                        "printedName": "()"
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Bool",
+                        "printedName": "Swift.Bool",
+                        "usr": "s:Sb"
+                      }
+                    ]
+                  }
+                ],
+                "usr": "s:Sq"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(py)onScrollStateChange",
+            "mangledName": "$s9PdfNative16NSCPdfScrollViewC02onD11StateChangeySbcSgvp",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "HasInitialValue",
+              "Preconcurrency",
+              "Custom",
+              "HasStorage",
+              "AccessControl",
+              "ObjC"
+            ],
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "((Swift.Bool) -> ())?",
+                    "children": [
+                      {
+                        "kind": "TypeFunc",
+                        "name": "Function",
+                        "printedName": "(Swift.Bool) -> ()",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "Void",
+                            "printedName": "()"
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "Bool",
+                            "printedName": "Swift.Bool",
+                            "usr": "s:Sb"
+                          }
+                        ]
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)onScrollStateChange",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC02onD11StateChangeySbcSgvg",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "get"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Set",
+                "printedName": "Set()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "((Swift.Bool) -> ())?",
+                    "children": [
+                      {
+                        "kind": "TypeFunc",
+                        "name": "Function",
+                        "printedName": "(Swift.Bool) -> ()",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "Void",
+                            "printedName": "()"
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "Bool",
+                            "printedName": "Swift.Bool",
+                            "usr": "s:Sb"
+                          }
+                        ]
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)setOnScrollStateChange:",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC02onD11StateChangeySbcSgvs",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "set"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Modify",
+                "printedName": "Modify()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:9PdfNative16NSCPdfScrollViewC02onD11StateChangeySbcSgvM",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC02onD11StateChangeySbcSgvM",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "accessorKind": "_modify"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "document",
+            "printedName": "document",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "PdfNative.NSCPdfDocument?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "NSCPdfDocument",
+                    "printedName": "PdfNative.NSCPdfDocument",
+                    "usr": "c:@M@PdfNative@objc(cs)NSCPdfDocument"
+                  }
+                ],
+                "usr": "s:Sq"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(py)document",
+            "mangledName": "$s9PdfNative16NSCPdfScrollViewC8documentAA0C8DocumentCSgvp",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "HasInitialValue",
+              "Preconcurrency",
+              "Custom",
+              "HasStorage",
+              "AccessControl",
+              "ObjC"
+            ],
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "PdfNative.NSCPdfDocument?",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "NSCPdfDocument",
+                        "printedName": "PdfNative.NSCPdfDocument",
+                        "usr": "c:@M@PdfNative@objc(cs)NSCPdfDocument"
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)document",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC8documentAA0C8DocumentCSgvg",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "get"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Set",
+                "printedName": "Set()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "PdfNative.NSCPdfDocument?",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "NSCPdfDocument",
+                        "printedName": "PdfNative.NSCPdfDocument",
+                        "usr": "c:@M@PdfNative@objc(cs)NSCPdfDocument"
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)setDocument:",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC8documentAA0C8DocumentCSgvs",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "set"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Modify",
+                "printedName": "Modify()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:9PdfNative16NSCPdfScrollViewC8documentAA0C8DocumentCSgvM",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC8documentAA0C8DocumentCSgvM",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "accessorKind": "_modify"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "fitMode",
+            "printedName": "fitMode",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "NSCPdfFitMode",
+                "printedName": "PdfNative.NSCPdfFitMode",
+                "usr": "c:@M@PdfNative@E@NSCPdfFitMode"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(py)fitMode",
+            "mangledName": "$s9PdfNative16NSCPdfScrollViewC7fitModeAA0c3FitG0Ovp",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "HasInitialValue",
+              "Preconcurrency",
+              "Custom",
+              "HasStorage",
+              "AccessControl",
+              "ObjC"
+            ],
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "NSCPdfFitMode",
+                    "printedName": "PdfNative.NSCPdfFitMode",
+                    "usr": "c:@M@PdfNative@E@NSCPdfFitMode"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)fitMode",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC7fitModeAA0c3FitG0Ovg",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "get"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Set",
+                "printedName": "Set()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "NSCPdfFitMode",
+                    "printedName": "PdfNative.NSCPdfFitMode",
+                    "usr": "c:@M@PdfNative@E@NSCPdfFitMode"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)setFitMode:",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC7fitModeAA0c3FitG0Ovs",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "set"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Modify",
+                "printedName": "Modify()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:9PdfNative16NSCPdfScrollViewC7fitModeAA0c3FitG0OvM",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC7fitModeAA0c3FitG0OvM",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "accessorKind": "_modify"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "scrollDirection",
+            "printedName": "scrollDirection",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "NSCPdfScrollDirection",
+                "printedName": "PdfNative.NSCPdfScrollDirection",
+                "usr": "c:@M@PdfNative@E@NSCPdfScrollDirection"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(py)scrollDirection",
+            "mangledName": "$s9PdfNative16NSCPdfScrollViewC15scrollDirectionAA0cdG0Ovp",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "HasInitialValue",
+              "Preconcurrency",
+              "Custom",
+              "HasStorage",
+              "AccessControl",
+              "ObjC"
+            ],
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "NSCPdfScrollDirection",
+                    "printedName": "PdfNative.NSCPdfScrollDirection",
+                    "usr": "c:@M@PdfNative@E@NSCPdfScrollDirection"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)scrollDirection",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC15scrollDirectionAA0cdG0Ovg",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "get"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Set",
+                "printedName": "Set()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "NSCPdfScrollDirection",
+                    "printedName": "PdfNative.NSCPdfScrollDirection",
+                    "usr": "c:@M@PdfNative@E@NSCPdfScrollDirection"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)setScrollDirection:",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC15scrollDirectionAA0cdG0Ovs",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "set"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Modify",
+                "printedName": "Modify()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:9PdfNative16NSCPdfScrollViewC15scrollDirectionAA0cdG0OvM",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC15scrollDirectionAA0cdG0OvM",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "accessorKind": "_modify"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "pageSpacing",
+            "printedName": "pageSpacing",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "CGFloat",
+                "printedName": "CoreGraphics.CGFloat",
+                "usr": "s:14CoreFoundation7CGFloatV"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(py)pageSpacing",
+            "mangledName": "$s9PdfNative16NSCPdfScrollViewC11pageSpacing12CoreGraphics7CGFloatVvp",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "HasInitialValue",
+              "Preconcurrency",
+              "Custom",
+              "HasStorage",
+              "AccessControl",
+              "ObjC"
+            ],
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "CGFloat",
+                    "printedName": "CoreGraphics.CGFloat",
+                    "usr": "s:14CoreFoundation7CGFloatV"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)pageSpacing",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC11pageSpacing12CoreGraphics7CGFloatVvg",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "get"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Set",
+                "printedName": "Set()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "CGFloat",
+                    "printedName": "CoreGraphics.CGFloat",
+                    "usr": "s:14CoreFoundation7CGFloatV"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)setPageSpacing:",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC11pageSpacing12CoreGraphics7CGFloatVvs",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "set"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Modify",
+                "printedName": "Modify()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:9PdfNative16NSCPdfScrollViewC11pageSpacing14CoreFoundation7CGFloatVvM",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC11pageSpacing12CoreGraphics7CGFloatVvM",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "accessorKind": "_modify"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "pageBackgroundColor",
+            "printedName": "pageBackgroundColor",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "UIColor",
+                "printedName": "UIKit.UIColor",
+                "usr": "c:objc(cs)UIColor"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(py)pageBackgroundColor",
+            "mangledName": "$s9PdfNative16NSCPdfScrollViewC19pageBackgroundColorSo7UIColorCvp",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "HasInitialValue",
+              "Preconcurrency",
+              "Custom",
+              "HasStorage",
+              "AccessControl",
+              "ObjC"
+            ],
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "UIColor",
+                    "printedName": "UIKit.UIColor",
+                    "usr": "c:objc(cs)UIColor"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)pageBackgroundColor",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC19pageBackgroundColorSo7UIColorCvg",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "get"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Set",
+                "printedName": "Set()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "UIColor",
+                    "printedName": "UIKit.UIColor",
+                    "usr": "c:objc(cs)UIColor"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)setPageBackgroundColor:",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC19pageBackgroundColorSo7UIColorCvs",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "set"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Modify",
+                "printedName": "Modify()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:9PdfNative16NSCPdfScrollViewC19pageBackgroundColorSo7UIColorCvM",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC19pageBackgroundColorSo7UIColorCvM",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "accessorKind": "_modify"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "pageSnapping",
+            "printedName": "pageSnapping",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Bool",
+                "printedName": "Swift.Bool",
+                "usr": "s:Sb"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(py)pageSnapping",
+            "mangledName": "$s9PdfNative16NSCPdfScrollViewC12pageSnappingSbvp",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "HasInitialValue",
+              "Preconcurrency",
+              "Custom",
+              "HasStorage",
+              "AccessControl",
+              "RawDocComment",
+              "ObjC"
+            ],
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Bool",
+                    "printedName": "Swift.Bool",
+                    "usr": "s:Sb"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)pageSnapping",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC12pageSnappingSbvg",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "get"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Set",
+                "printedName": "Set()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Bool",
+                    "printedName": "Swift.Bool",
+                    "usr": "s:Sb"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)setPageSnapping:",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC12pageSnappingSbvs",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "set"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Modify",
+                "printedName": "Modify()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:9PdfNative16NSCPdfScrollViewC12pageSnappingSbvM",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC12pageSnappingSbvM",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "accessorKind": "_modify"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "pageCount",
+            "printedName": "pageCount",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Int",
+                "printedName": "Swift.Int",
+                "usr": "s:Si"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(py)pageCount",
+            "mangledName": "$s9PdfNative16NSCPdfScrollViewC9pageCountSivp",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "Preconcurrency",
+              "Custom",
+              "AccessControl",
+              "ObjC"
+            ],
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)pageCount",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC9pageCountSivg",
+                "moduleName": "PdfNative",
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
             "name": "currentPage",
             "printedName": "currentPage",
             "children": [
@@ -10287,6 +11465,7 @@
               "Preconcurrency",
               "Custom",
               "AccessControl",
+              "RawDocComment",
               "ObjC"
             ],
             "accessors": [
@@ -10358,6 +11537,90 @@
             ]
           },
           {
+            "kind": "Var",
+            "name": "maximumZoomScale",
+            "printedName": "maximumZoomScale",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "CGFloat",
+                "printedName": "CoreGraphics.CGFloat",
+                "usr": "s:14CoreFoundation7CGFloatV"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(py)maximumZoomScale",
+            "mangledName": "$s9PdfNative16NSCPdfScrollViewC16maximumZoomScale12CoreGraphics7CGFloatVvp",
+            "moduleName": "PdfNative",
+            "overriding": true,
+            "objc_name": "maximumZoomScale",
+            "declAttributes": [
+              "Dynamic",
+              "ObjC",
+              "Preconcurrency",
+              "Custom",
+              "Override",
+              "AccessControl"
+            ],
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "CGFloat",
+                    "printedName": "CoreGraphics.CGFloat",
+                    "usr": "s:14CoreFoundation7CGFloatV"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)maximumZoomScale",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC16maximumZoomScale12CoreGraphics7CGFloatVvg",
+                "moduleName": "PdfNative",
+                "overriding": true,
+                "implicit": true,
+                "objc_name": "maximumZoomScale",
+                "declAttributes": [
+                  "Dynamic",
+                  "ObjC"
+                ],
+                "accessorKind": "get"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Set",
+                "printedName": "Set()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "CGFloat",
+                    "printedName": "CoreGraphics.CGFloat",
+                    "usr": "s:14CoreFoundation7CGFloatV"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)setMaximumZoomScale:",
+                "mangledName": "$s9PdfNative16NSCPdfScrollViewC16maximumZoomScale12CoreGraphics7CGFloatVvs",
+                "moduleName": "PdfNative",
+                "overriding": true,
+                "implicit": true,
+                "objc_name": "setMaximumZoomScale:",
+                "declAttributes": [
+                  "Dynamic",
+                  "ObjC"
+                ],
+                "accessorKind": "set"
+              }
+            ]
+          },
+          {
             "kind": "Constructor",
             "name": "init",
             "printedName": "init(frame:)",
@@ -10387,10 +11650,57 @@
               "Preconcurrency",
               "Custom",
               "Override",
-              "AccessControl",
-              "RawDocComment"
+              "AccessControl"
             ],
             "init_kind": "Designated"
+          },
+          {
+            "kind": "Function",
+            "name": "trimMemory",
+            "printedName": "trimMemory()",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)trimMemory",
+            "mangledName": "$s9PdfNative16NSCPdfScrollViewC10trimMemoryyyF",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "Preconcurrency",
+              "Custom",
+              "AccessControl",
+              "RawDocComment",
+              "ObjC"
+            ],
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "cancelLoad",
+            "printedName": "cancelLoad()",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)cancelLoad",
+            "mangledName": "$s9PdfNative16NSCPdfScrollViewC10cancelLoadyyF",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "Preconcurrency",
+              "Custom",
+              "AccessControl",
+              "RawDocComment",
+              "ObjC"
+            ],
+            "funcSelfKind": "NonMutating"
           },
           {
             "kind": "Function",
@@ -10431,7 +11741,6 @@
               "Preconcurrency",
               "Custom",
               "AccessControl",
-              "RawDocComment",
               "ObjC"
             ],
             "funcSelfKind": "NonMutating"
@@ -10518,6 +11827,70 @@
               "Preconcurrency",
               "Custom",
               "AccessControl",
+              "RawDocComment",
+              "ObjC"
+            ],
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "layoutSubviews",
+            "printedName": "layoutSubviews()",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)layoutSubviews",
+            "mangledName": "$s9PdfNative16NSCPdfScrollViewC14layoutSubviewsyyF",
+            "moduleName": "PdfNative",
+            "overriding": true,
+            "objc_name": "layoutSubviews",
+            "declAttributes": [
+              "Dynamic",
+              "ObjC",
+              "Preconcurrency",
+              "Custom",
+              "Override",
+              "AccessControl"
+            ],
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "goToPage",
+            "printedName": "goToPage(_:animated:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Int",
+                "printedName": "Swift.Int",
+                "usr": "s:Si"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Bool",
+                "printedName": "Swift.Bool",
+                "usr": "s:Sb"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)goToPage:animated:",
+            "mangledName": "$s9PdfNative16NSCPdfScrollViewC8goToPage_8animatedySi_SbtF",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "Preconcurrency",
+              "Custom",
+              "AccessControl",
+              "RawDocComment",
               "ObjC"
             ],
             "funcSelfKind": "NonMutating"
@@ -10554,36 +11927,43 @@
               "Preconcurrency",
               "Custom",
               "AccessControl",
-              "RawDocComment",
               "ObjC"
             ],
             "funcSelfKind": "NonMutating"
           },
           {
             "kind": "Function",
-            "name": "layoutSubviews",
-            "printedName": "layoutSubviews()",
+            "name": "zoomTo",
+            "printedName": "zoomTo(_:animated:)",
             "children": [
               {
                 "kind": "TypeNominal",
                 "name": "Void",
                 "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "CGFloat",
+                "printedName": "CoreGraphics.CGFloat",
+                "usr": "s:14CoreFoundation7CGFloatV"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Bool",
+                "printedName": "Swift.Bool",
+                "usr": "s:Sb"
               }
             ],
             "declKind": "Func",
-            "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)layoutSubviews",
-            "mangledName": "$s9PdfNative16NSCPdfScrollViewC14layoutSubviewsyyF",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)zoomTo:animated:",
+            "mangledName": "$s9PdfNative16NSCPdfScrollViewC6zoomTo_8animatedy12CoreGraphics7CGFloatV_SbtF",
             "moduleName": "PdfNative",
-            "overriding": true,
-            "objc_name": "layoutSubviews",
             "declAttributes": [
-              "Dynamic",
-              "ObjC",
               "Preconcurrency",
               "Custom",
-              "Override",
               "AccessControl",
-              "RawDocComment"
+              "RawDocComment",
+              "ObjC"
             ],
             "funcSelfKind": "NonMutating"
           },
@@ -10613,8 +11993,183 @@
               "ObjC",
               "Preconcurrency",
               "Custom",
-              "AccessControl",
-              "RawDocComment"
+              "AccessControl"
+            ],
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "scrollViewWillBeginDragging",
+            "printedName": "scrollViewWillBeginDragging(_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "UIScrollView",
+                "printedName": "UIKit.UIScrollView",
+                "usr": "c:objc(cs)UIScrollView"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)scrollViewWillBeginDragging:",
+            "mangledName": "$s9PdfNative16NSCPdfScrollViewC06scrollE17WillBeginDraggingyySo08UIScrollE0CF",
+            "moduleName": "PdfNative",
+            "objc_name": "scrollViewWillBeginDragging:",
+            "declAttributes": [
+              "ObjC",
+              "Preconcurrency",
+              "Custom",
+              "AccessControl"
+            ],
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "scrollViewWillEndDragging",
+            "printedName": "scrollViewWillEndDragging(_:withVelocity:targetContentOffset:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "UIScrollView",
+                "printedName": "UIKit.UIScrollView",
+                "usr": "c:objc(cs)UIScrollView"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "CGPoint",
+                "printedName": "CoreFoundation.CGPoint",
+                "usr": "c:@S@CGPoint"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "UnsafeMutablePointer",
+                "printedName": "Swift.UnsafeMutablePointer<CoreFoundation.CGPoint>",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "CGPoint",
+                    "printedName": "CoreFoundation.CGPoint",
+                    "usr": "c:@S@CGPoint"
+                  }
+                ],
+                "usr": "s:Sp"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)scrollViewWillEndDragging:withVelocity:targetContentOffset:",
+            "mangledName": "$s9PdfNative16NSCPdfScrollViewC06scrollE15WillEndDragging_12withVelocity19targetContentOffsetySo08UIScrollE0C_So7CGPointVSpyAJGtF",
+            "moduleName": "PdfNative",
+            "objc_name": "scrollViewWillEndDragging:withVelocity:targetContentOffset:",
+            "declAttributes": [
+              "ObjC",
+              "Preconcurrency",
+              "Custom",
+              "AccessControl"
+            ],
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "scrollViewDidEndDragging",
+            "printedName": "scrollViewDidEndDragging(_:willDecelerate:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "UIScrollView",
+                "printedName": "UIKit.UIScrollView",
+                "usr": "c:objc(cs)UIScrollView"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Bool",
+                "printedName": "Swift.Bool",
+                "usr": "s:Sb"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)scrollViewDidEndDragging:willDecelerate:",
+            "mangledName": "$s9PdfNative16NSCPdfScrollViewC06scrollE14DidEndDragging_14willDecelerateySo08UIScrollE0C_SbtF",
+            "moduleName": "PdfNative",
+            "objc_name": "scrollViewDidEndDragging:willDecelerate:",
+            "declAttributes": [
+              "ObjC",
+              "Preconcurrency",
+              "Custom",
+              "AccessControl"
+            ],
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "scrollViewDidEndDecelerating",
+            "printedName": "scrollViewDidEndDecelerating(_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "UIScrollView",
+                "printedName": "UIKit.UIScrollView",
+                "usr": "c:objc(cs)UIScrollView"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)scrollViewDidEndDecelerating:",
+            "mangledName": "$s9PdfNative16NSCPdfScrollViewC06scrollE18DidEndDeceleratingyySo08UIScrollE0CF",
+            "moduleName": "PdfNative",
+            "objc_name": "scrollViewDidEndDecelerating:",
+            "declAttributes": [
+              "ObjC",
+              "Preconcurrency",
+              "Custom",
+              "AccessControl"
+            ],
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "scrollViewDidEndScrollingAnimation",
+            "printedName": "scrollViewDidEndScrollingAnimation(_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "UIScrollView",
+                "printedName": "UIKit.UIScrollView",
+                "usr": "c:objc(cs)UIScrollView"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfScrollView(im)scrollViewDidEndScrollingAnimation:",
+            "mangledName": "$s9PdfNative16NSCPdfScrollViewC06scrollE24DidEndScrollingAnimationyySo08UIScrollE0CF",
+            "moduleName": "PdfNative",
+            "objc_name": "scrollViewDidEndScrollingAnimation:",
+            "declAttributes": [
+              "ObjC",
+              "Preconcurrency",
+              "Custom",
+              "AccessControl"
             ],
             "funcSelfKind": "NonMutating"
           },
@@ -10748,7 +12303,8 @@
           "Custom",
           "AccessControl",
           "ObjCMembers",
-          "ObjC"
+          "ObjC",
+          "RawDocComment"
         ],
         "superclassUsr": "c:objc(cs)UIScrollView",
         "hasMissingDesignatedInitializers": true,
@@ -23434,7 +24990,6 @@
               "Custom",
               "HasStorage",
               "AccessControl",
-              "RawDocComment",
               "ObjC"
             ],
             "hasStorage": true,
@@ -23884,6 +25439,356 @@
           },
           {
             "kind": "Var",
+            "name": "onZoomChange",
+            "printedName": "onZoomChange",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "((CoreGraphics.CGFloat) -> ())?",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(CoreGraphics.CGFloat) -> ()",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Void",
+                        "printedName": "()"
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "CGFloat",
+                        "printedName": "CoreGraphics.CGFloat",
+                        "usr": "s:14CoreFoundation7CGFloatV"
+                      }
+                    ]
+                  }
+                ],
+                "usr": "s:Sq"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(py)onZoomChange",
+            "mangledName": "$s9PdfNative10NSCPdfViewC12onZoomChangey12CoreGraphics7CGFloatVcSgvp",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "HasInitialValue",
+              "Preconcurrency",
+              "Custom",
+              "HasStorage",
+              "AccessControl",
+              "ObjC"
+            ],
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "((CoreGraphics.CGFloat) -> ())?",
+                    "children": [
+                      {
+                        "kind": "TypeFunc",
+                        "name": "Function",
+                        "printedName": "(CoreGraphics.CGFloat) -> ()",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "Void",
+                            "printedName": "()"
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "CGFloat",
+                            "printedName": "CoreGraphics.CGFloat",
+                            "usr": "s:14CoreFoundation7CGFloatV"
+                          }
+                        ]
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(im)onZoomChange",
+                "mangledName": "$s9PdfNative10NSCPdfViewC12onZoomChangey12CoreGraphics7CGFloatVcSgvg",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "get"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Set",
+                "printedName": "Set()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "((CoreGraphics.CGFloat) -> ())?",
+                    "children": [
+                      {
+                        "kind": "TypeFunc",
+                        "name": "Function",
+                        "printedName": "(CoreGraphics.CGFloat) -> ()",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "Void",
+                            "printedName": "()"
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "CGFloat",
+                            "printedName": "CoreGraphics.CGFloat",
+                            "usr": "s:14CoreFoundation7CGFloatV"
+                          }
+                        ]
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(im)setOnZoomChange:",
+                "mangledName": "$s9PdfNative10NSCPdfViewC12onZoomChangey12CoreGraphics7CGFloatVcSgvs",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "set"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Modify",
+                "printedName": "Modify()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:9PdfNative10NSCPdfViewC12onZoomChangey14CoreFoundation7CGFloatVcSgvM",
+                "mangledName": "$s9PdfNative10NSCPdfViewC12onZoomChangey12CoreGraphics7CGFloatVcSgvM",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "accessorKind": "_modify"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "onLoadProgress",
+            "printedName": "onLoadProgress",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "((Swift.Int64, Swift.Int64) -> ())?",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(Swift.Int64, Swift.Int64) -> ()",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Void",
+                        "printedName": "()"
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Tuple",
+                        "printedName": "(Swift.Int64, Swift.Int64)",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "Int64",
+                            "printedName": "Swift.Int64",
+                            "usr": "s:s5Int64V"
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "Int64",
+                            "printedName": "Swift.Int64",
+                            "usr": "s:s5Int64V"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "usr": "s:Sq"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(py)onLoadProgress",
+            "mangledName": "$s9PdfNative10NSCPdfViewC14onLoadProgressys5Int64V_AFtcSgvp",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "HasInitialValue",
+              "Preconcurrency",
+              "Custom",
+              "HasStorage",
+              "AccessControl",
+              "RawDocComment",
+              "ObjC"
+            ],
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "((Swift.Int64, Swift.Int64) -> ())?",
+                    "children": [
+                      {
+                        "kind": "TypeFunc",
+                        "name": "Function",
+                        "printedName": "(Swift.Int64, Swift.Int64) -> ()",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "Void",
+                            "printedName": "()"
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "Tuple",
+                            "printedName": "(Swift.Int64, Swift.Int64)",
+                            "children": [
+                              {
+                                "kind": "TypeNominal",
+                                "name": "Int64",
+                                "printedName": "Swift.Int64",
+                                "usr": "s:s5Int64V"
+                              },
+                              {
+                                "kind": "TypeNominal",
+                                "name": "Int64",
+                                "printedName": "Swift.Int64",
+                                "usr": "s:s5Int64V"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(im)onLoadProgress",
+                "mangledName": "$s9PdfNative10NSCPdfViewC14onLoadProgressys5Int64V_AFtcSgvg",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "get"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Set",
+                "printedName": "Set()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "((Swift.Int64, Swift.Int64) -> ())?",
+                    "children": [
+                      {
+                        "kind": "TypeFunc",
+                        "name": "Function",
+                        "printedName": "(Swift.Int64, Swift.Int64) -> ()",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "Void",
+                            "printedName": "()"
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "Tuple",
+                            "printedName": "(Swift.Int64, Swift.Int64)",
+                            "children": [
+                              {
+                                "kind": "TypeNominal",
+                                "name": "Int64",
+                                "printedName": "Swift.Int64",
+                                "usr": "s:s5Int64V"
+                              },
+                              {
+                                "kind": "TypeNominal",
+                                "name": "Int64",
+                                "printedName": "Swift.Int64",
+                                "usr": "s:s5Int64V"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(im)setOnLoadProgress:",
+                "mangledName": "$s9PdfNative10NSCPdfViewC14onLoadProgressys5Int64V_AFtcSgvs",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "set"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Modify",
+                "printedName": "Modify()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:9PdfNative10NSCPdfViewC14onLoadProgressys5Int64V_AFtcSgvM",
+                "mangledName": "$s9PdfNative10NSCPdfViewC14onLoadProgressys5Int64V_AFtcSgvM",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "accessorKind": "_modify"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
             "name": "document",
             "printedName": "document",
             "children": [
@@ -24089,6 +25994,597 @@
             ]
           },
           {
+            "kind": "Var",
+            "name": "pageCount",
+            "printedName": "pageCount",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Int",
+                "printedName": "Swift.Int",
+                "usr": "s:Si"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(py)pageCount",
+            "mangledName": "$s9PdfNative10NSCPdfViewC9pageCountSivp",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "Preconcurrency",
+              "Custom",
+              "AccessControl",
+              "ObjC"
+            ],
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(im)pageCount",
+                "mangledName": "$s9PdfNative10NSCPdfViewC9pageCountSivg",
+                "moduleName": "PdfNative",
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "fitMode",
+            "printedName": "fitMode",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "NSCPdfFitMode",
+                "printedName": "PdfNative.NSCPdfFitMode",
+                "usr": "c:@M@PdfNative@E@NSCPdfFitMode"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(py)fitMode",
+            "mangledName": "$s9PdfNative10NSCPdfViewC7fitModeAA0c3FitF0Ovp",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "Preconcurrency",
+              "Custom",
+              "AccessControl",
+              "ObjC"
+            ],
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "NSCPdfFitMode",
+                    "printedName": "PdfNative.NSCPdfFitMode",
+                    "usr": "c:@M@PdfNative@E@NSCPdfFitMode"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(im)fitMode",
+                "mangledName": "$s9PdfNative10NSCPdfViewC7fitModeAA0c3FitF0Ovg",
+                "moduleName": "PdfNative",
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "get"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Set",
+                "printedName": "Set()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "NSCPdfFitMode",
+                    "printedName": "PdfNative.NSCPdfFitMode",
+                    "usr": "c:@M@PdfNative@E@NSCPdfFitMode"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(im)setFitMode:",
+                "mangledName": "$s9PdfNative10NSCPdfViewC7fitModeAA0c3FitF0Ovs",
+                "moduleName": "PdfNative",
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "set"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Modify",
+                "printedName": "Modify()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:9PdfNative10NSCPdfViewC7fitModeAA0c3FitF0OvM",
+                "mangledName": "$s9PdfNative10NSCPdfViewC7fitModeAA0c3FitF0OvM",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "accessorKind": "_modify"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "scrollDirection",
+            "printedName": "scrollDirection",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "NSCPdfScrollDirection",
+                "printedName": "PdfNative.NSCPdfScrollDirection",
+                "usr": "c:@M@PdfNative@E@NSCPdfScrollDirection"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(py)scrollDirection",
+            "mangledName": "$s9PdfNative10NSCPdfViewC15scrollDirectionAA0c6ScrollF0Ovp",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "Preconcurrency",
+              "Custom",
+              "AccessControl",
+              "ObjC"
+            ],
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "NSCPdfScrollDirection",
+                    "printedName": "PdfNative.NSCPdfScrollDirection",
+                    "usr": "c:@M@PdfNative@E@NSCPdfScrollDirection"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(im)scrollDirection",
+                "mangledName": "$s9PdfNative10NSCPdfViewC15scrollDirectionAA0c6ScrollF0Ovg",
+                "moduleName": "PdfNative",
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "get"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Set",
+                "printedName": "Set()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "NSCPdfScrollDirection",
+                    "printedName": "PdfNative.NSCPdfScrollDirection",
+                    "usr": "c:@M@PdfNative@E@NSCPdfScrollDirection"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(im)setScrollDirection:",
+                "mangledName": "$s9PdfNative10NSCPdfViewC15scrollDirectionAA0c6ScrollF0Ovs",
+                "moduleName": "PdfNative",
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "set"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Modify",
+                "printedName": "Modify()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:9PdfNative10NSCPdfViewC15scrollDirectionAA0c6ScrollF0OvM",
+                "mangledName": "$s9PdfNative10NSCPdfViewC15scrollDirectionAA0c6ScrollF0OvM",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "accessorKind": "_modify"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "pagingEnabled",
+            "printedName": "pagingEnabled",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Bool",
+                "printedName": "Swift.Bool",
+                "usr": "s:Sb"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(py)pagingEnabled",
+            "mangledName": "$s9PdfNative10NSCPdfViewC13pagingEnabledSbvp",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "Preconcurrency",
+              "Custom",
+              "AccessControl",
+              "ObjC"
+            ],
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Bool",
+                    "printedName": "Swift.Bool",
+                    "usr": "s:Sb"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(im)pagingEnabled",
+                "mangledName": "$s9PdfNative10NSCPdfViewC13pagingEnabledSbvg",
+                "moduleName": "PdfNative",
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "get"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Set",
+                "printedName": "Set()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Bool",
+                    "printedName": "Swift.Bool",
+                    "usr": "s:Sb"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(im)setPagingEnabled:",
+                "mangledName": "$s9PdfNative10NSCPdfViewC13pagingEnabledSbvs",
+                "moduleName": "PdfNative",
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "set"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Modify",
+                "printedName": "Modify()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:9PdfNative10NSCPdfViewC13pagingEnabledSbvM",
+                "mangledName": "$s9PdfNative10NSCPdfViewC13pagingEnabledSbvM",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "accessorKind": "_modify"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "pageSpacing",
+            "printedName": "pageSpacing",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "CGFloat",
+                "printedName": "CoreGraphics.CGFloat",
+                "usr": "s:14CoreFoundation7CGFloatV"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(py)pageSpacing",
+            "mangledName": "$s9PdfNative10NSCPdfViewC11pageSpacing12CoreGraphics7CGFloatVvp",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "Preconcurrency",
+              "Custom",
+              "AccessControl",
+              "ObjC"
+            ],
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "CGFloat",
+                    "printedName": "CoreGraphics.CGFloat",
+                    "usr": "s:14CoreFoundation7CGFloatV"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(im)pageSpacing",
+                "mangledName": "$s9PdfNative10NSCPdfViewC11pageSpacing12CoreGraphics7CGFloatVvg",
+                "moduleName": "PdfNative",
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "get"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Set",
+                "printedName": "Set()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "CGFloat",
+                    "printedName": "CoreGraphics.CGFloat",
+                    "usr": "s:14CoreFoundation7CGFloatV"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(im)setPageSpacing:",
+                "mangledName": "$s9PdfNative10NSCPdfViewC11pageSpacing12CoreGraphics7CGFloatVvs",
+                "moduleName": "PdfNative",
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "set"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Modify",
+                "printedName": "Modify()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:9PdfNative10NSCPdfViewC11pageSpacing14CoreFoundation7CGFloatVvM",
+                "mangledName": "$s9PdfNative10NSCPdfViewC11pageSpacing12CoreGraphics7CGFloatVvM",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "accessorKind": "_modify"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "pageBackgroundColor",
+            "printedName": "pageBackgroundColor",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "UIColor",
+                "printedName": "UIKit.UIColor",
+                "usr": "c:objc(cs)UIColor"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(py)pageBackgroundColor",
+            "mangledName": "$s9PdfNative10NSCPdfViewC19pageBackgroundColorSo7UIColorCvp",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "Preconcurrency",
+              "Custom",
+              "AccessControl",
+              "ObjC"
+            ],
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "UIColor",
+                    "printedName": "UIKit.UIColor",
+                    "usr": "c:objc(cs)UIColor"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(im)pageBackgroundColor",
+                "mangledName": "$s9PdfNative10NSCPdfViewC19pageBackgroundColorSo7UIColorCvg",
+                "moduleName": "PdfNative",
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "get"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Set",
+                "printedName": "Set()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "UIColor",
+                    "printedName": "UIKit.UIColor",
+                    "usr": "c:objc(cs)UIColor"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(im)setPageBackgroundColor:",
+                "mangledName": "$s9PdfNative10NSCPdfViewC19pageBackgroundColorSo7UIColorCvs",
+                "moduleName": "PdfNative",
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "set"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Modify",
+                "printedName": "Modify()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:9PdfNative10NSCPdfViewC19pageBackgroundColorSo7UIColorCvM",
+                "mangledName": "$s9PdfNative10NSCPdfViewC19pageBackgroundColorSo7UIColorCvM",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "accessorKind": "_modify"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "showsPageIndicator",
+            "printedName": "showsPageIndicator",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Bool",
+                "printedName": "Swift.Bool",
+                "usr": "s:Sb"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(py)showsPageIndicator",
+            "mangledName": "$s9PdfNative10NSCPdfViewC18showsPageIndicatorSbvp",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "HasInitialValue",
+              "Preconcurrency",
+              "Custom",
+              "HasStorage",
+              "AccessControl",
+              "ObjC"
+            ],
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Bool",
+                    "printedName": "Swift.Bool",
+                    "usr": "s:Sb"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(im)showsPageIndicator",
+                "mangledName": "$s9PdfNative10NSCPdfViewC18showsPageIndicatorSbvg",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "get"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Set",
+                "printedName": "Set()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Bool",
+                    "printedName": "Swift.Bool",
+                    "usr": "s:Sb"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(im)setShowsPageIndicator:",
+                "mangledName": "$s9PdfNative10NSCPdfViewC18showsPageIndicatorSbvs",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "declAttributes": [
+                  "ObjC"
+                ],
+                "accessorKind": "set"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Modify",
+                "printedName": "Modify()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:9PdfNative10NSCPdfViewC18showsPageIndicatorSbvM",
+                "mangledName": "$s9PdfNative10NSCPdfViewC18showsPageIndicatorSbvM",
+                "moduleName": "PdfNative",
+                "implicit": true,
+                "accessorKind": "_modify"
+              }
+            ]
+          },
+          {
             "kind": "Constructor",
             "name": "init",
             "printedName": "init(frame:)",
@@ -24118,8 +26614,7 @@
               "Preconcurrency",
               "Custom",
               "Override",
-              "AccessControl",
-              "RawDocComment"
+              "AccessControl"
             ],
             "init_kind": "Designated"
           },
@@ -24146,8 +26641,7 @@
               "Preconcurrency",
               "Custom",
               "Override",
-              "AccessControl",
-              "RawDocComment"
+              "AccessControl"
             ],
             "funcSelfKind": "NonMutating"
           },
@@ -24190,7 +26684,6 @@
               "Preconcurrency",
               "Custom",
               "AccessControl",
-              "RawDocComment",
               "ObjC"
             ],
             "funcSelfKind": "NonMutating"
@@ -24283,6 +26776,65 @@
           },
           {
             "kind": "Function",
+            "name": "cancelLoad",
+            "printedName": "cancelLoad()",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(im)cancelLoad",
+            "mangledName": "$s9PdfNative10NSCPdfViewC10cancelLoadyyF",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "Preconcurrency",
+              "Custom",
+              "AccessControl",
+              "ObjC"
+            ],
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "goToPage",
+            "printedName": "goToPage(_:animated:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Int",
+                "printedName": "Swift.Int",
+                "usr": "s:Si"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Bool",
+                "printedName": "Swift.Bool",
+                "usr": "s:Sb"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(im)goToPage:animated:",
+            "mangledName": "$s9PdfNative10NSCPdfViewC8goToPage_8animatedySi_SbtF",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "Preconcurrency",
+              "Custom",
+              "AccessControl",
+              "RawDocComment",
+              "ObjC"
+            ],
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
             "name": "scrollToPage",
             "printedName": "scrollToPage(_:animated:)",
             "children": [
@@ -24313,7 +26865,41 @@
               "Preconcurrency",
               "Custom",
               "AccessControl",
-              "RawDocComment",
+              "ObjC"
+            ],
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "zoomTo",
+            "printedName": "zoomTo(_:animated:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "CGFloat",
+                "printedName": "CoreGraphics.CGFloat",
+                "usr": "s:14CoreFoundation7CGFloatV"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Bool",
+                "printedName": "Swift.Bool",
+                "usr": "s:Sb"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(im)zoomTo:animated:",
+            "mangledName": "$s9PdfNative10NSCPdfViewC6zoomTo_8animatedy12CoreGraphics7CGFloatV_SbtF",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "Preconcurrency",
+              "Custom",
+              "AccessControl",
               "ObjC"
             ],
             "funcSelfKind": "NonMutating"
@@ -24338,7 +26924,6 @@
               "Preconcurrency",
               "Custom",
               "AccessControl",
-              "RawDocComment",
               "ObjC"
             ],
             "accessors": [
@@ -24429,7 +27014,6 @@
               "Preconcurrency",
               "Custom",
               "AccessControl",
-              "RawDocComment",
               "ObjC"
             ],
             "accessors": [
@@ -24520,7 +27104,6 @@
               "Preconcurrency",
               "Custom",
               "AccessControl",
-              "RawDocComment",
               "ObjC"
             ],
             "accessors": [
@@ -24590,6 +27173,29 @@
                 "accessorKind": "_modify"
               }
             ]
+          },
+          {
+            "kind": "Function",
+            "name": "trimMemory",
+            "printedName": "trimMemory()",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "c:@M@PdfNative@objc(cs)NSCPdfView(im)trimMemory",
+            "mangledName": "$s9PdfNative10NSCPdfViewC10trimMemoryyyF",
+            "moduleName": "PdfNative",
+            "declAttributes": [
+              "Preconcurrency",
+              "Custom",
+              "AccessControl",
+              "ObjC"
+            ],
+            "funcSelfKind": "NonMutating"
           }
         ],
         "declKind": "Class",
@@ -24769,72 +27375,93 @@
     {
       "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
       "kind": "Dictionary",
-      "offset": 341,
+      "offset": 384,
       "length": 3,
       "value": "[]"
     },
     {
       "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
       "kind": "StringLiteral",
-      "offset": 1416,
+      "offset": 1459,
       "length": 8,
       "value": "\"normal\""
     },
     {
       "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
       "kind": "StringLiteral",
-      "offset": 1471,
+      "offset": 1514,
       "length": 8,
       "value": "\"normal\""
     },
     {
       "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
       "kind": "StringLiteral",
-      "offset": 1524,
+      "offset": 1567,
       "length": 12,
       "value": "\"Identity-H\""
     },
     {
       "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
       "kind": "BooleanLiteral",
-      "offset": 11279,
+      "offset": 11322,
       "length": 4,
       "value": "true"
     },
     {
       "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
       "kind": "BooleanLiteral",
-      "offset": 11308,
+      "offset": 11351,
       "length": 5,
       "value": "false"
     },
     {
       "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
       "kind": "BooleanLiteral",
-      "offset": 11340,
+      "offset": 11383,
       "length": 5,
       "value": "false"
     },
     {
       "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
       "kind": "BooleanLiteral",
-      "offset": 13156,
+      "offset": 13199,
       "length": 4,
       "value": "true"
     },
     {
       "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
       "kind": "BooleanLiteral",
-      "offset": 13185,
+      "offset": 13228,
       "length": 5,
       "value": "false"
     },
     {
       "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDocument.swift",
       "kind": "BooleanLiteral",
-      "offset": 13217,
+      "offset": 13260,
       "length": 5,
       "value": "false"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDownloader.swift",
+      "kind": "IntegerLiteral",
+      "offset": 493,
+      "length": 1,
+      "value": "0"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDownloader.swift",
+      "kind": "Dictionary",
+      "offset": 760,
+      "length": 3,
+      "value": "[]"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfDownloader.swift",
+      "kind": "IntegerLiteral",
+      "offset": 881,
+      "length": 1,
+      "value": "1"
     },
     {
       "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfFontFamily.swift",
@@ -25160,43 +27787,134 @@
     },
     {
       "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPageView.swift",
-      "kind": "StringLiteral",
-      "offset": 779,
-      "length": 15,
-      "value": "\"pdf.rendering\""
+      "kind": "IntegerLiteral",
+      "offset": 1238,
+      "length": 1,
+      "value": "1"
     },
     {
       "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPageView.swift",
-      "kind": "StringLiteral",
-      "offset": 1103,
-      "length": 15,
-      "value": "\"pdf.lowres.hi\""
+      "kind": "IntegerLiteral",
+      "offset": 1264,
+      "length": 1,
+      "value": "1"
     },
     {
       "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPageView.swift",
-      "kind": "StringLiteral",
-      "offset": 1199,
-      "length": 12,
-      "value": "\"pdf.lowres\""
+      "kind": "IntegerLiteral",
+      "offset": 1405,
+      "length": 1,
+      "value": "1"
     },
     {
       "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPageView.swift",
-      "kind": "FloatLiteral",
-      "offset": 4175,
-      "length": 3,
-      "value": "1.0"
+      "kind": "IntegerLiteral",
+      "offset": 1184,
+      "length": 1,
+      "value": "1"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPageView.swift",
+      "kind": "IntegerLiteral",
+      "offset": 2299,
+      "length": 2,
+      "value": "-1"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPageView.swift",
+      "kind": "IntegerLiteral",
+      "offset": 2373,
+      "length": 1,
+      "value": "0"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPageView.swift",
+      "kind": "IntegerLiteral",
+      "offset": 2403,
+      "length": 1,
+      "value": "0"
     },
     {
       "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPageView.swift",
       "kind": "BooleanLiteral",
-      "offset": 5681,
+      "offset": 2439,
       "length": 5,
       "value": "false"
     },
     {
       "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPageView.swift",
+      "kind": "IntegerLiteral",
+      "offset": 2575,
+      "length": 2,
+      "value": "-1"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPreviewRenderer.swift",
+      "kind": "IntegerLiteral",
+      "offset": 311,
+      "length": 2,
+      "value": "64"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPreviewRenderer.swift",
+      "kind": "IntegerLiteral",
+      "offset": 317,
+      "length": 2,
+      "value": "20"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPreviewRenderer.swift",
+      "kind": "IntegerLiteral",
+      "offset": 333,
+      "length": 2,
+      "value": "16"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPreviewRenderer.swift",
+      "kind": "IntegerLiteral",
+      "offset": 339,
+      "length": 2,
+      "value": "20"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPreviewRenderer.swift",
+      "kind": "IntegerLiteral",
+      "offset": 353,
+      "length": 2,
+      "value": "64"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPreviewRenderer.swift",
+      "kind": "StringLiteral",
+      "offset": 494,
+      "length": 40,
+      "value": "\"io.github.triniwiz.plugins.pdf.preview\""
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPreviewRenderer.swift",
+      "kind": "IntegerLiteral",
+      "offset": 657,
+      "length": 1,
+      "value": "0"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPreviewRenderer.swift",
+      "kind": "IntegerLiteral",
+      "offset": 661,
+      "length": 1,
+      "value": "0"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPreviewRenderer.swift",
+      "kind": "IntegerLiteral",
+      "offset": 690,
+      "length": 1,
+      "value": "0"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfPreviewRenderer.swift",
       "kind": "BooleanLiteral",
-      "offset": 5922,
+      "offset": 722,
       "length": 5,
       "value": "false"
     },
@@ -25237,64 +27955,197 @@
     },
     {
       "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "kind": "IntegerLiteral",
+      "offset": 176,
+      "length": 1,
+      "value": "0"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "kind": "IntegerLiteral",
+      "offset": 192,
+      "length": 1,
+      "value": "1"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "kind": "IntegerLiteral",
+      "offset": 285,
+      "length": 1,
+      "value": "0"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "kind": "IntegerLiteral",
+      "offset": 307,
+      "length": 1,
+      "value": "1"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "kind": "IntegerLiteral",
+      "offset": 719,
+      "length": 2,
+      "value": "32"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "kind": "IntegerLiteral",
+      "offset": 725,
+      "length": 2,
+      "value": "20"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "kind": "StringLiteral",
+      "offset": 783,
+      "length": 37,
+      "value": "\"io.github.triniwiz.plugins.pdf.load\""
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
       "kind": "Array",
-      "offset": 322,
+      "offset": 917,
       "length": 2,
       "value": "[]"
     },
     {
       "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
       "kind": "Array",
-      "offset": 362,
+      "offset": 957,
+      "length": 2,
+      "value": "[]"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "kind": "Array",
+      "offset": 1006,
+      "length": 2,
+      "value": "[]"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "kind": "Array",
+      "offset": 1053,
       "length": 2,
       "value": "[]"
     },
     {
       "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
       "kind": "IntegerLiteral",
-      "offset": 402,
-      "length": 2,
-      "value": "16"
+      "offset": 1096,
+      "length": 1,
+      "value": "0"
     },
     {
       "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
-      "kind": "Dictionary",
-      "offset": 598,
-      "length": 3,
-      "value": "[]"
+      "kind": "IntegerLiteral",
+      "offset": 1100,
+      "length": 1,
+      "value": "0"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "kind": "IntegerLiteral",
+      "offset": 1288,
+      "length": 1,
+      "value": "0"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "kind": "IntegerLiteral",
+      "offset": 1332,
+      "length": 1,
+      "value": "0"
     },
     {
       "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
       "kind": "BooleanLiteral",
-      "offset": 857,
+      "offset": 1364,
+      "length": 5,
+      "value": "false"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "kind": "BooleanLiteral",
+      "offset": 1441,
       "length": 5,
       "value": "false"
     },
     {
       "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
       "kind": "IntegerLiteral",
-      "offset": 908,
-      "length": 1,
-      "value": "0"
-    },
-    {
-      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
-      "kind": "IntegerLiteral",
-      "offset": 956,
-      "length": 1,
-      "value": "0"
-    },
-    {
-      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
-      "kind": "IntegerLiteral",
-      "offset": 1619,
+      "offset": 1485,
       "length": 1,
       "value": "1"
     },
     {
       "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "kind": "IntegerLiteral",
+      "offset": 1519,
+      "length": 1,
+      "value": "0"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
       "kind": "BooleanLiteral",
-      "offset": 10799,
+      "offset": 2074,
+      "length": 4,
+      "value": "true"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "kind": "BooleanLiteral",
+      "offset": 2238,
+      "length": 4,
+      "value": "true"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "kind": "BooleanLiteral",
+      "offset": 2373,
+      "length": 4,
+      "value": "true"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "kind": "IntegerLiteral",
+      "offset": 2293,
+      "length": 2,
+      "value": "16"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "kind": "BooleanLiteral",
+      "offset": 2691,
+      "length": 5,
+      "value": "false"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "kind": "IntegerLiteral",
+      "offset": 2869,
+      "length": 1,
+      "value": "0"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "kind": "BooleanLiteral",
+      "offset": 13592,
+      "length": 5,
+      "value": "false"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "kind": "BooleanLiteral",
+      "offset": 18535,
+      "length": 5,
+      "value": "false"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfScrollView.swift",
+      "kind": "BooleanLiteral",
+      "offset": 19558,
       "length": 4,
       "value": "true"
     },
@@ -25972,8 +28823,22 @@
     },
     {
       "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfView.swift",
+      "kind": "IntegerLiteral",
+      "offset": 1863,
+      "length": 1,
+      "value": "0"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfView.swift",
       "kind": "BooleanLiteral",
-      "offset": 2280,
+      "offset": 1794,
+      "length": 4,
+      "value": "true"
+    },
+    {
+      "filePath": "\/Users\/triniwiz\/Documents\/GitHub\/nativescript-plugins\/packages\/nativescript-pdf\/src-native\/ios\/PdfNative\/NSCPdfView.swift",
+      "kind": "BooleanLiteral",
+      "offset": 5674,
       "length": 4,
       "value": "true"
     }

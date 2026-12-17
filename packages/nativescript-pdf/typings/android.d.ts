@@ -630,55 +630,66 @@ declare module io {
 				export module pdf {
 					export class PdfView {
 						public static class: java.lang.Class<io.github.triniwiz.plugins.pdf.PdfView>;
-						public getHandler$pdf_release(): globalAndroid.os.Handler;
-						public getPdfScrollX(): number;
-						public onSurfaceTextureAvailable(surface: globalAndroid.graphics.SurfaceTexture, width: number, height: number): void;
-						public setUseSurface(value: boolean): void;
-						public loadFromBytes(bytes: androidNative.Array<number>, password: string): void;
-						public loadFromUrl(url: string, password: string): void;
-						public onSurfaceTextureSizeChanged(surface: globalAndroid.graphics.SurfaceTexture, width: number, height: number): void;
-						public loadFromPath(path: string, password: string): void;
-						public getPageSpacing(): number;
-						public loadFromBytes(bytes: androidNative.Array<number>): void;
-						public surfaceChanged(holder: globalAndroid.view.SurfaceHolder, format: number, width: number, height: number): void;
-						public setDocument(doc: io.github.triniwiz.plugins.pdf.PdfDocument): void;
-						public setHandler$pdf_release(value: globalAndroid.os.Handler): void;
-						public onSurfaceTextureDestroyed(surface: globalAndroid.graphics.SurfaceTexture): boolean;
-						public constructor($this$toColorInt$iv: globalAndroid.content.Context, set: globalAndroid.util.AttributeSet);
-						public onSurfaceTextureUpdated(surface: globalAndroid.graphics.SurfaceTexture): void;
-						public onScaleEnd(detector: globalAndroid.view.ScaleGestureDetector): void;
-						public getUseSurface(): boolean;
-						public loadFromBuffer(buffer: java.nio.ByteBuffer): void;
-						public scrollToPage(pageInfo: number, targetY: boolean): void;
-						public loadFromBuffer(buffer: java.nio.ByteBuffer, password: string): void;
-						public getCanSnap(): boolean;
-						public onScaleBegin(detector: globalAndroid.view.ScaleGestureDetector): boolean;
-						public getCurrentPage(): number;
-						public onDraw(canvas: globalAndroid.graphics.Canvas): void;
-						public getPdfScrollY(): number;
-						public surfaceCreated(holder: globalAndroid.view.SurfaceHolder): void;
-						public resetZoom(): void;
-						public zoomTo(this_: number, scale: number, focusX: number, focusY: boolean): void;
-						public onSizeChanged(it: number, element$iv: number, $i$f$forEach: number, $this$forEach$iv: number): void;
-						public onAttachedToWindow(): void;
-						public setPageSpacing(value: number): void;
-						public awakenScrollBars(): boolean;
-						public computeScroll(): void;
-						public getDocument(): io.github.triniwiz.plugins.pdf.PdfDocument;
-						public getPageCount(): number;
-						public dispatchDraw(canvas: globalAndroid.graphics.Canvas): void;
-						public setCanSnap(value: boolean): void;
-						public onScale(oldScale: globalAndroid.view.ScaleGestureDetector): boolean;
-						public getListener(): io.github.triniwiz.plugins.pdf.PdfView.Listener;
-						public onTouchEvent(this_: globalAndroid.view.MotionEvent): boolean;
-						public getCurrentScale(): number;
-						public getHandlerThread$pdf_release(): globalAndroid.os.HandlerThread;
-						public surfaceDestroyed(holder: globalAndroid.view.SurfaceHolder): void;
-						public setListener(value: io.github.triniwiz.plugins.pdf.PdfView.Listener): void;
-						public loadFromPath(path: string): void;
+						public static FIT_WIDTH: number;
+						public static FIT_PAGE: number;
+						public static SCROLL_VERTICAL: number;
+						public static SCROLL_HORIZONTAL: number;
 						public constructor(context: globalAndroid.content.Context);
-						public loadFromUrl(url: string): void;
+						public constructor(context: globalAndroid.content.Context, attrs: globalAndroid.util.AttributeSet);
+						public getListener(): io.github.triniwiz.plugins.pdf.PdfView.Listener;
+						public setListener(value: io.github.triniwiz.plugins.pdf.PdfView.Listener): void;
+						public getDocument(): io.github.triniwiz.plugins.pdf.PdfDocument;
+						public setDocument(value: io.github.triniwiz.plugins.pdf.PdfDocument): void;
+						public getPageSpacing(): number;
+						public setPageSpacing(value: number): void;
+						public getPageBackgroundColor(): number;
+						public setPageBackgroundColor(value: number): void;
+						public getFitMode(): number;
+						public setFitMode(value: number): void;
+						public getScrollDirection(): number;
+						public setScrollDirection(value: number): void;
+						public getPagingEnabled(): boolean;
+						public setPagingEnabled(value: boolean): void;
+						public getCanSnap(): boolean;
+						public setCanSnap(value: boolean): void;
+						public getShowsPageIndicator(): boolean;
+						public setShowsPageIndicator(value: boolean): void;
+						public getMinZoom(): number;
+						public setMinZoom(value: number): void;
+						public getMaxZoom(): number;
+						public setMaxZoom(value: number): void;
+						public getZoom(): number;
+						public setZoom(value: number): void;
+						public getCurrentPage(): number;
+						public getPageCount(): number;
+						public getCurrentScale(): number;
+						public getPdfScrollX(): number;
+						public getPdfScrollY(): number;
+						public goToPage(page: number): void;
+						public goToPage(page: number, animated: boolean): void;
+						public scrollToPage(pageIndex: number): void;
+						public scrollToPage(pageIndex: number, animated: boolean): void;
+						public zoomTo(scale: number): void;
+						public zoomTo(scale: number, animated: boolean): void;
+						public zoomTo(scale: number, focusX: number): void;
+						public zoomTo(scale: number, focusX: number, focusY: number): void;
+						public zoomTo(scale: number, focusX: number, focusY: number, animated: boolean): void;
+						public resetZoom(): void;
 						public drawPages(): void;
+						public loadFromBytes(bytes: androidNative.Array<number>): void;
+						public loadFromBytes(bytes: androidNative.Array<number>, password: string): void;
+						public loadFromBuffer(buffer: java.nio.ByteBuffer): void;
+						public loadFromBuffer(buffer: java.nio.ByteBuffer, password: string): void;
+						public loadFromPath(path: string): void;
+						public loadFromPath(path: string, password: string): void;
+						public loadFromUrl(url: string): void;
+						public loadFromUrl(url: string, password: string): void;
+						public cancelLoad(): void;
+						public release(): void;
+						public trimMemory(level: number): void;
+						public onScale(detector: globalAndroid.view.ScaleGestureDetector): boolean;
+						public onScaleBegin(detector: globalAndroid.view.ScaleGestureDetector): boolean;
+						public onScaleEnd(detector: globalAndroid.view.ScaleGestureDetector): void;
 					}
 					export module PdfView {
 						export class Listener {
@@ -686,33 +697,13 @@ declare module io {
 							/**
 							 * Constructs a new instance of the io.github.triniwiz.plugins.pdf.PdfView$Listener interface with the provided implementation. An empty constructor exists calling super() when extending the interface class.
 							 */
-							public constructor(implementation: { onError(param0: java.lang.Exception): void; onLoad(param0: io.github.triniwiz.plugins.pdf.PdfDocument): void; onPageChange(param0: number): void });
+							public constructor(implementation: { onError(param0: java.lang.Exception): void; onLoad(param0: io.github.triniwiz.plugins.pdf.PdfDocument): void; onPageChange(param0: number): void; onZoomChange(param0: number): void; onLoadProgress(param0: number, param1: number): void });
 							public constructor();
 							public onLoad(param0: io.github.triniwiz.plugins.pdf.PdfDocument): void;
 							public onError(param0: java.lang.Exception): void;
 							public onPageChange(param0: number): void;
-						}
-						export class PageInfo {
-							public static class: java.lang.Class<io.github.triniwiz.plugins.pdf.PdfView.PageInfo>;
-							public getWidth(): number;
-							public setBottom(value: number): void;
-							public hashCode(): number;
-							public component2(): number;
-							public component5(): number;
-							public getIndex(): number;
-							public copy(index: number, top: number, bottom: number, width: number, height: number): io.github.triniwiz.plugins.pdf.PdfView.PageInfo;
-							public getTop(): number;
-							public toString(): string;
-							public setTop(value: number): void;
-							public getHeight(): number;
-							public constructor(index: number, top: number, bottom: number, width: number, height: number);
-							public component1(): number;
-							public getBottom(): number;
-							public component4(): number;
-							public equals(other: any): boolean;
-							public component3(): number;
-							public setWidth(value: number): void;
-							public setHeight(value: number): void;
+							public onZoomChange(param0: number): void;
+							public onLoadProgress(param0: number, param1: number): void;
 						}
 					}
 				}

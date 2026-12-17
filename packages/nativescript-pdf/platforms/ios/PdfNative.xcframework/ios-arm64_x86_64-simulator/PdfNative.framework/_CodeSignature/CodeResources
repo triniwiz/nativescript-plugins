@@ -6,7 +6,7 @@
 	<dict>
 		<key>Headers/PdfNative-Swift.h</key>
 		<data>
-		IyLpMUNUdd2rl7BGCYAZ+t20XL4=
+		Vmaza7RzxQ7WPAFlTsICYNhxvlU=
 		</data>
 		<key>Headers/PdfNative.h</key>
 		<data>
@@ -26,51 +26,51 @@
 		</data>
 		<key>Modules/PdfNative.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo</key>
 		<data>
-		X5KdwQxtyZvdafpMYx+e3CAhTG0=
+		kvCrclYl+C0a0f+Kp6g3pCua474=
 		</data>
 		<key>Modules/PdfNative.swiftmodule/Project/x86_64-apple-ios-simulator.swiftsourceinfo</key>
 		<data>
-		o0B6m6NseU+1sCcBS9nxS1r4u5I=
+		Jr3MPr/kDa41MQX2tWbEwfeNGho=
 		</data>
 		<key>Modules/PdfNative.swiftmodule/arm64-apple-ios-simulator.abi.json</key>
 		<data>
-		SQgS2RprNJkvknZsyOiWL2VHLQQ=
+		66IxxxVaFlek/itcG36m+kH5qYE=
 		</data>
 		<key>Modules/PdfNative.swiftmodule/arm64-apple-ios-simulator.private.swiftinterface</key>
 		<data>
-		xtyf5FGP9kMFpyAPn4+ngGdw61I=
+		W/4V9GYjK27QOb/uzQu5ysgNNyI=
 		</data>
 		<key>Modules/PdfNative.swiftmodule/arm64-apple-ios-simulator.swiftdoc</key>
 		<data>
-		Uq2XHj43Gvy8dh/i7X08DpbMEj8=
+		ARuc3TgAPKnrq9eoiTzEg3eRGSA=
 		</data>
 		<key>Modules/PdfNative.swiftmodule/arm64-apple-ios-simulator.swiftinterface</key>
 		<data>
-		xtyf5FGP9kMFpyAPn4+ngGdw61I=
+		W/4V9GYjK27QOb/uzQu5ysgNNyI=
 		</data>
 		<key>Modules/PdfNative.swiftmodule/arm64-apple-ios-simulator.swiftmodule</key>
 		<data>
-		BL+IWo3i5KiCdsDIxPzCzyCjW1M=
+		5BIePlmg2STq/KTWErRuphUHslM=
 		</data>
 		<key>Modules/PdfNative.swiftmodule/x86_64-apple-ios-simulator.abi.json</key>
 		<data>
-		SQgS2RprNJkvknZsyOiWL2VHLQQ=
+		66IxxxVaFlek/itcG36m+kH5qYE=
 		</data>
 		<key>Modules/PdfNative.swiftmodule/x86_64-apple-ios-simulator.private.swiftinterface</key>
 		<data>
-		Z6cgGix9xUJDQLetH+OgkhGIHxA=
+		XXvS7JgLJfRZXgu4SpZ/gVUAyWs=
 		</data>
 		<key>Modules/PdfNative.swiftmodule/x86_64-apple-ios-simulator.swiftdoc</key>
 		<data>
-		Ukb0UAgy33sEt1My2O/sDoTQ16M=
+		D0o74I+5WDaVu6KnN7D6ABEfbFg=
 		</data>
 		<key>Modules/PdfNative.swiftmodule/x86_64-apple-ios-simulator.swiftinterface</key>
 		<data>
-		Z6cgGix9xUJDQLetH+OgkhGIHxA=
+		XXvS7JgLJfRZXgu4SpZ/gVUAyWs=
 		</data>
 		<key>Modules/PdfNative.swiftmodule/x86_64-apple-ios-simulator.swiftmodule</key>
 		<data>
-		+zG3I3qR6OCVQP3AgXG1IL5nZrI=
+		apJQ1XGcE0ppyFjjvDT3cU+O2Ek=
 		</data>
 		<key>Modules/module.modulemap</key>
 		<data>
@@ -83,7 +83,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			h02oKlYH3Bz9Rj66YQLsgxkwIz7T/3o7RltYKwUwXMM=
+			hMh5juWqIjE1FytEd0ZxBszl54cRmyxT6WI7t85+zuw=
 			</data>
 		</dict>
 		<key>Headers/PdfNative.h</key>
@@ -111,84 +111,84 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			bwLXA/FkERT92IIWOkwO/eJy29WvUhDxoK2SqGctdEI=
+			2R8tLfMBHqzzpCvUIPyoCBrKkprbVkpDaJWfCR39Rjc=
 			</data>
 		</dict>
 		<key>Modules/PdfNative.swiftmodule/Project/x86_64-apple-ios-simulator.swiftsourceinfo</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			GiyKR/Sz2IeAsfvtobfTd/AzusnUK4Dd510KfBAMJVU=
+			7CN1X5iN7Nrol9tWtkYZYY3RYBx8ocfNyx5ec1ys2bo=
 			</data>
 		</dict>
 		<key>Modules/PdfNative.swiftmodule/arm64-apple-ios-simulator.abi.json</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			uXZVKrn+jmHgZhGuzDj2e2aWHe4JLQhhJ1kpxmszcK8=
+			KKJpq8QEbeZ3e6uK00kNC0bf0Onh7rRd4CgsqDEyiwc=
 			</data>
 		</dict>
 		<key>Modules/PdfNative.swiftmodule/arm64-apple-ios-simulator.private.swiftinterface</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			+LAGPZDp0x4m/c8R9vFri4BbFY201eozYicRQoXFWQc=
+			olCCv71UYOI3JtvDD6y7HLaRaNF8BYKYmgbUzOSPKvc=
 			</data>
 		</dict>
 		<key>Modules/PdfNative.swiftmodule/arm64-apple-ios-simulator.swiftdoc</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			DDVPvpXXbEcohTNT8AH0ELnHSfwfZxgXiS9Dcy54jvI=
+			cPDEoMrisinHLmFyf5MuQQfS0gTzCXb5qAwXio72kVE=
 			</data>
 		</dict>
 		<key>Modules/PdfNative.swiftmodule/arm64-apple-ios-simulator.swiftinterface</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			+LAGPZDp0x4m/c8R9vFri4BbFY201eozYicRQoXFWQc=
+			olCCv71UYOI3JtvDD6y7HLaRaNF8BYKYmgbUzOSPKvc=
 			</data>
 		</dict>
 		<key>Modules/PdfNative.swiftmodule/arm64-apple-ios-simulator.swiftmodule</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			rZD8hA1Ol6aDW8SosUn1M85C7lbw1sJWWQgW+mu2GlQ=
+			9FBPhMwA7pWU82E9j3WLaLkhzMDzXpvEQ9nGSMeh7Po=
 			</data>
 		</dict>
 		<key>Modules/PdfNative.swiftmodule/x86_64-apple-ios-simulator.abi.json</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			uXZVKrn+jmHgZhGuzDj2e2aWHe4JLQhhJ1kpxmszcK8=
+			KKJpq8QEbeZ3e6uK00kNC0bf0Onh7rRd4CgsqDEyiwc=
 			</data>
 		</dict>
 		<key>Modules/PdfNative.swiftmodule/x86_64-apple-ios-simulator.private.swiftinterface</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			ozXDh0cbkJhzBhtFAQZyMvQBXeLjXYvLJbqseIEmj7k=
+			QB2yFWvlvS8hkutOhWrelZbGBqRXBiTdLLsLxYDP3Pk=
 			</data>
 		</dict>
 		<key>Modules/PdfNative.swiftmodule/x86_64-apple-ios-simulator.swiftdoc</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			qLZcEcZrukFTJNxun9oas4KKhX+jDVykVxLMw5pRctE=
+			UiNMXky2RVKVH/7vkP5KfabNtpzS/mnDqLV1l2KGizY=
 			</data>
 		</dict>
 		<key>Modules/PdfNative.swiftmodule/x86_64-apple-ios-simulator.swiftinterface</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			ozXDh0cbkJhzBhtFAQZyMvQBXeLjXYvLJbqseIEmj7k=
+			QB2yFWvlvS8hkutOhWrelZbGBqRXBiTdLLsLxYDP3Pk=
 			</data>
 		</dict>
 		<key>Modules/PdfNative.swiftmodule/x86_64-apple-ios-simulator.swiftmodule</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			+5YIiO8RmC6qY8DalNcxENelpks5+7dGZ2+qKBRdzTE=
+			D/PSTxgks0sv6NdjZfeGevEPlOrMH6bH+bOkaBdA78I=
 			</data>
 		</dict>
 		<key>Modules/module.modulemap</key>

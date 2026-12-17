@@ -1,14 +1,114 @@
-import { Property, View } from '@nativescript/core';
+import { booleanConverter, Color, CssProperty, Property, Style, View } from '@nativescript/core';
+
+export type PDFFitMode = 'width' | 'page';
+export type PDFScrollDirection = 'vertical' | 'horizontal';
+
 export class PDFViewBase extends View {
 	src: string;
+	minZoom: number;
+	maxZoom: number;
+	fitMode: PDFFitMode;
+	scrollDirection: PDFScrollDirection;
+	pagingEnabled: boolean;
+
+	get pageSpacing(): number {
+		return this.style.pageSpacing;
+	}
+
+	set pageSpacing(value: number) {
+		this.style.pageSpacing = value;
+	}
+
+	get pageBackgroundColor(): Color {
+		return this.style.pageBackgroundColor;
+	}
+
+	set pageBackgroundColor(value: Color) {
+		this.style.pageBackgroundColor = value;
+	}
+}
+
+declare module '@nativescript/core/ui/styling/style' {
+	interface Style {
+		pageSpacing: number;
+		pageBackgroundColor: Color;
+	}
+}
+
+export function toNumber(value: number | string, fallback: number): number {
+	const n = typeof value === 'number' ? value : parseFloat(value);
+	return isNaN(n) ? fallback : n;
 }
 
 export const srcProperty = new Property<PDFViewBase, string>({
 	name: 'src',
 	defaultValue: '',
 });
-
 srcProperty.register(PDFViewBase);
+
+export const minZoomProperty = new Property<PDFViewBase, number>({
+	name: 'minZoom',
+	defaultValue: 1,
+	valueConverter: (v) => toNumber(v, 1),
+});
+minZoomProperty.register(PDFViewBase);
+
+export const maxZoomProperty = new Property<PDFViewBase, number>({
+	name: 'maxZoom',
+	defaultValue: 5,
+	valueConverter: (v) => toNumber(v, 5),
+});
+maxZoomProperty.register(PDFViewBase);
+
+export const fitModeProperty = new Property<PDFViewBase, PDFFitMode>({
+	name: 'fitMode',
+	defaultValue: 'width',
+	valueConverter: (v) => (v === 'page' ? 'page' : 'width'),
+});
+fitModeProperty.register(PDFViewBase);
+
+export const scrollDirectionProperty = new Property<PDFViewBase, PDFScrollDirection>({
+	name: 'scrollDirection',
+	defaultValue: 'vertical',
+	valueConverter: (v) => (v === 'horizontal' ? 'horizontal' : 'vertical'),
+});
+scrollDirectionProperty.register(PDFViewBase);
+
+export const pagingEnabledProperty = new Property<PDFViewBase, boolean>({
+	name: 'pagingEnabled',
+	defaultValue: false,
+	valueConverter: booleanConverter,
+});
+pagingEnabledProperty.register(PDFViewBase);
+
+/** Device-independent pixels. */
+export const pageSpacingProperty = new CssProperty<Style, number>({
+	name: 'pageSpacing',
+	cssName: 'page-spacing',
+	defaultValue: 16,
+	valueConverter: (v) => toNumber(v, 16),
+});
+pageSpacingProperty.register(Style);
+
+export const pageBackgroundColorProperty = new CssProperty<Style, Color>({
+	name: 'pageBackgroundColor',
+	cssName: 'page-background-color',
+	equalityComparer: Color.equals,
+	valueConverter: (v) => new Color(v),
+});
+pageBackgroundColorProperty.register(Style);
+
+/** A buffer that covers exactly the given bytes, without copying when possible. */
+export function exactBuffer(value: ArrayBuffer | ArrayBufferView): ArrayBuffer {
+	if (value instanceof ArrayBuffer) {
+		return value;
+	}
+	const buffer = value.buffer as ArrayBuffer;
+	if (value.byteOffset === 0 && value.byteLength === buffer.byteLength) {
+		return buffer;
+	}
+	return buffer.slice(value.byteOffset, value.byteOffset + value.byteLength);
+}
 
 export enum PageBreak {
 	Auto = 'auto',

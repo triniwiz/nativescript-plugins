@@ -65,7 +65,49 @@ export async function showInvoice(view: PDFView, token: string) {
 }
 ```
 
-The viewer scrolls vertically through all pages and supports pinch zoom. On Android, double-tap also toggles zoom.
+The viewer supports pinch zoom and, on Android, double-tap zoom. Layout, navigation and zoom are configurable from XML or code:
+
+```xml
+<pdf:PDFView
+  src="https://example.com/catalogue.pdf"
+  fitMode="page"
+  scrollDirection="horizontal"
+  pagingEnabled="true"
+  maxZoom="8"
+  loadProgress="onLoadProgress" />
+```
+
+```css
+PDFView {
+  page-spacing: 12;
+  page-background-color: #ffffff;
+}
+```
+
+```ts
+import { PDFView, PDFViewLoadProgressEventData } from '@triniwiz/nativescript-pdf';
+
+export function onLoadProgress(args: PDFViewLoadProgressEventData) {
+  if (args.progress >= 0) {
+    console.log(`downloaded ${Math.round(args.progress * 100)}%`);
+  }
+}
+
+export function showLastPage(view: PDFView) {
+  view.goToPage(view.pageCount);
+  view.zoomTo(2);
+}
+```
+
+#### Large documents
+
+The viewer is built for documents with thousands of pages or hundreds of megabytes:
+
+- URLs are downloaded to a temporary file and opened from disk, so the file is never held in memory. Progress is reported through `loadProgress`. Setting a new `src`, assigning `document` or disposing the view cancels a pending download or load; its result is discarded.
+- Large buffers passed to `loadFromBuffer` are written to a temporary file and opened from disk (all buffers on Android, buffers of 32 MB or more on iOS). On iOS the `ArrayBuffer` is not copied before that.
+- Only the visible pages and their neighbours have views or bitmaps. Page sizes are read once when the document opens.
+- While scrolling quickly, pages show low-resolution previews; full-resolution content is drawn when scrolling slows down. When zoomed in, only the visible tiles are rendered at the zoom level, never the whole page.
+- Bitmap caches are bounded by memory size and are trimmed when the system reports memory pressure.
 
 ### Creating a PDF
 
@@ -135,8 +177,19 @@ Extends `View`.
 | --- | --- | --- |
 | `src` | `string` | URL, `~/` path or absolute path of the PDF to load. Setting an empty string clears the view. |
 | `document` | `PDFDocument` | The displayed document. Set it to show a generated document; after loading from `src`, it holds the loaded document. |
-| `currentPage` | `number` (read-only) | Current 1-based page. |
+| `currentPage` | `number` (read-only) | 1-based page that fills most of the viewport. |
+| `pageCount` | `number` (read-only) | Number of pages in the displayed document, `0` when none is loaded. |
+| `zoom` | `number` | Current zoom scale, where `1` fits the page per `fitMode`. Setting it zooms around the centre of the view without animation. Default `1`. |
+| `minZoom` | `number` | Smallest zoom scale. Default `1`. |
+| `maxZoom` | `number` | Largest zoom scale. Default `5`. |
+| `fitMode` | `'width' \| 'page'` | `width` fits the page width to the view; `page` fits the whole page. Default `'width'`. |
+| `scrollDirection` | `'vertical' \| 'horizontal'` | Direction pages are laid out and scrolled in. Default `'vertical'`. |
+| `pagingEnabled` | `boolean` | Snaps scrolling to page boundaries. Default `false`. |
+| `pageSpacing` | `number` | Gap between pages in DIPs. CSS: `page-spacing`. Default `16`. |
+| `pageBackgroundColor` | `Color` | Colour drawn behind each page while it renders. CSS: `page-background-color`. Default white. |
 | `loadFromBuffer(value: ArrayBuffer \| Uint8Array, password?: string)` | `void` | Loads a PDF from bytes. Pass `password` for encrypted files. |
+| `goToPage(page: number, animated?: boolean)` | `void` | Scrolls to a 1-based page. `animated` defaults to `true`. |
+| `zoomTo(scale: number, animated?: boolean)` | `void` | Zooms around the centre of the view, clamped to `minZoom`/`maxZoom`. `animated` defaults to `true`. Before a document is loaded, the scale is applied once it loads. |
 
 #### Events
 
@@ -145,6 +198,8 @@ Extends `View`.
 | `documentLoaded` (`PDFView.documentLoadedEvent`) | `EventData` | A document from `src` or `loadFromBuffer` finished loading. `view.document` is set. |
 | `documentError` (`PDFView.documentErrorEvent`) | `PDFViewErrorEventData` (`error`) | Loading failed. `error` is the native error. |
 | `pageChanged` (`PDFView.pageChangedEvent`) | `PDFViewPageChangedEventData` (`currentPage`) | The visible page changed. Pages are 1-based. |
+| `zoomChanged` (`PDFView.zoomChangedEvent`) | `PDFViewZoomChangedEventData` (`zoom`) | The zoom scale changed, from a gesture or from code. |
+| `loadProgress` (`PDFView.loadProgressEvent`) | `PDFViewLoadProgressEventData` (`loaded`, `total`, `progress`) | Download progress for a URL `src`. `loaded` and `total` are bytes; `total` and `progress` are `-1` when the server sends no length, otherwise `progress` runs from `0` to `1`. |
 
 ### PDFDocument
 
@@ -355,4 +410,5 @@ doc.table({ head: [['Name', 'Role', 'Avatar']], body: rows });
 ## Platform notes
 
 - Four-value `margin` and `cellPadding` arrays use the CSS / jsPDF-AutoTable order, `[top, right, bottom, left]`.
-- Assigning `PDFView.document` before the native view exists stores the document without displaying it. Assign it from the view's `loaded` event or later.
+- Assigning `PDFView.document` before the native view exists stores the document; it is displayed once the native view is created.
+- On Android, sharp zoomed-in tiles for documents opened from a file, URL or buffer are rendered with the system `PdfRenderer`. Generated or password-protected documents are scaled up from the full page bitmap when zoomed in.

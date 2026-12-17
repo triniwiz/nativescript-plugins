@@ -11,6 +11,7 @@ import UIKit
 @objcMembers
 @objc(NSCPdfDocument)
 public class NSCPdfDocument: NSObject {
+  private static let renderLock = NSLock()
   internal var pdfDocument: OpaquePointer?
   internal var config: NSCPdfDocumentConfig
   internal var vfs: [String: String] = [:]
@@ -556,7 +557,8 @@ public class NSCPdfDocument: NSObject {
     width: CGFloat,
     height: CGFloat
   ) -> CGImage? {
-    guard let info = pdf_native_document_render_to_buffer_with_viewport_offset_and_size(
+    NSCPdfDocument.renderLock.lock()
+    let rendered = pdf_native_document_render_to_buffer_with_viewport_offset_and_size(
       pdfDocument,
       index,
       Float(viewportWidth),
@@ -566,7 +568,9 @@ public class NSCPdfDocument: NSObject {
       Float(y),
       Float(width),
       Float(height)
-    ) else { return nil }
+    )
+    NSCPdfDocument.renderLock.unlock()
+    guard let info = rendered else { return nil }
     
     let bufferWidth = Int(info.pointee.width)
     let bufferHeight = Int(info.pointee.height)

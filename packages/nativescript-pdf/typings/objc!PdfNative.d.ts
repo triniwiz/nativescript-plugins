@@ -1171,17 +1171,39 @@ declare class NSCPdfView extends UIView {
 
 	document: NSCPdfDocument;
 
+	fitMode: NSCPdfFitMode;
+
 	maximumZoomScale: number;
 
 	minimumZoomScale: number;
 
 	onError: (p1: NSError) => void;
 
+	onLoadProgress: (p1: number, p2: number) => void;
+
 	onLoaded: (p1: NSCPdfDocument) => void;
 
 	onPageChange: (p1: number) => void;
 
+	onZoomChange: (p1: number) => void;
+
+	pageBackgroundColor: UIColor;
+
+	readonly pageCount: number;
+
+	pageSpacing: number;
+
+	pagingEnabled: boolean;
+
+	scrollDirection: NSCPdfScrollDirection;
+
+	showsPageIndicator: boolean;
+
 	zoomScale: number;
+
+	cancelLoad(): void;
+
+	goToPageAnimated(page: number, animated: boolean): void;
 
 	loadFromBytes(bytes: NSData, password: string): void;
 
@@ -1190,6 +1212,22 @@ declare class NSCPdfView extends UIView {
 	loadFromUrl(url: string, password: string): void;
 
 	scrollToPageAnimated(page: number, animated: boolean): void;
+
+	trimMemory(): void;
+
+	zoomToAnimated(scale: number, animated: boolean): void;
+}
+
+declare const enum NSCPdfFitMode {
+	Width = 0,
+
+	Page = 1,
+}
+
+declare const enum NSCPdfScrollDirection {
+	Vertical = 0,
+
+	Horizontal = 1,
 }
 
 interface PdfNativeCellRenderInfo {

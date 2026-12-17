@@ -407,6 +407,21 @@ class PdfDocument internal constructor(document: Long?, config: PdfDocumentConfi
   }
 
 
+  /**
+   * Renders the part of page [page] scaled to [scale] pixels per PDF point whose top-left
+   * corner is at ([originX], [originY]) pixels into [bitmap]. Returns false when the native
+   * library has no tile renderer.
+   */
+  fun renderTile(page: Int, bitmap: Bitmap, scale: Float, originX: Int, originY: Int): Boolean {
+    if (!tileRendererAvailable) return false
+    return try {
+      nativeRenderTile(nativeDocument, page, bitmap, scale, originX, originY)
+    } catch (_: UnsatisfiedLinkError) {
+      tileRendererAvailable = false
+      false
+    }
+  }
+
   private fun getFirst(measureOutput: Long): Float {
     return java.lang.Float.intBitsToFloat(-0x1 and (measureOutput shr 32).toInt())
   }
@@ -682,6 +697,19 @@ class PdfDocument internal constructor(document: Long?, config: PdfDocumentConfi
       index: Int,
       bitmap: Bitmap,
     )
+
+    @Volatile
+    private var tileRendererAvailable = true
+
+    @JvmStatic
+    private external fun nativeRenderTile(
+      instance: Long,
+      index: Int,
+      bitmap: Bitmap,
+      scale: Float,
+      originX: Int,
+      originY: Int,
+    ): Boolean
 
     @JvmStatic
     private external fun nativeRenderToBitmapWithRect(

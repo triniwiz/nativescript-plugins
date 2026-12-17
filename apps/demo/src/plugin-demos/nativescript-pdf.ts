@@ -1,6 +1,6 @@
 import { Observable, EventData, Page, ImageSource } from '@nativescript/core';
 import { DemoSharedNativescriptPdf } from '@demo/shared';
-import { PDFDocument, IPDFDocument, TextOptions, PDFView, StyleDef, PdfImage } from '@triniwiz/nativescript-pdf';
+import { PDFDocument, IPDFDocument, TextOptions, PDFView, StyleDef, PdfImage, PDFViewLoadProgressEventData, PDFViewPageChangedEventData, PDFViewZoomChangedEventData } from '@triniwiz/nativescript-pdf';
 
 export function navigatingTo(args: EventData) {
 	const page = <Page>args.object;
@@ -9,14 +9,31 @@ export function navigatingTo(args: EventData) {
 
 export class DemoModel extends DemoSharedNativescriptPdf {
 	src = 'https://files.testfile.org/PDF/100MB-TESTFILE.ORG.pdf';
+	manyPagesSrc = 'https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf';
 	image: PdfImage;
 	base64Image: string;
+	status = '';
+	pdfView: PDFView;
+	private loadStarted = 0;
+
+	private setStatus(value: string) {
+		this.set('status', value);
+	}
+
 	loaded(args: EventData) {
-		const pdfView = args.object as never as PDFView;
+		if (this.pdfView) {
+			return;
+		}
+		this.pdfView = args.object as never as PDFView;
+		this.showTable();
+	}
+
+	showTable() {
+		const pdfView = this.pdfView;
+		if (!pdfView) {
+			return;
+		}
 		const document = new PDFDocument();
-		// document.willDrawCell = (data) => {
-		// 	return true;
-		// };
 		document.didDrawCell = (data) => {
 			if (data.section === 'body' && data.columnIndex === 3 && data.rowIndex % 2 === 0) {
 				const width = data.width / 2;
@@ -30,10 +47,6 @@ export class DemoModel extends DemoSharedNativescriptPdf {
 
 		ImageSource.fromUrl('https://static.wikia.nocookie.net/xmenmovies/images/9/94/Deadpool_Textless.jpg').then(async (image: ImageSource) => {
 			try {
-				// this.base64Image = await image.toBase64String('png');
-			} catch {}
-
-			try {
 				this.image = await PdfImage.fromAsync(image);
 			} catch {}
 
@@ -41,6 +54,99 @@ export class DemoModel extends DemoSharedNativescriptPdf {
 				this.renderTable(document, pdfView);
 			}
 		});
+	}
+
+	private loadUrl(url: string) {
+		if (!this.pdfView) {
+			return;
+		}
+		this.loadStarted = Date.now();
+		this.setStatus('Loading…');
+		this.pdfView.src = url;
+	}
+
+	loadLargeUrl() {
+		this.loadUrl(this.src);
+	}
+
+	loadManyPagesUrl() {
+		this.loadUrl(this.manyPagesSrc);
+	}
+
+	generatePages() {
+		if (!this.pdfView) {
+			return;
+		}
+		const started = Date.now();
+		const document = new PDFDocument();
+		document.setFontSize(32);
+		for (let i = 1; i <= 2000; i++) {
+			if (i > 1) {
+				document.addPage();
+			}
+			document.text(`Page ${i}`, 20, 40);
+		}
+		this.setStatus(`Generated 2000 pages in ${Date.now() - started} ms`);
+		this.pdfView.document = document;
+	}
+
+	goToLastPage() {
+		const view = this.pdfView;
+		if (view?.pageCount) {
+			view.goToPage(view.currentPage === view.pageCount ? 1 : view.pageCount);
+		}
+	}
+
+	toggleZoom() {
+		const view = this.pdfView;
+		if (view) {
+			view.zoomTo(view.zoom > 1.01 ? 1 : 3);
+		}
+	}
+
+	toggleFit() {
+		if (this.pdfView) {
+			this.pdfView.fitMode = this.pdfView.fitMode === 'page' ? 'width' : 'page';
+		}
+	}
+
+	toggleDirection() {
+		if (this.pdfView) {
+			this.pdfView.scrollDirection = this.pdfView.scrollDirection === 'horizontal' ? 'vertical' : 'horizontal';
+		}
+	}
+
+	togglePaging() {
+		if (this.pdfView) {
+			this.pdfView.pagingEnabled = !this.pdfView.pagingEnabled;
+		}
+	}
+
+	onDocumentLoaded() {
+		const view = this.pdfView;
+		const elapsed = this.loadStarted ? ` in ${Date.now() - this.loadStarted} ms` : '';
+		this.loadStarted = 0;
+		this.setStatus(`${view?.pageCount ?? 0} pages loaded${elapsed}`);
+	}
+
+	onDocumentError(args: EventData & { error: any }) {
+		this.loadStarted = 0;
+		this.setStatus(`Error: ${args.error}`);
+	}
+
+	onLoadProgress(args: PDFViewLoadProgressEventData) {
+		const mb = (args.loaded / 1048576).toFixed(1);
+		this.setStatus(args.progress >= 0 ? `Downloading ${Math.round(args.progress * 100)}% (${mb} MB)` : `Downloading ${mb} MB`);
+	}
+
+	onPageChanged(args: PDFViewPageChangedEventData) {
+		const view = this.pdfView;
+		this.setStatus(`Page ${args.currentPage} / ${view?.pageCount ?? 0} · zoom ${(view?.zoom ?? 1).toFixed(2)}`);
+	}
+
+	onZoomChanged(args: PDFViewZoomChangedEventData) {
+		const view = this.pdfView;
+		this.setStatus(`Page ${view?.currentPage ?? 0} / ${view?.pageCount ?? 0} · zoom ${args.zoom.toFixed(2)}`);
 	}
 
 	renderTable(document: PDFDocument, pdfView: PDFView) {

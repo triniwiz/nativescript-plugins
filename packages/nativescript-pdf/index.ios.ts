@@ -1,5 +1,5 @@
-import { Image, ImageSource, knownFolders, Utils, View, File } from '@nativescript/core';
-import { parseBox, parsePageBreak, parseTablePosition, PDFViewBase, srcProperty, TextAlignment, TextBaseline } from './common';
+import { Color, Image, ImageSource, knownFolders, Utils, View, File } from '@nativescript/core';
+import { exactBuffer, fitModeProperty, maxZoomProperty, minZoomProperty, pageBackgroundColorProperty, pageSpacingProperty, pagingEnabledProperty, parseBox, parsePageBreak, parseTablePosition, PDFFitMode, PDFScrollDirection, PDFViewBase, scrollDirectionProperty, srcProperty, TextAlignment, TextBaseline, toNumber } from './common';
 import { IPDFDocument, PageSize, StyleDef, TableCell, TableCellOrString, TableOptions, TextOptions } from '.';
 
 export { PageBreak, RotationDirection, TextAlignment, TextBaseline } from './common';
@@ -10,61 +10,109 @@ export class PDFView extends PDFViewBase {
 	static documentLoadedEvent = 'documentLoaded';
 	static documentErrorEvent = 'documentError';
 	static pageChangedEvent = 'pageChanged';
+	static zoomChangedEvent = 'zoomChanged';
+	static loadProgressEvent = 'loadProgress';
+
+	_currentPage: number;
+	private _document: PDFDocument;
+	private _pendingZoom: number;
+	private _loadingBuffer: ArrayBuffer;
 
 	createNativeView(): Object {
 		return NSCPdfView.new();
 	}
 
-	_currentPage: number;
-
 	get currentPage(): number {
 		return (this.nativeViewProtected as NSCPdfView)?.currentPage ?? this._currentPage ?? 0;
+	}
+
+	get pageCount(): number {
+		return (this.nativeViewProtected as NSCPdfView)?.pageCount ?? this._document?.count?.() ?? 0;
+	}
+
+	get zoom(): number {
+		return (this.nativeViewProtected as NSCPdfView)?.zoomScale ?? this._pendingZoom ?? 1;
+	}
+
+	set zoom(value: number) {
+		const scale = toNumber(value, 1);
+		const nativeView = this.nativeViewProtected as NSCPdfView;
+		if (nativeView && nativeView.pageCount > 0) {
+			nativeView.zoomToAnimated(scale, false);
+		} else {
+			this._pendingZoom = scale;
+		}
 	}
 
 	initNativeView(): void {
 		super.initNativeView();
 		const nativeView = this.nativeViewProtected as NSCPdfView;
-		if (nativeView) {
-			const ref = new WeakRef(this);
-			nativeView.onLoaded = (document) => {
-				const view = ref.deref();
-				if (!view) {
-					return;
-				}
-
-				view._document = new PDFDocument(document as never);
-				view.notify({ eventName: 'documentLoaded', object: view });
-			};
-
-			nativeView.onError = (error) => {
-				const view = ref.deref();
-				if (!view) {
-					return;
-				}
-				view.notify({ eventName: 'documentError', object: view, error });
-			};
-
-			nativeView.onPageChange = (index) => {
-				const view = ref.deref();
-				if (!view) {
-					return;
-				}
-				view._currentPage = index;
-				view.notify({ eventName: 'pageChanged', object: view, currentPage: index });
-			};
+		const ref = new WeakRef(this);
+		nativeView.onLoaded = (document) => {
+			const view = ref.deref();
+			if (!view) {
+				return;
+			}
+			view._loadingBuffer = null;
+			view._document = new PDFDocument(document as never);
+			view.applyPendingZoom();
+			view.notify({ eventName: PDFView.documentLoadedEvent, object: view });
+		};
+		nativeView.onError = (error) => {
+			const view = ref.deref();
+			if (!view) {
+				return;
+			}
+			view._loadingBuffer = null;
+			view.notify({ eventName: PDFView.documentErrorEvent, object: view, error });
+		};
+		nativeView.onPageChange = (index) => {
+			const view = ref.deref();
+			if (!view) {
+				return;
+			}
+			view._currentPage = index;
+			view.notify({ eventName: PDFView.pageChangedEvent, object: view, currentPage: index });
+		};
+		nativeView.onZoomChange = (scale) => {
+			const view = ref.deref();
+			if (view) {
+				view.notify({ eventName: PDFView.zoomChangedEvent, object: view, zoom: scale });
+			}
+		};
+		nativeView.onLoadProgress = (loaded, total) => {
+			const view = ref.deref();
+			if (view?.hasListeners(PDFView.loadProgressEvent)) {
+				view.notify({ eventName: PDFView.loadProgressEvent, object: view, loaded, total, progress: total > 0 ? loaded / total : -1 });
+			}
+		};
+		if (this._document) {
+			nativeView.document = this._document[native_];
+			this.applyPendingZoom();
 		}
 	}
 
-	// public onMeasure(widthMeasureSpec: number, heightMeasureSpec: number) {
-	// 	const nativeView = this.nativeView;
-	// 	if (nativeView) {
-	// 		const width = Utils.layout.getMeasureSpecSize(widthMeasureSpec);
-	// 		const height = Utils.layout.getMeasureSpecSize(heightMeasureSpec);
-	// 		this.setMeasuredDimension(width, height);
-	// 	}
-	// }
+	disposeNativeView(): void {
+		const nativeView = this.nativeViewProtected as NSCPdfView;
+		if (nativeView) {
+			nativeView.cancelLoad();
+			nativeView.onLoaded = null;
+			nativeView.onError = null;
+			nativeView.onPageChange = null;
+			nativeView.onZoomChange = null;
+			nativeView.onLoadProgress = null;
+		}
+		this._loadingBuffer = null;
+		super.disposeNativeView();
+	}
 
-	private _document: PDFDocument;
+	private applyPendingZoom() {
+		if (this._pendingZoom !== undefined) {
+			const scale = this._pendingZoom;
+			this._pendingZoom = undefined;
+			(this.nativeViewProtected as NSCPdfView)?.zoomToAnimated(scale, false);
+		}
+	}
 
 	get document(): PDFDocument {
 		return this._document;
@@ -76,13 +124,28 @@ export class PDFView extends PDFViewBase {
 			const nativeView = this.nativeViewProtected as NSCPdfView;
 			if (nativeView) {
 				nativeView.document = value[native_];
+				this.applyPendingZoom();
 			}
+		}
+	}
+
+	goToPage(page: number, animated = true) {
+		(this.nativeViewProtected as NSCPdfView)?.goToPageAnimated(page, animated);
+	}
+
+	zoomTo(scale: number, animated = true) {
+		const nativeView = this.nativeViewProtected as NSCPdfView;
+		if (nativeView && nativeView.pageCount > 0) {
+			nativeView.zoomToAnimated(scale, animated);
+		} else {
+			this._pendingZoom = scale;
 		}
 	}
 
 	[srcProperty.setNative](value: string) {
 		const nativeView = this.nativeViewProtected as NSCPdfView;
 		if (nativeView) {
+			this._loadingBuffer = null;
 			if (value && value.length > 0) {
 				if (value.startsWith('https://') || value.startsWith('http://')) {
 					nativeView.loadFromUrl(value, null);
@@ -97,10 +160,41 @@ export class PDFView extends PDFViewBase {
 		}
 	}
 
+	[minZoomProperty.setNative](value: number) {
+		this.nativeViewProtected.minimumZoomScale = value;
+	}
+
+	[maxZoomProperty.setNative](value: number) {
+		this.nativeViewProtected.maximumZoomScale = value;
+	}
+
+	[fitModeProperty.setNative](value: PDFFitMode) {
+		this.nativeViewProtected.fitMode = value === 'page' ? NSCPdfFitMode.Page : NSCPdfFitMode.Width;
+	}
+
+	[scrollDirectionProperty.setNative](value: PDFScrollDirection) {
+		this.nativeViewProtected.scrollDirection = value === 'horizontal' ? NSCPdfScrollDirection.Horizontal : NSCPdfScrollDirection.Vertical;
+	}
+
+	[pagingEnabledProperty.setNative](value: boolean) {
+		this.nativeViewProtected.pagingEnabled = !!value;
+	}
+
+	[pageSpacingProperty.setNative](value: number) {
+		this.nativeViewProtected.pageSpacing = toNumber(value, 16);
+	}
+
+	[pageBackgroundColorProperty.setNative](value: Color) {
+		this.nativeViewProtected.pageBackgroundColor = value instanceof Color ? value.ios : UIColor.whiteColor;
+	}
+
+	/** Large buffers are written to a temporary file and opened from disk. */
 	loadFromBuffer(value: ArrayBuffer | Uint8Array, password?: string) {
 		const nativeView = this.nativeViewProtected as NSCPdfView;
 		if (nativeView) {
-			nativeView.loadFromBytes(value as never, password ?? null);
+			const buffer = exactBuffer(value);
+			this._loadingBuffer = buffer;
+			nativeView.loadFromBytes(buffer as never, password ?? null);
 		}
 	}
 }

@@ -529,6 +529,11 @@ SWIFT_CLASS_NAMED("NSCPdfDocumentConfig")
 - (nonnull instancetype)init:(enum NSCPdfOrientation)orientation :(NSCPdfPagerSize * _Nonnull)size :(enum NSCPdfUnit)units :(float)deviceScale OBJC_DESIGNATED_INITIALIZER;
 @end
 
+typedef SWIFT_ENUM_NAMED(NSInteger, NSCPdfFitMode, "NSCPdfFitMode", open) {
+  NSCPdfFitModeWidth = 0,
+  NSCPdfFitModePage = 1,
+};
+
 typedef SWIFT_ENUM_NAMED(NSInteger, NSCPdfFontFamily, "NSCPdfFontFamily", open) {
   NSCPdfFontFamilyHelvetica = 0,
   NSCPdfFontFamilyTimes = 1,
@@ -613,8 +618,8 @@ typedef SWIFT_ENUM_NAMED(NSInteger, NSCPdfPageBreak, "NSCPdfPageBreak", open) {
   NSCPdfPageBreakAlways = 2,
 };
 
-@class UITouch;
-@class UIEvent;
+/// A reusable view for one page: a low-res preview layer under a tiled layer that renders
+/// full-resolution tiles for the current zoom level.
 SWIFT_CLASS_NAMED("NSCPdfPageView")
 @interface NSCPdfPageView : UIView
 @property (nonatomic, readonly) NSInteger pageIndex;
@@ -622,18 +627,6 @@ SWIFT_CLASS_NAMED("NSCPdfPageView")
 - (nonnull instancetype)initWithFrame:(CGRect)frame OBJC_DESIGNATED_INITIALIZER;
 - (nullable instancetype)initWithCoder:(NSCoder * _Nonnull)coder SWIFT_UNAVAILABLE;
 - (void)layoutSubviews;
-- (void)configureWithPageIndex:(NSInteger)pageIndex document:(NSCPdfDocument * _Nonnull)document;
-- (void)clearCache;
-- (void)updateForZoomScale:(CGFloat)zoomScale;
-- (void)prewarmLowResWithHighPriority:(BOOL)highPriority;
-- (void)touchesBegan:(NSSet<UITouch *> * _Nonnull)touches withEvent:(UIEvent * _Nullable)event;
-- (void)touchesMoved:(NSSet<UITouch *> * _Nonnull)touches withEvent:(UIEvent * _Nullable)event;
-- (void)touchesEnded:(NSSet<UITouch *> * _Nonnull)touches withEvent:(UIEvent * _Nullable)event;
-- (void)touchesCancelled:(NSSet<UITouch *> * _Nonnull)touches withEvent:(UIEvent * _Nullable)event;
-@end
-
-@interface NSCPdfPageView (SWIFT_EXTENSION(PdfNative))
-- (UIImage * _Nullable)tiledView:(LDOTiledView * _Nonnull)tiledView tileForRow:(NSInteger)row column:(NSInteger)col zoomLevel:(NSInteger)zoomLevel zoomScale:(CGFloat)preciseZoomScale bounds:(CGRect)viewBounds rect:(CGRect)tileRect SWIFT_WARN_UNUSED_RESULT;
 @end
 
 SWIFT_ENUM_FWD_DECL(uint32_t, NSCPdfStandardPaperSize)
@@ -660,21 +653,59 @@ SWIFT_CLASS_PROPERTY(@property (nonatomic, class, readonly, strong) NSCPdfRotati
 - (nonnull instancetype)init OBJC_DESIGNATED_INITIALIZER;
 @end
 
+typedef SWIFT_ENUM_NAMED(NSInteger, NSCPdfScrollDirection, "NSCPdfScrollDirection", open) {
+  NSCPdfScrollDirectionVertical = 0,
+  NSCPdfScrollDirectionHorizontal = 1,
+};
+
+@class UIColor;
+/// Scrolls and zooms a document. Page frames are plain rects; page views exist only for the
+/// visible pages plus one on each side and are recycled as the user scrolls.
 SWIFT_CLASS_NAMED("NSCPdfScrollView")
 @interface NSCPdfScrollView : UIScrollView <UIScrollViewDelegate>
-@property (nonatomic, strong) NSCPdfDocument * _Nullable document;
+/// Buffers at least this large are written to a temporary file and opened from disk.
+SWIFT_CLASS_PROPERTY(@property (nonatomic, class) NSInteger bufferFileThreshold;)
++ (NSInteger)bufferFileThreshold SWIFT_WARN_UNUSED_RESULT;
++ (void)setBufferFileThreshold:(NSInteger)value;
 @property (nonatomic, copy) void (^ _Nullable onLoaded)(NSCPdfDocument * _Nonnull);
 @property (nonatomic, copy) void (^ _Nullable onError)(NSError * _Nullable);
 @property (nonatomic, copy) void (^ _Nullable onPageChange)(NSInteger);
+@property (nonatomic, copy) void (^ _Nullable onZoomChange)(CGFloat);
+@property (nonatomic, copy) void (^ _Nullable onLoadProgress)(int64_t, int64_t);
+@property (nonatomic, copy) void (^ _Nullable onScrollStateChange)(BOOL);
+@property (nonatomic, strong) NSCPdfDocument * _Nullable document;
+@property (nonatomic) enum NSCPdfFitMode fitMode;
+@property (nonatomic) enum NSCPdfScrollDirection scrollDirection;
+@property (nonatomic) CGFloat pageSpacing;
+@property (nonatomic, strong) UIColor * _Nonnull pageBackgroundColor;
+/// Snaps scrolling to page boundaries.
+@property (nonatomic) BOOL pageSnapping;
+@property (nonatomic, readonly) NSInteger pageCount;
+/// 1-based page that fills most of the viewport; setting it scrolls without animation.
 @property (nonatomic) NSInteger currentPage;
+@property (nonatomic) CGFloat maximumZoomScale;
 - (nonnull instancetype)initWithFrame:(CGRect)frame OBJC_DESIGNATED_INITIALIZER;
 - (nullable instancetype)initWithCoder:(NSCoder * _Nonnull)coder SWIFT_UNAVAILABLE;
+/// Drops cached previews and the views kept for reuse.
+- (void)trimMemory;
+/// Cancels a pending load or download; its result is discarded.
+- (void)cancelLoad;
 - (void)loadFromBytes:(NSData * _Nonnull)bytes :(NSString * _Nullable)password;
 - (void)loadFromPath:(NSString * _Nonnull)path :(NSString * _Nullable)password;
+/// Downloads to a temporary file and opens it from disk, so the file is never held in memory.
 - (void)loadFromUrl:(NSString * _Nonnull)url :(NSString * _Nullable)password;
-- (void)scrollToPage:(NSInteger)page animated:(BOOL)animated;
 - (void)layoutSubviews;
+/// Scrolls to a 1-based page.
+- (void)goToPage:(NSInteger)page animated:(BOOL)animated;
+- (void)scrollToPage:(NSInteger)page animated:(BOOL)animated;
+/// Zooms around the centre of the viewport.
+- (void)zoomTo:(CGFloat)scale animated:(BOOL)animated;
 - (void)scrollViewDidScroll:(UIScrollView * _Nonnull)scrollView;
+- (void)scrollViewWillBeginDragging:(UIScrollView * _Nonnull)scrollView;
+- (void)scrollViewWillEndDragging:(UIScrollView * _Nonnull)scrollView withVelocity:(CGPoint)velocity targetContentOffset:(CGPoint * _Nonnull)targetContentOffset;
+- (void)scrollViewDidEndDragging:(UIScrollView * _Nonnull)scrollView willDecelerate:(BOOL)decelerate;
+- (void)scrollViewDidEndDecelerating:(UIScrollView * _Nonnull)scrollView;
+- (void)scrollViewDidEndScrollingAnimation:(UIScrollView * _Nonnull)scrollView;
 - (UIView * _Nullable)viewForZoomingInScrollView:(UIScrollView * _Nonnull)scrollView SWIFT_WARN_UNUSED_RESULT;
 - (void)scrollViewDidZoom:(UIScrollView * _Nonnull)scrollView;
 - (void)scrollViewDidEndZooming:(UIScrollView * _Nonnull)scrollView withView:(UIView * _Nullable)view atScale:(CGFloat)scale;
@@ -951,18 +982,35 @@ SWIFT_CLASS_NAMED("NSCPdfView")
 @property (nonatomic, copy) void (^ _Nullable onLoaded)(NSCPdfDocument * _Nonnull);
 @property (nonatomic, copy) void (^ _Nullable onError)(NSError * _Nullable);
 @property (nonatomic, copy) void (^ _Nullable onPageChange)(NSInteger);
+@property (nonatomic, copy) void (^ _Nullable onZoomChange)(CGFloat);
+/// Bytes received and expected; expected is -1 when the server sends no length.
+@property (nonatomic, copy) void (^ _Nullable onLoadProgress)(int64_t, int64_t);
+/// Setting a document cancels any pending load.
 @property (nonatomic, strong) NSCPdfDocument * _Nullable document;
+/// 1-based page that fills most of the viewport.
 @property (nonatomic) NSInteger currentPage;
+@property (nonatomic, readonly) NSInteger pageCount;
+@property (nonatomic) enum NSCPdfFitMode fitMode;
+@property (nonatomic) enum NSCPdfScrollDirection scrollDirection;
+@property (nonatomic) BOOL pagingEnabled;
+@property (nonatomic) CGFloat pageSpacing;
+@property (nonatomic, strong) UIColor * _Nonnull pageBackgroundColor;
+@property (nonatomic) BOOL showsPageIndicator;
 - (nonnull instancetype)initWithFrame:(CGRect)frame OBJC_DESIGNATED_INITIALIZER;
 - (nullable instancetype)initWithCoder:(NSCoder * _Nonnull)coder SWIFT_UNAVAILABLE;
 - (void)layoutSubviews;
 - (void)loadFromBytes:(NSData * _Nonnull)bytes :(NSString * _Nullable)password;
 - (void)loadFromPath:(NSString * _Nonnull)path :(NSString * _Nullable)password;
 - (void)loadFromUrl:(NSString * _Nonnull)url :(NSString * _Nullable)password;
+- (void)cancelLoad;
+/// Scrolls to a 1-based page.
+- (void)goToPage:(NSInteger)page animated:(BOOL)animated;
 - (void)scrollToPage:(NSInteger)page animated:(BOOL)animated;
+- (void)zoomTo:(CGFloat)scale animated:(BOOL)animated;
 @property (nonatomic) CGFloat zoomScale;
 @property (nonatomic) CGFloat minimumZoomScale;
 @property (nonatomic) CGFloat maximumZoomScale;
+- (void)trimMemory;
 @end
 
 #endif // defined(__OBJC__)
@@ -1504,6 +1552,11 @@ SWIFT_CLASS_NAMED("NSCPdfDocumentConfig")
 - (nonnull instancetype)init:(enum NSCPdfOrientation)orientation :(NSCPdfPagerSize * _Nonnull)size :(enum NSCPdfUnit)units :(float)deviceScale OBJC_DESIGNATED_INITIALIZER;
 @end
 
+typedef SWIFT_ENUM_NAMED(NSInteger, NSCPdfFitMode, "NSCPdfFitMode", open) {
+  NSCPdfFitModeWidth = 0,
+  NSCPdfFitModePage = 1,
+};
+
 typedef SWIFT_ENUM_NAMED(NSInteger, NSCPdfFontFamily, "NSCPdfFontFamily", open) {
   NSCPdfFontFamilyHelvetica = 0,
   NSCPdfFontFamilyTimes = 1,
@@ -1588,8 +1641,8 @@ typedef SWIFT_ENUM_NAMED(NSInteger, NSCPdfPageBreak, "NSCPdfPageBreak", open) {
   NSCPdfPageBreakAlways = 2,
 };
 
-@class UITouch;
-@class UIEvent;
+/// A reusable view for one page: a low-res preview layer under a tiled layer that renders
+/// full-resolution tiles for the current zoom level.
 SWIFT_CLASS_NAMED("NSCPdfPageView")
 @interface NSCPdfPageView : UIView
 @property (nonatomic, readonly) NSInteger pageIndex;
@@ -1597,18 +1650,6 @@ SWIFT_CLASS_NAMED("NSCPdfPageView")
 - (nonnull instancetype)initWithFrame:(CGRect)frame OBJC_DESIGNATED_INITIALIZER;
 - (nullable instancetype)initWithCoder:(NSCoder * _Nonnull)coder SWIFT_UNAVAILABLE;
 - (void)layoutSubviews;
-- (void)configureWithPageIndex:(NSInteger)pageIndex document:(NSCPdfDocument * _Nonnull)document;
-- (void)clearCache;
-- (void)updateForZoomScale:(CGFloat)zoomScale;
-- (void)prewarmLowResWithHighPriority:(BOOL)highPriority;
-- (void)touchesBegan:(NSSet<UITouch *> * _Nonnull)touches withEvent:(UIEvent * _Nullable)event;
-- (void)touchesMoved:(NSSet<UITouch *> * _Nonnull)touches withEvent:(UIEvent * _Nullable)event;
-- (void)touchesEnded:(NSSet<UITouch *> * _Nonnull)touches withEvent:(UIEvent * _Nullable)event;
-- (void)touchesCancelled:(NSSet<UITouch *> * _Nonnull)touches withEvent:(UIEvent * _Nullable)event;
-@end
-
-@interface NSCPdfPageView (SWIFT_EXTENSION(PdfNative))
-- (UIImage * _Nullable)tiledView:(LDOTiledView * _Nonnull)tiledView tileForRow:(NSInteger)row column:(NSInteger)col zoomLevel:(NSInteger)zoomLevel zoomScale:(CGFloat)preciseZoomScale bounds:(CGRect)viewBounds rect:(CGRect)tileRect SWIFT_WARN_UNUSED_RESULT;
 @end
 
 SWIFT_ENUM_FWD_DECL(uint32_t, NSCPdfStandardPaperSize)
@@ -1635,21 +1676,59 @@ SWIFT_CLASS_PROPERTY(@property (nonatomic, class, readonly, strong) NSCPdfRotati
 - (nonnull instancetype)init OBJC_DESIGNATED_INITIALIZER;
 @end
 
+typedef SWIFT_ENUM_NAMED(NSInteger, NSCPdfScrollDirection, "NSCPdfScrollDirection", open) {
+  NSCPdfScrollDirectionVertical = 0,
+  NSCPdfScrollDirectionHorizontal = 1,
+};
+
+@class UIColor;
+/// Scrolls and zooms a document. Page frames are plain rects; page views exist only for the
+/// visible pages plus one on each side and are recycled as the user scrolls.
 SWIFT_CLASS_NAMED("NSCPdfScrollView")
 @interface NSCPdfScrollView : UIScrollView <UIScrollViewDelegate>
-@property (nonatomic, strong) NSCPdfDocument * _Nullable document;
+/// Buffers at least this large are written to a temporary file and opened from disk.
+SWIFT_CLASS_PROPERTY(@property (nonatomic, class) NSInteger bufferFileThreshold;)
++ (NSInteger)bufferFileThreshold SWIFT_WARN_UNUSED_RESULT;
++ (void)setBufferFileThreshold:(NSInteger)value;
 @property (nonatomic, copy) void (^ _Nullable onLoaded)(NSCPdfDocument * _Nonnull);
 @property (nonatomic, copy) void (^ _Nullable onError)(NSError * _Nullable);
 @property (nonatomic, copy) void (^ _Nullable onPageChange)(NSInteger);
+@property (nonatomic, copy) void (^ _Nullable onZoomChange)(CGFloat);
+@property (nonatomic, copy) void (^ _Nullable onLoadProgress)(int64_t, int64_t);
+@property (nonatomic, copy) void (^ _Nullable onScrollStateChange)(BOOL);
+@property (nonatomic, strong) NSCPdfDocument * _Nullable document;
+@property (nonatomic) enum NSCPdfFitMode fitMode;
+@property (nonatomic) enum NSCPdfScrollDirection scrollDirection;
+@property (nonatomic) CGFloat pageSpacing;
+@property (nonatomic, strong) UIColor * _Nonnull pageBackgroundColor;
+/// Snaps scrolling to page boundaries.
+@property (nonatomic) BOOL pageSnapping;
+@property (nonatomic, readonly) NSInteger pageCount;
+/// 1-based page that fills most of the viewport; setting it scrolls without animation.
 @property (nonatomic) NSInteger currentPage;
+@property (nonatomic) CGFloat maximumZoomScale;
 - (nonnull instancetype)initWithFrame:(CGRect)frame OBJC_DESIGNATED_INITIALIZER;
 - (nullable instancetype)initWithCoder:(NSCoder * _Nonnull)coder SWIFT_UNAVAILABLE;
+/// Drops cached previews and the views kept for reuse.
+- (void)trimMemory;
+/// Cancels a pending load or download; its result is discarded.
+- (void)cancelLoad;
 - (void)loadFromBytes:(NSData * _Nonnull)bytes :(NSString * _Nullable)password;
 - (void)loadFromPath:(NSString * _Nonnull)path :(NSString * _Nullable)password;
+/// Downloads to a temporary file and opens it from disk, so the file is never held in memory.
 - (void)loadFromUrl:(NSString * _Nonnull)url :(NSString * _Nullable)password;
-- (void)scrollToPage:(NSInteger)page animated:(BOOL)animated;
 - (void)layoutSubviews;
+/// Scrolls to a 1-based page.
+- (void)goToPage:(NSInteger)page animated:(BOOL)animated;
+- (void)scrollToPage:(NSInteger)page animated:(BOOL)animated;
+/// Zooms around the centre of the viewport.
+- (void)zoomTo:(CGFloat)scale animated:(BOOL)animated;
 - (void)scrollViewDidScroll:(UIScrollView * _Nonnull)scrollView;
+- (void)scrollViewWillBeginDragging:(UIScrollView * _Nonnull)scrollView;
+- (void)scrollViewWillEndDragging:(UIScrollView * _Nonnull)scrollView withVelocity:(CGPoint)velocity targetContentOffset:(CGPoint * _Nonnull)targetContentOffset;
+- (void)scrollViewDidEndDragging:(UIScrollView * _Nonnull)scrollView willDecelerate:(BOOL)decelerate;
+- (void)scrollViewDidEndDecelerating:(UIScrollView * _Nonnull)scrollView;
+- (void)scrollViewDidEndScrollingAnimation:(UIScrollView * _Nonnull)scrollView;
 - (UIView * _Nullable)viewForZoomingInScrollView:(UIScrollView * _Nonnull)scrollView SWIFT_WARN_UNUSED_RESULT;
 - (void)scrollViewDidZoom:(UIScrollView * _Nonnull)scrollView;
 - (void)scrollViewDidEndZooming:(UIScrollView * _Nonnull)scrollView withView:(UIView * _Nullable)view atScale:(CGFloat)scale;
@@ -1926,18 +2005,35 @@ SWIFT_CLASS_NAMED("NSCPdfView")
 @property (nonatomic, copy) void (^ _Nullable onLoaded)(NSCPdfDocument * _Nonnull);
 @property (nonatomic, copy) void (^ _Nullable onError)(NSError * _Nullable);
 @property (nonatomic, copy) void (^ _Nullable onPageChange)(NSInteger);
+@property (nonatomic, copy) void (^ _Nullable onZoomChange)(CGFloat);
+/// Bytes received and expected; expected is -1 when the server sends no length.
+@property (nonatomic, copy) void (^ _Nullable onLoadProgress)(int64_t, int64_t);
+/// Setting a document cancels any pending load.
 @property (nonatomic, strong) NSCPdfDocument * _Nullable document;
+/// 1-based page that fills most of the viewport.
 @property (nonatomic) NSInteger currentPage;
+@property (nonatomic, readonly) NSInteger pageCount;
+@property (nonatomic) enum NSCPdfFitMode fitMode;
+@property (nonatomic) enum NSCPdfScrollDirection scrollDirection;
+@property (nonatomic) BOOL pagingEnabled;
+@property (nonatomic) CGFloat pageSpacing;
+@property (nonatomic, strong) UIColor * _Nonnull pageBackgroundColor;
+@property (nonatomic) BOOL showsPageIndicator;
 - (nonnull instancetype)initWithFrame:(CGRect)frame OBJC_DESIGNATED_INITIALIZER;
 - (nullable instancetype)initWithCoder:(NSCoder * _Nonnull)coder SWIFT_UNAVAILABLE;
 - (void)layoutSubviews;
 - (void)loadFromBytes:(NSData * _Nonnull)bytes :(NSString * _Nullable)password;
 - (void)loadFromPath:(NSString * _Nonnull)path :(NSString * _Nullable)password;
 - (void)loadFromUrl:(NSString * _Nonnull)url :(NSString * _Nullable)password;
+- (void)cancelLoad;
+/// Scrolls to a 1-based page.
+- (void)goToPage:(NSInteger)page animated:(BOOL)animated;
 - (void)scrollToPage:(NSInteger)page animated:(BOOL)animated;
+- (void)zoomTo:(CGFloat)scale animated:(BOOL)animated;
 @property (nonatomic) CGFloat zoomScale;
 @property (nonatomic) CGFloat minimumZoomScale;
 @property (nonatomic) CGFloat maximumZoomScale;
+- (void)trimMemory;
 @end
 
 #endif // defined(__OBJC__)
