@@ -1,3 +1,5 @@
+use crate::edit::PendingEdits;
+use crate::pages::{PageCache, DEFAULT_PAGE_CACHE_CAPACITY};
 use crate::table::{draw_table, PdfTable};
 use crate::utils::{get_y, to_points, to_unit};
 use crate::{PdfImage, PdfNative};
@@ -657,6 +659,16 @@ pub struct PdfNativeDocument<'a> {
     pub(crate) password_: Option<String>,
     pub(crate) pdf_: PdfNative,
     pub(crate) fonts: HashMap<String, PdfFontEntries>,
+    pub(crate) pages: Mutex<PageCache>,
+    pub(crate) pending: PendingEdits,
+    pub(crate) loaded: bool,
+}
+
+impl Drop for PdfNativeDocument<'_> {
+    fn drop(&mut self) {
+        let bindings = self.document.bindings();
+        self.pages.get_mut().clear(bindings);
+    }
 }
 
 #[derive(Debug, Default)]
@@ -911,18 +923,76 @@ impl<'a> PdfNativeDocument<'a> {
             document,
             data: Mutex::new(data),
             fonts,
+            pages: Mutex::new(PageCache::new(DEFAULT_PAGE_CACHE_CAPACITY)),
+            pending: PendingEdits::default(),
+            loaded: false,
         })
     }
 
+    pub(crate) fn from_loaded(
+        instance: &PdfNative,
+        document: PdfDocument<'a>,
+        path: Option<PathBuf>,
+        password: Option<&str>,
+    ) -> Self {
+        Self::from_document(instance, document, path, password, true)
+    }
+
+    pub(crate) fn from_document(
+        instance: &PdfNative,
+        document: PdfDocument<'a>,
+        path: Option<PathBuf>,
+        password: Option<&str>,
+        loaded: bool,
+    ) -> Self {
+        let mut data = PdfNativeDocumentData::default();
+        if let Some(size) = document.pages().page_size(0).ok() {
+            data.size = PdfNativePaperSize::Custom(size.width().to_mm(), size.height().to_mm());
+        }
+        Self {
+            pdf_: instance.clone(),
+            path_: path,
+            password_: password.map(str::to_string),
+            document,
+            data: Mutex::new(data),
+            fonts: HashMap::new(),
+            pages: Mutex::new(PageCache::new(DEFAULT_PAGE_CACHE_CAPACITY)),
+            pending: PendingEdits::default(),
+            loaded,
+        }
+    }
+
+    pub(crate) fn ensure_default_fonts(&mut self) {
+        if self.fonts.is_empty() {
+            self.fonts = default_fonts(&mut self.document);
+        }
+    }
+
+    pub(crate) fn invalidate_page(&mut self, index: PdfPageIndex) {
+        let bindings = self.document.bindings();
+        self.pages.get_mut().invalidate(bindings, index as u32);
+    }
+
+    pub(crate) fn invalidate_pages(&mut self) {
+        let bindings = self.document.bindings();
+        self.pages.get_mut().clear(bindings);
+    }
+
+    pub(crate) fn invalidate_current_page(&mut self) {
+        let index = self.data.get_mut().current_page;
+        self.invalidate_page(index);
+    }
+
+    /// Sizes come from the page dictionaries; no page content is parsed.
     pub fn pages_info(&self) -> Vec<PdfNativePageInfo> {
-        let pages = self.document.pages();
-        let count = pages.len() as u32;
+        let count = self.page_count();
         let mut ret = Vec::with_capacity(count as usize);
-        for (index, page) in pages.iter().enumerate() {
+        for index in 0..count {
+            let size = self.page_size(index).unwrap_or_default();
             ret.push(PdfNativePageInfo {
-                index: index as u32,
-                width: page.width().value,
-                height: page.height().value,
+                index,
+                width: size.width,
+                height: size.height,
             })
         }
         ret
@@ -933,12 +1003,11 @@ impl<'a> PdfNativeDocument<'a> {
     }
 
     pub fn save_to_file(&self, file: &str) -> Result<(), PdfiumError> {
-        let path = PathBuf::from(file);
-        self.document.save_to_file(&path)
+        self.save_to_path(file, &Default::default())
     }
 
     pub fn save_to_bytes(&self) -> Result<Vec<u8>, PdfiumError> {
-        self.document.save_to_bytes()
+        self.save(&Default::default())
     }
 
     pub fn custom_fonts(&self) -> &HashMap<String, PdfFontEntries> {
@@ -946,6 +1015,7 @@ impl<'a> PdfNativeDocument<'a> {
     }
 
     pub fn set_font(&mut self, name: &str, style: &str, weight: &str) {
+        self.ensure_default_fonts();
         if let Some(font) = self
             .get_font_internal(name, style, weight)
             .map(|font| font.clone())
@@ -1128,6 +1198,7 @@ impl<'a> PdfNativeDocument<'a> {
         size: Option<PdfNativePaperSize>,
         orientation: Option<PdfNativeOrientation>,
     ) -> Result<(), PdfiumError> {
+        self.invalidate_pages();
         let (index, units, device_scale) = {
             let lock = self.data.lock();
             (lock.current_page, lock.units, lock.device_scale)
@@ -1148,6 +1219,7 @@ impl<'a> PdfNativeDocument<'a> {
     }
 
     pub fn insert_page(&mut self, index: u32) -> Result<(), PdfiumError> {
+        self.invalidate_pages();
         let (orientation, units, device_scale, size) = {
             let lock = self.data.lock();
             (lock.orientation, lock.units, lock.device_scale, lock.size)
@@ -1166,6 +1238,7 @@ impl<'a> PdfNativeDocument<'a> {
     }
 
     pub fn delete_page(&mut self, index: u32) {
+        self.invalidate_pages();
         let count = self.document.pages().len() as u32;
         if let Some(count) = count.checked_sub(1) {
             if index <= count {
@@ -1245,6 +1318,7 @@ impl<'a> PdfNativeDocument<'a> {
         r: f32,
         style: PdfNativeStyle,
     ) -> Result<(), PdfiumError> {
+        self.invalidate_current_page();
         let data = self.data.lock();
         let index = data.current_page;
         let unit = data.units;
@@ -1287,6 +1361,7 @@ impl<'a> PdfNativeDocument<'a> {
         ry: f32,
         style: PdfNativeStyle,
     ) -> Result<(), PdfiumError> {
+        self.invalidate_current_page();
         let (index, units, stroke_color, fill_color, state, line_width) = {
             let lock = self.data.lock();
             (
@@ -1334,6 +1409,7 @@ impl<'a> PdfNativeDocument<'a> {
         y: f32,
         options: PdfNativeTextOptions,
     ) -> Result<(), PdfiumError> {
+        self.invalidate_current_page();
         let document = &mut self.document;
 
         let (index, font_size, color, font, units, state) = {
@@ -1510,6 +1586,7 @@ impl<'a> PdfNativeDocument<'a> {
         width: Option<f32>,
         height: Option<f32>,
     ) -> Result<(), PdfiumError> {
+        self.invalidate_current_page();
         let (scale, index, units, state) = {
             let lock = self.data.lock();
             (lock.device_scale, lock.current_page, lock.units, lock.state)
@@ -1631,48 +1708,22 @@ impl<'a> PdfNativeDocument<'a> {
     }
 
     pub fn page_height_px(&self, index: c_int, density: f32) -> f32 {
-        PdfPageIndex::try_from(index)
-            .map_err(|_| PdfiumError::PageIndexOutOfBounds)
-            .map_or(0., |index| {
-                self.document
-                    .pages()
-                    .get(index)
-                    .map(|page| page.height().value * density)
-                    .unwrap_or_default()
-            })
+        self.page_height_point(index) * density
     }
     pub fn page_width_px(&self, index: c_int, density: f32) -> f32 {
-        PdfPageIndex::try_from(index)
-            .map_err(|_| PdfiumError::PageIndexOutOfBounds)
-            .map_or(0., |index| {
-                self.document
-                    .pages()
-                    .get(index)
-                    .map(|page| page.width().value * density)
-                    .unwrap_or_default()
-            })
+        self.page_width_point(index) * density
     }
     pub fn page_height_point(&self, index: c_int) -> f32 {
-        PdfPageIndex::try_from(index)
-            .map_err(|_| PdfiumError::PageIndexOutOfBounds)
-            .map_or(0., |index| {
-                self.document
-                    .pages()
-                    .get(index)
-                    .map(|page| page.height().value)
-                    .unwrap_or_default()
-            })
+        u32::try_from(index)
+            .ok()
+            .and_then(|index| self.page_size(index))
+            .map_or(0., |size| size.height)
     }
     pub fn page_width_point(&self, index: c_int) -> f32 {
-        PdfPageIndex::try_from(index)
-            .map_err(|_| PdfiumError::PageIndexOutOfBounds)
-            .map_or(0., |index| {
-                self.document
-                    .pages()
-                    .get(index)
-                    .map(|page| page.width().value)
-                    .unwrap_or_default()
-            })
+        u32::try_from(index)
+            .ok()
+            .and_then(|index| self.page_size(index))
+            .map_or(0., |size| size.width)
     }
 
     pub fn rect(
@@ -1683,6 +1734,7 @@ impl<'a> PdfNativeDocument<'a> {
         height: f32,
         style: PdfNativeStyle,
     ) -> Result<(), PdfiumError> {
+        self.invalidate_current_page();
         let data = self.data.lock();
         let index = data.current_page;
         let unit = data.units;
@@ -1734,6 +1786,7 @@ impl<'a> PdfNativeDocument<'a> {
         ry: f32,
         style: PdfNativeStyle,
     ) -> Result<(), PdfiumError> {
+        self.invalidate_current_page();
         if rx <= 0. || ry <= 0. {
             return Ok(());
         }
@@ -1825,6 +1878,7 @@ impl<'a> PdfNativeDocument<'a> {
     }
 
     pub fn table(&mut self, options: &PdfTable) -> Result<(PdfPoints, PdfPoints), PdfiumError> {
+        self.invalidate_pages();
         // let mut data = self.data.lock();
         // let index = data.current_page;
         // let document = &mut self.document;

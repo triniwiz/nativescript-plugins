@@ -1,6 +1,13 @@
 pub mod document;
+pub mod edit;
+mod pages;
+#[cfg(feature = "postprocess")]
+mod postprocess;
+pub mod source;
 pub mod table;
+pub mod types;
 pub mod utils;
+pub mod viewer;
 
 pub use pdfium_render::prelude::{PdfColor, PdfPoints};
 use std::fmt::{Debug, Formatter};
@@ -8,6 +15,7 @@ use std::fmt::{Debug, Formatter};
 use crate::document::PdfNativeDocument;
 use image::{EncodableLayout, GenericImageView};
 use pdfium_render::prelude::*;
+use std::io::{Read, Seek};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -134,6 +142,15 @@ impl PdfImage {
     }
 }
 
+static BOUND: parking_lot::Mutex<bool> = parking_lot::Mutex::new(false);
+static PDFIUM_LOCK: parking_lot::ReentrantMutex<()> = parking_lot::ReentrantMutex::new(());
+
+/// PDFium is not thread-safe. Callers that touch documents from more than one thread must hold
+/// this guard around every call; it is reentrant, and the streaming search takes it per page.
+pub fn pdfium_guard() -> parking_lot::ReentrantMutexGuard<'static, ()> {
+    PDFIUM_LOCK.lock()
+}
+
 #[derive(Debug, Clone)]
 pub struct PdfNative {
     pub(crate) pdf: Arc<Pdfium>,
@@ -154,55 +171,156 @@ impl Default for PdfNative {
 unsafe impl Send for PdfNative {}
 unsafe impl Sync for PdfNative {}
 
-impl PdfNative {
-    pub fn new() -> Self {
-        Self {
-            pdf: Arc::new(Pdfium::default()),
+fn accept_bound(result: Result<Box<dyn PdfiumLibraryBindings>, PdfiumError>) -> Result<(), PdfiumError> {
+    match result {
+        Ok(bindings) => {
+            Pdfium::new(bindings);
+            Ok(())
+        }
+        Err(PdfiumError::PdfiumLibraryBindingsAlreadyInitialized) => Ok(()),
+        Err(e) => Err(e),
+    }
+}
+
+#[cfg(target_os = "ios")]
+fn bind_default() -> Result<(), PdfiumError> {
+    accept_bound(Pdfium::bind_to_statically_linked_library())
+}
+
+#[cfg(target_os = "android")]
+fn bind_default() -> Result<(), PdfiumError> {
+    accept_bound(Pdfium::bind_to_library(
+        Pdfium::pdfium_platform_library_name_at_path("./"),
+    ))
+    .or_else(|_| accept_bound(Pdfium::bind_to_system_library()))
+}
+
+#[cfg(not(any(target_os = "ios", target_os = "android")))]
+fn bind_default() -> Result<(), PdfiumError> {
+    let mut candidates: Vec<PathBuf> = Vec::with_capacity(3);
+    if let Some(path) = std::env::var_os("PDFIUM_LIB_PATH") {
+        let path = PathBuf::from(path);
+        candidates.push(if path.is_dir() {
+            Pdfium::pdfium_platform_library_name_at_path(&path)
+        } else {
+            path
+        });
+    }
+    if let Some(dir) = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(std::path::Path::to_path_buf))
+    {
+        candidates.push(Pdfium::pdfium_platform_library_name_at_path(&dir));
+    }
+    candidates.push(Pdfium::pdfium_platform_library_name_at_path("./"));
+
+    for candidate in candidates {
+        if candidate.exists() && accept_bound(Pdfium::bind_to_library(&candidate)).is_ok() {
+            return Ok(());
         }
     }
+    accept_bound(Pdfium::bind_to_system_library())
+}
 
+impl PdfNative {
+    /// Panics when PDFium cannot be bound; see [PdfNative::try_new].
+    pub fn new() -> Self {
+        Self::try_new().expect("unable to bind to PDFium")
+    }
+
+    /// Binds PDFium once per process; later calls reuse the bindings.
+    ///
+    /// Desktop builds look for the shared library at `$PDFIUM_LIB_PATH` (file or directory), next
+    /// to the executable, in the working directory, then on the system library path.
+    pub fn try_new() -> Result<Self, PdfiumError> {
+        let mut bound = BOUND.lock();
+        if !*bound {
+            bind_default()?;
+            *bound = true;
+        }
+        Ok(Self {
+            pdf: Arc::new(Pdfium),
+        })
+    }
+
+    /// Binds to the PDFium shared library at `path` (file or directory). If PDFium is already
+    /// bound, the existing bindings are reused and `path` is ignored.
+    #[cfg(not(target_os = "ios"))]
+    pub fn with_library_path(path: impl AsRef<std::path::Path>) -> Result<Self, PdfiumError> {
+        let mut bound = BOUND.lock();
+        if !*bound {
+            let path = path.as_ref();
+            let path = if path.is_dir() {
+                Pdfium::pdfium_platform_library_name_at_path(path)
+            } else {
+                path.to_path_buf()
+            };
+            accept_bound(Pdfium::bind_to_library(path))?;
+            *bound = true;
+        }
+        Ok(Self {
+            pdf: Arc::new(Pdfium),
+        })
+    }
+
+    /// Copies `data`; prefer [PdfNative::load_from_vec] or [PdfNative::load_from_slice] for large inputs.
     pub fn load_from_bytes(
         &'_ self,
         data: &[u8],
         password: Option<&str>,
     ) -> Result<PdfNativeDocument<'_>, PdfiumError> {
-        let bytes = data.to_vec();
-        self.pdf
-            .load_pdf_from_byte_vec(bytes, password.as_deref())
-            .map(|doc| PdfNativeDocument {
-                pdf_: self.clone(),
-                path_: None,
-                document: doc,
-                password_: None,
-                data: Default::default(),
-                fonts: Default::default(),
-            })
+        self.load_from_vec(data.to_vec(), password)
     }
 
+    /// Takes ownership of `data` without copying; PDFium reads from it for the document's lifetime.
+    pub fn load_from_vec(
+        &'_ self,
+        data: Vec<u8>,
+        password: Option<&str>,
+    ) -> Result<PdfNativeDocument<'_>, PdfiumError> {
+        self.pdf
+            .load_pdf_from_byte_vec(data, password)
+            .map(|doc| PdfNativeDocument::from_loaded(self, doc, None, password))
+    }
+
+    /// Zero-copy load: `data` must outlive the returned document.
+    pub fn load_from_slice<'b>(
+        &'b self,
+        data: &'b [u8],
+        password: Option<&str>,
+    ) -> Result<PdfNativeDocument<'b>, PdfiumError> {
+        self.pdf
+            .load_pdf_from_byte_slice(data, password)
+            .map(|doc| PdfNativeDocument::from_loaded(self, doc, None, password))
+    }
+
+    /// Streams from disk: PDFium reads blocks on demand through positional reads, the file is
+    /// never fully loaded into memory.
     pub fn load_from_path(
         &'_ self,
         path: &str,
         password: Option<&str>,
     ) -> Result<PdfNativeDocument<'_>, PdfiumError> {
         let path = PathBuf::from(path);
-        let password = password.map(|password| password.to_string());
+        let file = source::PositionalFile::open(&path).map_err(PdfiumError::IoError)?;
+        self.load_from_reader(file, password).map(|mut doc| {
+            doc.path_ = Some(path);
+            doc
+        })
+    }
+
+    /// Loads through a custom `FPDF_FILEACCESS` backed by `reader`; only requested blocks are read.
+    pub fn load_from_reader<'b, R: Read + Seek + 'b>(
+        &'b self,
+        reader: R,
+        password: Option<&str>,
+    ) -> Result<PdfNativeDocument<'b>, PdfiumError> {
+        // pdfium-render ties the password to the document lifetime, but it is only read during the
+        // load call (copied into a CString).
+        let password_ref: Option<&'b str> =
+            password.map(|p| unsafe { std::mem::transmute::<&str, &'b str>(p) });
         self.pdf
-            .load_pdf_from_file(
-                &path,
-                password.as_ref().map(|password| unsafe {
-                    std::str::from_utf8_unchecked(std::slice::from_raw_parts(
-                        password.as_ptr(),
-                        password.len(),
-                    ))
-                }),
-            )
-            .map(move |doc| PdfNativeDocument {
-                pdf_: self.clone(),
-                path_: Some(path),
-                password_: password,
-                document: doc,
-                data: Default::default(),
-                fonts: Default::default(),
-            })
+            .load_pdf_from_reader(reader, password_ref)
+            .map(|doc| PdfNativeDocument::from_loaded(self, doc, None, password))
     }
 }
