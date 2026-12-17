@@ -162,12 +162,156 @@ export interface PDFDocumentOptions {
 	units?: Units;
 }
 
+/** PDF points, origin at the page's top-left corner, with crop box and rotation applied. */
+export interface PDFRect {
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+}
+
+export interface PDFDestination {
+	/** 1-based. */
+	page: number;
+	/** PDF points from the page's top-left corner. */
+	x?: number;
+	y?: number;
+	zoom?: number;
+}
+
+export type PDFLinkTarget = { url: string } | PDFDestination;
+
+export interface PDFLink {
+	page: number;
+	rect: PDFRect;
+	url?: string;
+	destination?: PDFDestination;
+}
+
+export interface PDFOutlineItem {
+	title: string;
+	destination?: PDFDestination;
+	url?: string;
+	open?: boolean;
+	children?: PDFOutlineItem[];
+}
+
+export interface PDFProperties {
+	title?: string;
+	subject?: string;
+	author?: string;
+	keywords?: string;
+	creator?: string;
+	producer?: string;
+	creationDate?: Date;
+	modificationDate?: Date;
+}
+
+export interface PDFSearchOptions {
+	matchCase?: boolean;
+	wholeWord?: boolean;
+	/** 1-based page to start from; the search wraps around. */
+	startPage?: number;
+	signal?: AbortSignal;
+	onPage?: (page: number, matches: PDFSearchMatch[], pagesSearched: number, pageCount: number) => void;
+}
+
+export interface PDFSearchMatch {
+	page: number;
+	/** Character index of the match in the page text. */
+	index: number;
+	length: number;
+	/** One rect per line the match spans. */
+	rects: PDFRect[];
+}
+
+export interface PDFRenderOptions {
+	/** Pixels per PDF point; ignored when width or height is given. Default 1. */
+	scale?: number;
+	/** Fit inside these pixel bounds, keeping the aspect ratio. */
+	width?: number;
+	height?: number;
+	/** Default true. */
+	annotations?: boolean;
+	/** Default white; null for transparent. */
+	background?: CoreColor | string | null;
+}
+
+export type PDFPermission = 'print' | 'modify' | 'copy' | 'annotate' | 'fillForms' | 'accessibility' | 'assemble' | 'printHighQuality';
+
+export interface PDFEncryptionOptions {
+	userPassword?: string;
+	ownerPassword?: string;
+	/** Default: all. */
+	permissions?: PDFPermission[];
+	/** Default 'aes256'. */
+	algorithm?: 'aes256' | 'aes128' | 'rc4';
+}
+
+export interface PDFSaveOptions {
+	/** Append changes to an opened file instead of rewriting it. */
+	incremental?: boolean;
+	encryption?: PDFEncryptionOptions;
+	/** Save an opened encrypted file without its security. */
+	removeSecurity?: boolean;
+}
+
+export type PDFRotation = 0 | 90 | 180 | 270;
+
 export declare class PDFDocument implements IPDFDocument {
 	constructor(options?: PDFDocumentOptions);
+
+	/** Opens an existing file for reading and editing; drawing ops apply to the current page (see setPage). */
+	static open(path: string, password?: string, options?: PDFDocumentOptions): Promise<PDFDocument>;
+	static openSync(path: string, password?: string, options?: PDFDocumentOptions): PDFDocument;
+	static fromBuffer(data: ArrayBuffer | Uint8Array, password?: string, options?: PDFDocumentOptions): Promise<PDFDocument>;
 
 	readonly native: any;
 	readonly width: number;
 	readonly height: number;
+
+	readonly pageCount: number;
+	/** 1-based page that drawing ops target. */
+	readonly currentPage: number;
+	readonly isEncrypted: boolean;
+	readonly permissions: PDFPermission[];
+
+	setPage(page: number): this;
+	getPageSize(page: number): { width: number; height: number };
+	getPageLabel(page: number): string | null;
+	insertPage(page: number, size?: PageSize, orientation?: 'portrait' | 'landscape'): this;
+	deletePage(page: number): this;
+	deletePages(page: number, count: number): this;
+	/** Moves the given pages, in order, so the first lands at `to`. */
+	movePages(pages: number[], to: number): this;
+	getPageRotation(page: number): PDFRotation;
+	setPageRotation(page: number, rotation: PDFRotation): this;
+
+	importPages(source: PDFDocument, pages?: number[], insertAt?: number): this;
+	append(source: PDFDocument): this;
+	extractPages(pages: number[]): PDFDocument;
+
+	link(x: number, y: number, width: number, height: number, target: PDFLinkTarget): this;
+	textWithLink(text: string, x: number, y: number, target: PDFLinkTarget & TextOptions): this;
+	getLinks(page: number): PDFLink[];
+	linkAt(page: number, x: number, y: number): PDFLink | null;
+
+	getOutline(): PDFOutlineItem[];
+	setOutline(items: PDFOutlineItem[]): this;
+	getProperties(): PDFProperties;
+	setProperties(properties: PDFProperties): this;
+
+	getText(page: number): string;
+	search(query: string, options?: PDFSearchOptions): Promise<PDFSearchMatch[]>;
+
+	renderPage(page: number, options?: PDFRenderOptions): Promise<ImageSource>;
+	renderPageSync(page: number, options?: PDFRenderOptions): ImageSource;
+
+	output(options?: PDFSaveOptions): Promise<ArrayBuffer>;
+	outputSync(options?: PDFSaveOptions): ArrayBuffer;
+	saveSync(path: string, options?: PDFSaveOptions): boolean;
+	save(path: string, options?: PDFSaveOptions): Promise<void>;
+	close(): void;
 
 	willDrawPage?: (data: HookData) => void;
 	didDrawPage?: (data: HookData) => void;
@@ -196,8 +340,6 @@ export declare class PDFDocument implements IPDFDocument {
 	count(): number;
 	getHeight(): number;
 	table(options?: TableOptions): { x: number; y: number };
-	saveSync(path: string): boolean;
-	save(path: string): Promise<void>;
 }
 
 export interface PDFViewErrorEventData extends EventData {
@@ -220,12 +362,48 @@ export interface PDFViewLoadProgressEventData extends EventData {
 	progress: number;
 }
 
+export interface PDFViewLinkTapEventData extends EventData {
+	link: PDFLink;
+	/** Set to true to stop the view from navigating or opening the URL. */
+	cancel: boolean;
+}
+
+export interface PDFViewSearchProgressEventData extends EventData {
+	query: string;
+	pagesSearched: number;
+	pageCount: number;
+	matchCount: number;
+}
+
+export interface PDFViewSearchFinishedEventData extends EventData {
+	query: string;
+	matchCount: number;
+	cancelled: boolean;
+}
+
+export interface PDFViewSearchMatchChangedEventData extends EventData {
+	/** 0-based index into all matches, -1 when cleared. */
+	index: number;
+	match: PDFSearchMatch | null;
+}
+
+export interface PDFViewSelectionChangedEventData extends EventData {
+	text: string;
+	page: number;
+	rects: PDFRect[];
+}
+
 export declare class PDFView extends PDFViewBase {
 	static documentLoadedEvent: string;
 	static documentErrorEvent: string;
 	static pageChangedEvent: string;
 	static zoomChangedEvent: string;
 	static loadProgressEvent: string;
+	static linkTapEvent: string;
+	static searchProgressEvent: string;
+	static searchFinishedEvent: string;
+	static searchMatchChangedEvent: string;
+	static selectionChangedEvent: string;
 
 	/** 1-based. */
 	readonly currentPage: number;
@@ -251,7 +429,38 @@ export declare class PDFView extends PDFViewBase {
 
 	zoomTo(scale: number, animated?: boolean): void;
 
+	/** Default true. */
+	linksEnabled: boolean;
+	/** Default true. */
+	textSelectionEnabled: boolean;
+	readonly selectedText: string;
+	clearSelection(): void;
+
+	/** CSS `search-highlight-color`. */
+	searchHighlightColor: CoreColor;
+	/** CSS `search-current-color`. */
+	searchCurrentColor: CoreColor;
+	readonly searchMatches: PDFSearchMatch[];
+	/** 0-based, -1 when none. */
+	readonly searchMatchIndex: number;
+	/** Starts a search, replacing any running one; matches are highlighted as pages are searched. */
+	search(query: string, options?: Omit<PDFSearchOptions, 'signal' | 'onPage'>): void;
+	cancelSearch(): void;
+	clearSearch(): void;
+	nextMatch(animated?: boolean): void;
+	previousMatch(animated?: boolean): void;
+	/** Scrolls so the destination is visible. */
+	goTo(destination: PDFDestination, animated?: boolean): void;
+
+	getOutline(): PDFOutlineItem[];
+	renderThumbnail(page: number, maxWidth: number, maxHeight: number): Promise<ImageSource>;
+
 	on(event: 'documentLoaded', callback: (args: EventData) => void, thisArg?: any): void;
+	on(event: 'linkTap', callback: (args: PDFViewLinkTapEventData) => void, thisArg?: any): void;
+	on(event: 'searchProgress', callback: (args: PDFViewSearchProgressEventData) => void, thisArg?: any): void;
+	on(event: 'searchFinished', callback: (args: PDFViewSearchFinishedEventData) => void, thisArg?: any): void;
+	on(event: 'searchMatchChanged', callback: (args: PDFViewSearchMatchChangedEventData) => void, thisArg?: any): void;
+	on(event: 'selectionChanged', callback: (args: PDFViewSelectionChangedEventData) => void, thisArg?: any): void;
 	on(event: 'documentError', callback: (args: PDFViewErrorEventData) => void, thisArg?: any): void;
 	on(event: 'pageChanged', callback: (args: PDFViewPageChangedEventData) => void, thisArg?: any): void;
 	on(event: 'zoomChanged', callback: (args: PDFViewZoomChangedEventData) => void, thisArg?: any): void;
