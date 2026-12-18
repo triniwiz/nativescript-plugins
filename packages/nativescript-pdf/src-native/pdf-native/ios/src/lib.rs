@@ -1,4 +1,5 @@
 mod document;
+mod reader;
 
 use crate::document::CPdfNativeDocument;
 use objc2::rc::Retained;
@@ -38,11 +39,13 @@ impl Deref for NSCPdfInfo {
 pub struct CPdfNative(PdfNative);
 #[unsafe(no_mangle)]
 pub extern "C" fn pdf_native_init() -> *mut CPdfNative {
+    let _guard = pdf_core::pdfium_guard();
     Box::into_raw(Box::new(CPdfNative(PdfNative::new())))
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn pdf_native_release(instance: *mut CPdfNative) {
+    let _guard = pdf_core::pdfium_guard();
     if instance.is_null() {
         return;
     }
@@ -67,6 +70,7 @@ pub extern "C" fn pdf_native_load_from_path(
     path: *const c_char,
     password: *const c_char,
 ) -> *mut CPdfNativeDocument {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() || path.is_null() {
             return 0 as _;
@@ -95,6 +99,7 @@ pub extern "C" fn pdf_native_load_from_bytes(
     size: usize,
     password: *const c_char,
 ) -> *mut CPdfNativeDocument {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() || buffer.is_null() || size == 0 {
             return 0 as _;
@@ -136,21 +141,16 @@ pub extern "C" fn pdf_native_cell_render_info_set_content(
     instance: *mut pdf_core::table::PdfNativeCellRenderInfo,
     content: *const c_char,
 ) {
-    unsafe {
-        if instance.is_null() {
-            return;
-        }
-        let instance = &mut *(instance);
-
-        let info_content = if !content.is_null() {
-            let content = CStr::from_ptr(content);
-            let content = content.to_string_lossy();
-            PdfNativeCellRenderInfoContent::new(content.as_ref())
-        } else {
-            PdfNativeCellRenderInfoContent::empty()
-        };
-        instance.content = Box::into_raw(Box::new(info_content));
-    }
+    let Some(instance) = (unsafe { instance.as_mut() }) else {
+        return;
+    };
+    // Copied before the old value is freed: `content` may come from get_content.
+    let info_content = if content.is_null() {
+        PdfNativeCellRenderInfoContent::empty()
+    } else {
+        PdfNativeCellRenderInfoContent::new(&unsafe { CStr::from_ptr(content) }.to_string_lossy())
+    };
+    instance.replace_content(info_content);
 }
 
 #[unsafe(no_mangle)]

@@ -375,25 +375,29 @@ extern "C" {
 
 #if defined(__OBJC__)
 
-@class NSCoder;
-SWIFT_CLASS("_TtC9PdfNative12LDOTiledView")
-@interface LDOTiledView : UIView
-SWIFT_CLASS_PROPERTY(@property (nonatomic, class, readonly) Class _Nonnull layerClass;)
-+ (Class _Nonnull)layerClass SWIFT_WARN_UNUSED_RESULT;
-@property (nonatomic, readonly) CGSize intrinsicContentSize;
-- (nonnull instancetype)initWithFrame:(CGRect)frame SWIFT_UNAVAILABLE;
-- (nullable instancetype)initWithCoder:(NSCoder * _Nonnull)coder SWIFT_UNAVAILABLE;
-- (void)drawRect:(CGRect)rect;
-@end
-
 @class NSString;
 @class NSCPdfDocument;
 @class NSData;
+@class NSError;
 SWIFT_CLASS_NAMED("NSCPdf")
 @interface NSCPdf : NSObject
 SWIFT_CLASS_PROPERTY(@property (nonatomic, class, readonly, strong) NSCPdf * _Nonnull instance;)
 + (NSCPdf * _Nonnull)instance SWIFT_WARN_UNUSED_RESULT;
+/// Buffers at least this large are written to a temporary file owned by the document and
+/// streamed from disk; smaller ones are read in place.
+SWIFT_CLASS_PROPERTY(@property (nonatomic, class) NSInteger bufferFileThreshold;)
++ (NSInteger)bufferFileThreshold SWIFT_WARN_UNUSED_RESULT;
++ (void)setBufferFileThreshold:(NSInteger)value;
 - (nonnull instancetype)init OBJC_DESIGNATED_INITIALIZER;
+/// Streams the file from disk.
+- (NSCPdfDocument * _Nullable)open:(NSString * _Nonnull)path :(NSString * _Nullable)password error:(NSError * _Nullable * _Nullable)error SWIFT_WARN_UNUSED_RESULT;
+/// Large buffers go through a temporary file removed with the document; smaller ones are
+/// copied once and read in place.
+- (NSCPdfDocument * _Nullable)openData:(NSData * _Nonnull)data :(NSString * _Nullable)password error:(NSError * _Nullable * _Nullable)error SWIFT_WARN_UNUSED_RESULT;
+- (void)openAsync:(NSString * _Nonnull)path :(NSString * _Nullable)password :(void (^ _Nonnull)(NSCPdfDocument * _Nullable, NSError * _Nullable))callback;
+/// Reads <code>data</code> off the main thread and releases it on the main thread, which buffers backed by
+/// JavaScript memory require; it must not change until the callback runs.
+- (void)openDataAsync:(NSData * _Nonnull)data :(NSString * _Nullable)password :(void (^ _Nonnull)(NSCPdfDocument * _Nullable, NSError * _Nullable))callback;
 - (NSCPdfDocument * _Nullable)loadFromPathWithPath:(NSString * _Nonnull)path password:(NSString * _Nullable)password SWIFT_WARN_UNUSED_RESULT;
 - (NSCPdfDocument * _Nullable)loadFromBytesWithBytes:(NSData * _Nonnull)bytes password:(NSString * _Nullable)password SWIFT_WARN_UNUSED_RESULT;
 @end
@@ -465,7 +469,6 @@ SWIFT_CLASS_NAMED("NSCPdfColumnKey")
 @end
 
 @class NSCPdfDocumentConfig;
-@class NSError;
 @class NSCPdfPagerSize;
 SWIFT_ENUM_FWD_DECL(int32_t, NSCPdfOrientation)
 @class NSCPdfTextOptions;
@@ -515,10 +518,70 @@ SWIFT_CLASS_NAMED("NSCPdfDocument")
 - (CGImageRef _Nullable)renderToCGContextImage:(int32_t)index :(CGFloat)width :(CGFloat)height :(CGRect)rect :(CGFloat)scaleX :(CGFloat)scaleY :(BOOL)withScale :(BOOL)flipVertical :(BOOL)flipHorizontal SWIFT_WARN_UNUSED_RESULT;
 - (void)roundedRect:(float)x :(float)y :(float)width :(float)height :(float)rx :(float)ry :(enum NSCPdfStyle)style;
 - (NSString * _Nonnull)table:(NSCPdfTable * _Nonnull)config SWIFT_WARN_UNUSED_RESULT;
-- (CGImageRef _Nullable)renderTileWithViewportOffset:(int32_t)index viewportWidth:(CGFloat)viewportWidth viewportHeight:(CGFloat)viewportHeight scale:(CGFloat)scale x:(CGFloat)x y:(CGFloat)y width:(CGFloat)width height:(CGFloat)height SWIFT_WARN_UNUSED_RESULT;
 @end
 
 SWIFT_ENUM_FWD_DECL(int32_t, NSCPdfUnit)
+@class NSNumber;
+@class NSCPdfSearchTask;
+@class UIColor;
+@class NSCPdfSaveOptions;
+@interface NSCPdfDocument (SWIFT_EXTENSION(PdfNative))
+/// Releases the native document once running work finishes; every call afterwards is a no-op.
+- (void)close;
+@property (nonatomic, readonly) BOOL isClosed;
+/// A fresh read-only instance of the file or buffer this document was opened from.
+- (NSCPdfDocument * _Nullable)openSourceCopy SWIFT_WARN_UNUSED_RESULT;
+@property (nonatomic) enum NSCPdfUnit units;
+@property (nonatomic, readonly) NSInteger pageCount;
+/// 0-based page that drawing ops target.
+@property (nonatomic, readonly) NSInteger currentPageIndex;
+- (void)setPage:(NSInteger)index;
+@property (nonatomic, readonly) BOOL isEncrypted;
+@property (nonatomic, readonly) uint32_t permissions;
+/// Points, rotation applied; zero when out of range.
+- (CGSize)pageSize:(NSInteger)index SWIFT_WARN_UNUSED_RESULT;
+/// Degrees clockwise, or -1.
+- (NSInteger)pageRotation:(NSInteger)index SWIFT_WARN_UNUSED_RESULT;
+- (BOOL)setPageRotation:(NSInteger)index :(NSInteger)degrees SWIFT_WARN_UNUSED_RESULT;
+- (NSString * _Nullable)pageLabel:(NSInteger)index SWIFT_WARN_UNUSED_RESULT;
+/// <code>size</code> nil uses the document’s default size.
+- (BOOL)insertPage:(NSInteger)index :(NSCPdfPagerSize * _Nullable)size :(enum NSCPdfOrientation)orientation SWIFT_WARN_UNUSED_RESULT;
+- (BOOL)removePages:(NSInteger)start :(NSInteger)count SWIFT_WARN_UNUSED_RESULT;
+- (BOOL)movePages:(NSArray<NSNumber *> * _Nonnull)indices :(NSInteger)destination SWIFT_WARN_UNUSED_RESULT;
+/// <code>indices</code> nil imports every page.
+- (BOOL)importPages:(NSCPdfDocument * _Nonnull)source :(NSArray<NSNumber *> * _Nullable)indices :(NSInteger)insertAt SWIFT_WARN_UNUSED_RESULT;
+- (NSCPdfDocument * _Nullable)extractPages:(NSArray<NSNumber *> * _Nonnull)indices SWIFT_WARN_UNUSED_RESULT;
+/// View-space points; <code>.null</code> when nothing was drawn.
+- (CGRect)lastObjectBounds SWIFT_WARN_UNUSED_RESULT;
+/// View-space x, y, width, height per line of the last text drawn.
+- (NSArray<NSNumber *> * _Nonnull)lastTextBounds SWIFT_WARN_UNUSED_RESULT;
+- (BOOL)addUriLink:(NSInteger)index :(float)x :(float)y :(float)width :(float)height :(NSString * _Nonnull)uri SWIFT_WARN_UNUSED_RESULT;
+/// NaN marks absent target coordinates and zoom.
+- (BOOL)addPageLink:(NSInteger)index :(float)x :(float)y :(float)width :(float)height :(NSInteger)targetPage :(float)targetX :(float)targetY :(float)zoom SWIFT_WARN_UNUSED_RESULT;
+- (NSString * _Nullable)linksJson:(NSInteger)index SWIFT_WARN_UNUSED_RESULT;
+- (NSString * _Nullable)linkAt:(NSInteger)index :(float)x :(float)y SWIFT_WARN_UNUSED_RESULT;
+- (NSString * _Nullable)outlineJson SWIFT_WARN_UNUSED_RESULT;
+/// Pre-order items; an empty URL means none, <code>pages</code> are 0-based (-1 without a destination) and
+/// <code>coordinates</code> hold x, y, zoom per item with NaN when absent.
+- (BOOL)setOutline:(NSArray<NSString *> * _Nonnull)titles :(NSArray<NSString *> * _Nonnull)urls :(NSArray<NSNumber *> * _Nonnull)depths :(NSArray<NSNumber *> * _Nonnull)pages :(NSArray<NSNumber *> * _Nonnull)coordinates :(NSArray<NSNumber *> * _Nonnull)open SWIFT_WARN_UNUSED_RESULT;
+- (NSString * _Nullable)metadataJson SWIFT_WARN_UNUSED_RESULT;
+/// <code>key</code>: title, author, subject, keywords, creator, producer, creation date, modification date.
+/// Nil removes the entry.
+- (BOOL)setMetadata:(NSInteger)key :(NSString * _Nullable)value SWIFT_WARN_UNUSED_RESULT;
+- (NSString * _Nullable)pageText:(NSInteger)index SWIFT_WARN_UNUSED_RESULT;
+- (NSString * _Nullable)textRange:(NSInteger)index :(NSInteger)start :(NSInteger)count SWIFT_WARN_UNUSED_RESULT;
+/// Searches on a background queue from 0-based <code>startPage</code>, wrapping around. <code>onBatch</code> receives
+/// packed Float32 records <code>[page index, pages searched, match count, (start, length, rect count, x, y, width, height...)...]</code> on the main queue; <code>onDone</code> receives whether it completed.
+- (NSCPdfSearchTask * _Nonnull)search:(NSString * _Nonnull)query :(BOOL)matchCase :(BOOL)wholeWord :(NSInteger)startPage :(void (^ _Nonnull)(NSData * _Nonnull))onBatch :(void (^ _Nonnull)(BOOL))onDone SWIFT_WARN_UNUSED_RESULT;
+/// Whole page scaled to <code>width</code>x<code>height</code> pixels; <code>background</code> nil keeps it transparent.
+- (UIImage * _Nullable)renderPage:(NSInteger)index :(NSInteger)width :(NSInteger)height :(BOOL)annotations :(BOOL)forms :(UIColor * _Nullable)background SWIFT_WARN_UNUSED_RESULT;
+- (void)renderPageAsync:(NSInteger)index :(NSInteger)width :(NSInteger)height :(BOOL)annotations :(BOOL)forms :(UIColor * _Nullable)background :(void (^ _Nonnull)(UIImage * _Nullable))callback;
+- (BOOL)saveWithOptions:(NSString * _Nonnull)path :(NSCPdfSaveOptions * _Nullable)options error:(NSError * _Nullable * _Nullable)error;
+- (void)saveWithOptionsAsync:(NSString * _Nonnull)path :(NSCPdfSaveOptions * _Nullable)options :(void (^ _Nonnull)(NSError * _Nullable))callback;
+- (NSData * _Nullable)output:(NSCPdfSaveOptions * _Nullable)options error:(NSError * _Nullable * _Nullable)error SWIFT_WARN_UNUSED_RESULT;
+- (void)outputAsync:(NSCPdfSaveOptions * _Nullable)options :(void (^ _Nonnull)(NSData * _Nullable, NSError * _Nullable))callback;
+@end
+
 SWIFT_CLASS_NAMED("NSCPdfDocumentConfig")
 @interface NSCPdfDocumentConfig : NSObject
 @property (nonatomic) enum NSCPdfOrientation orientation;
@@ -528,6 +591,11 @@ SWIFT_CLASS_NAMED("NSCPdfDocumentConfig")
 - (nonnull instancetype)init OBJC_DESIGNATED_INITIALIZER;
 - (nonnull instancetype)init:(enum NSCPdfOrientation)orientation :(NSCPdfPagerSize * _Nonnull)size :(enum NSCPdfUnit)units :(float)deviceScale OBJC_DESIGNATED_INITIALIZER;
 @end
+
+typedef SWIFT_ENUM_NAMED(NSInteger, NSCPdfFitMode, "NSCPdfFitMode", open) {
+  NSCPdfFitModeWidth = 0,
+  NSCPdfFitModePage = 1,
+};
 
 typedef SWIFT_ENUM_NAMED(NSInteger, NSCPdfFontFamily, "NSCPdfFontFamily", open) {
   NSCPdfFontFamilyHelvetica = 0,
@@ -613,8 +681,9 @@ typedef SWIFT_ENUM_NAMED(NSInteger, NSCPdfPageBreak, "NSCPdfPageBreak", open) {
   NSCPdfPageBreakAlways = 2,
 };
 
-@class UITouch;
-@class UIEvent;
+@class NSCoder;
+/// A reusable view for one page: a low-res preview layer under a tiled layer that renders
+/// full-resolution tiles for the current zoom level.
 SWIFT_CLASS_NAMED("NSCPdfPageView")
 @interface NSCPdfPageView : UIView
 @property (nonatomic, readonly) NSInteger pageIndex;
@@ -622,18 +691,6 @@ SWIFT_CLASS_NAMED("NSCPdfPageView")
 - (nonnull instancetype)initWithFrame:(CGRect)frame OBJC_DESIGNATED_INITIALIZER;
 - (nullable instancetype)initWithCoder:(NSCoder * _Nonnull)coder SWIFT_UNAVAILABLE;
 - (void)layoutSubviews;
-- (void)configureWithPageIndex:(NSInteger)pageIndex document:(NSCPdfDocument * _Nonnull)document;
-- (void)clearCache;
-- (void)updateForZoomScale:(CGFloat)zoomScale;
-- (void)prewarmLowResWithHighPriority:(BOOL)highPriority;
-- (void)touchesBegan:(NSSet<UITouch *> * _Nonnull)touches withEvent:(UIEvent * _Nullable)event;
-- (void)touchesMoved:(NSSet<UITouch *> * _Nonnull)touches withEvent:(UIEvent * _Nullable)event;
-- (void)touchesEnded:(NSSet<UITouch *> * _Nonnull)touches withEvent:(UIEvent * _Nullable)event;
-- (void)touchesCancelled:(NSSet<UITouch *> * _Nonnull)touches withEvent:(UIEvent * _Nullable)event;
-@end
-
-@interface NSCPdfPageView (SWIFT_EXTENSION(PdfNative))
-- (UIImage * _Nullable)tiledView:(LDOTiledView * _Nonnull)tiledView tileForRow:(NSInteger)row column:(NSInteger)col zoomLevel:(NSInteger)zoomLevel zoomScale:(CGFloat)preciseZoomScale bounds:(CGRect)viewBounds rect:(CGRect)tileRect SWIFT_WARN_UNUSED_RESULT;
 @end
 
 SWIFT_ENUM_FWD_DECL(uint32_t, NSCPdfStandardPaperSize)
@@ -660,24 +717,124 @@ SWIFT_CLASS_PROPERTY(@property (nonatomic, class, readonly, strong) NSCPdfRotati
 - (nonnull instancetype)init OBJC_DESIGNATED_INITIALIZER;
 @end
 
+SWIFT_CLASS_NAMED("NSCPdfSaveOptions")
+@interface NSCPdfSaveOptions : NSObject
+@property (nonatomic) BOOL incremental;
+@property (nonatomic) BOOL removeSecurity;
+@property (nonatomic) BOOL encrypt;
+@property (nonatomic, copy) NSString * _Nullable userPassword;
+@property (nonatomic, copy) NSString * _Nullable ownerPassword;
+/// <code>/P</code> permission bits.
+@property (nonatomic) uint32_t permissions;
+/// 0 AES-256, 1 AES-128, 2 RC4.
+@property (nonatomic) uint32_t algorithm;
+- (nonnull instancetype)init OBJC_DESIGNATED_INITIALIZER;
+@end
+
+typedef SWIFT_ENUM_NAMED(NSInteger, NSCPdfScrollDirection, "NSCPdfScrollDirection", open) {
+  NSCPdfScrollDirectionVertical = 0,
+  NSCPdfScrollDirectionHorizontal = 1,
+};
+
+/// Scrolls and zooms a document. Page frames are plain rects; page views exist only for the
+/// visible pages plus one on each side and are recycled as the user scrolls.
 SWIFT_CLASS_NAMED("NSCPdfScrollView")
 @interface NSCPdfScrollView : UIScrollView <UIScrollViewDelegate>
-@property (nonatomic, strong) NSCPdfDocument * _Nullable document;
 @property (nonatomic, copy) void (^ _Nullable onLoaded)(NSCPdfDocument * _Nonnull);
 @property (nonatomic, copy) void (^ _Nullable onError)(NSError * _Nullable);
 @property (nonatomic, copy) void (^ _Nullable onPageChange)(NSInteger);
+@property (nonatomic, copy) void (^ _Nullable onZoomChange)(CGFloat);
+@property (nonatomic, copy) void (^ _Nullable onLoadProgress)(int64_t, int64_t);
+@property (nonatomic, copy) void (^ _Nullable onScrollStateChange)(BOOL);
+@property (nonatomic, copy) void (^ _Nullable onLinkTap)(NSString * _Nonnull);
+@property (nonatomic, copy) void (^ _Nullable onSearchProgress)(NSInteger, NSInteger, NSInteger);
+@property (nonatomic, copy) void (^ _Nullable onSearchFinished)(NSInteger, BOOL);
+@property (nonatomic, copy) void (^ _Nullable onSearchMatchChanged)(NSInteger);
+/// 0-based page (-1 when cleared), text and packed view-space rects.
+@property (nonatomic, copy) void (^ _Nullable onSelectionChanged)(NSInteger, NSString * _Nonnull, NSData * _Nonnull);
+@property (nonatomic) BOOL linksEnabled;
+@property (nonatomic) BOOL textSelectionEnabled;
+/// User pinch zoom; <code>zoomTo</code> still works.
+@property (nonatomic) BOOL zoomEnabled;
+@property (nonatomic) BOOL doubleTapZoomEnabled;
+/// The Copy action and shortcut; selection is unaffected.
+@property (nonatomic) BOOL copyEnabled;
+@property (nonatomic) BOOL searchHighlightsEnabled;
+/// Re-renders visible pages and drops cached previews when changed.
+- (void)setRenderFlags:(BOOL)annotations :(BOOL)forms;
+@property (nonatomic, readonly) BOOL annotationsEnabled;
+@property (nonatomic, readonly) BOOL formsEnabled;
+@property (nonatomic, strong) UIColor * _Nonnull searchHighlightColor;
+@property (nonatomic, strong) UIColor * _Nonnull searchCurrentColor;
+@property (nonatomic, strong) UIColor * _Nonnull selectionColor;
+@property (nonatomic, readonly) BOOL canBecomeFirstResponder;
+- (BOOL)canPerformAction:(SEL _Nonnull)action withSender:(id _Nullable)sender SWIFT_WARN_UNUSED_RESULT;
+- (void)copy:(id _Nullable)sender;
+@property (nonatomic, strong) NSCPdfDocument * _Nullable document;
+@property (nonatomic) enum NSCPdfFitMode fitMode;
+@property (nonatomic) enum NSCPdfScrollDirection scrollDirection;
+@property (nonatomic) CGFloat pageSpacing;
+@property (nonatomic, strong) UIColor * _Nonnull pageBackgroundColor;
+@property (nonatomic) BOOL pageSnapping;
+@property (nonatomic, readonly) NSInteger pageCount;
+/// 1-based page that fills most of the viewport; setting it scrolls without animation.
 @property (nonatomic) NSInteger currentPage;
+@property (nonatomic) CGFloat maximumZoomScale;
 - (nonnull instancetype)initWithFrame:(CGRect)frame OBJC_DESIGNATED_INITIALIZER;
 - (nullable instancetype)initWithCoder:(NSCoder * _Nonnull)coder SWIFT_UNAVAILABLE;
+/// Drops cached previews and the views kept for reuse.
+- (void)trimMemory;
+/// Cancels a pending load or download; its result is discarded.
+- (void)cancelLoad;
 - (void)loadFromBytes:(NSData * _Nonnull)bytes :(NSString * _Nullable)password;
 - (void)loadFromPath:(NSString * _Nonnull)path :(NSString * _Nullable)password;
+/// Downloads to a temporary file and opens it from disk, so the file is never held in memory.
 - (void)loadFromUrl:(NSString * _Nonnull)url :(NSString * _Nullable)password;
-- (void)scrollToPage:(NSInteger)page animated:(BOOL)animated;
 - (void)layoutSubviews;
+/// Scrolls to a 1-based page.
+- (void)goToPage:(NSInteger)page animated:(BOOL)animated;
+- (void)scrollToPage:(NSInteger)page animated:(BOOL)animated;
+/// Zooms around the centre of the viewport.
+- (void)zoomTo:(CGFloat)scale animated:(BOOL)animated;
 - (void)scrollViewDidScroll:(UIScrollView * _Nonnull)scrollView;
+- (void)scrollViewWillBeginDragging:(UIScrollView * _Nonnull)scrollView;
+- (void)scrollViewWillEndDragging:(UIScrollView * _Nonnull)scrollView withVelocity:(CGPoint)velocity targetContentOffset:(CGPoint * _Nonnull)targetContentOffset;
+- (void)scrollViewDidEndDragging:(UIScrollView * _Nonnull)scrollView willDecelerate:(BOOL)decelerate;
+- (void)scrollViewDidEndDecelerating:(UIScrollView * _Nonnull)scrollView;
+- (void)scrollViewDidEndScrollingAnimation:(UIScrollView * _Nonnull)scrollView;
 - (UIView * _Nullable)viewForZoomingInScrollView:(UIScrollView * _Nonnull)scrollView SWIFT_WARN_UNUSED_RESULT;
 - (void)scrollViewDidZoom:(UIScrollView * _Nonnull)scrollView;
 - (void)scrollViewDidEndZooming:(UIScrollView * _Nonnull)scrollView withView:(UIView * _Nullable)view atScale:(CGFloat)scale;
+@end
+
+@interface NSCPdfScrollView (SWIFT_EXTENSION(PdfNative))
+- (void)clearSelection;
+@property (nonatomic, readonly, copy) NSString * _Nonnull selectedText;
+@property (nonatomic, readonly) NSInteger selectedPage;
+- (NSData * _Nonnull)selectionRectsData SWIFT_WARN_UNUSED_RESULT;
+/// Searches from 0-based <code>startPage</code> on a separate instance of the document’s source when
+/// there is one, so pages parsed for the search are dropped with it.
+- (void)search:(NSString * _Nonnull)query :(BOOL)matchCase :(BOOL)wholeWord :(NSInteger)startPage;
+- (void)cancelSearch;
+- (void)clearSearch;
+@property (nonatomic, readonly) NSInteger searchMatchCount;
+@property (nonatomic, readonly) NSInteger searchMatchIndex;
+@property (nonatomic, readonly) BOOL isSearching;
+/// Float32 <code>[page index, start, length, rect count, (x, y, width, height)...]</code> per match.
+- (NSData * _Nonnull)searchMatchesData SWIFT_WARN_UNUSED_RESULT;
+- (NSData * _Nullable)searchMatchData:(NSInteger)index SWIFT_WARN_UNUSED_RESULT;
+- (void)nextMatch:(BOOL)animated;
+- (void)previousMatch:(BOOL)animated;
+/// Scrolls so a view-space point of a 0-based page is at the top-left; NaN coordinates keep the
+/// page’s leading edge.
+- (void)goTo:(NSInteger)page :(CGFloat)x :(CGFloat)y :(BOOL)animated;
+@end
+
+SWIFT_CLASS_NAMED("NSCPdfSearchTask")
+@interface NSCPdfSearchTask : NSObject
+@property (nonatomic, readonly) BOOL isCancelled;
+- (void)cancel;
+- (nonnull instancetype)init OBJC_DESIGNATED_INITIALIZER;
 @end
 
 typedef SWIFT_ENUM_NAMED(NSInteger, NSCPdfSection, "NSCPdfSection", open) {
@@ -918,21 +1075,6 @@ SWIFT_CLASS_NAMED("NSCPdfTextOptions")
 - (nonnull instancetype)init OBJC_DESIGNATED_INITIALIZER;
 @end
 
-SWIFT_CLASS_NAMED("NSCPdfTiledView")
-@interface NSCPdfTiledView : UIScrollView <UIScrollViewDelegate>
-@property (nonatomic, strong) NSCPdfDocument * _Nullable document;
-@property (nonatomic, copy) void (^ _Nullable onLoaded)(NSCPdfDocument * _Nonnull);
-@property (nonatomic, copy) void (^ _Nullable onError)(NSError * _Nullable);
-@property (nonatomic, copy) void (^ _Nullable onPageChange)(NSInteger);
-- (nonnull instancetype)initWithFrame:(CGRect)frame OBJC_DESIGNATED_INITIALIZER;
-- (nullable instancetype)initWithCoder:(NSCoder * _Nonnull)coder SWIFT_UNAVAILABLE;
-- (UIView * _Nullable)viewForZoomingInScrollView:(UIScrollView * _Nonnull)scrollView SWIFT_WARN_UNUSED_RESULT;
-- (void)layoutSubviews;
-- (void)loadFromBytes:(NSData * _Nonnull)bytes :(NSString * _Nullable)password;
-- (void)loadFromPath:(NSString * _Nonnull)path :(NSString * _Nullable)password;
-- (void)loadFromUrl:(NSString * _Nonnull)url :(NSString * _Nullable)password;
-@end
-
 typedef SWIFT_ENUM_NAMED(int32_t, NSCPdfUnit, "NSCPdfUnit", open) {
   NSCPdfUnitMm = 0,
   NSCPdfUnitPoints = 1,
@@ -951,18 +1093,77 @@ SWIFT_CLASS_NAMED("NSCPdfView")
 @property (nonatomic, copy) void (^ _Nullable onLoaded)(NSCPdfDocument * _Nonnull);
 @property (nonatomic, copy) void (^ _Nullable onError)(NSError * _Nullable);
 @property (nonatomic, copy) void (^ _Nullable onPageChange)(NSInteger);
+@property (nonatomic, copy) void (^ _Nullable onZoomChange)(CGFloat);
+/// Bytes received and expected; expected is -1 when the server sends no length.
+@property (nonatomic, copy) void (^ _Nullable onLoadProgress)(int64_t, int64_t);
+/// Link JSON: <code>{page, rect, url}</code> or <code>{page, rect, destination}</code>.
+@property (nonatomic, copy) void (^ _Nullable onLinkTap)(NSString * _Nonnull);
+/// Pages searched, page count and matches so far.
+@property (nonatomic, copy) void (^ _Nullable onSearchProgress)(NSInteger, NSInteger, NSInteger);
+/// Match count and whether the search was cancelled.
+@property (nonatomic, copy) void (^ _Nullable onSearchFinished)(NSInteger, BOOL);
+@property (nonatomic, copy) void (^ _Nullable onSearchMatchChanged)(NSInteger);
+/// 0-based page (-1 when cleared), text and Float32 view-space rects.
+@property (nonatomic, copy) void (^ _Nullable onSelectionChanged)(NSInteger, NSString * _Nonnull, NSData * _Nonnull);
+@property (nonatomic) BOOL linksEnabled;
+@property (nonatomic) BOOL textSelectionEnabled;
+@property (nonatomic) BOOL zoomEnabled;
+@property (nonatomic) BOOL doubleTapZoomEnabled;
+/// User scrolling and flinging; programmatic navigation still scrolls.
+@property (nonatomic) BOOL scrollEnabled;
+@property (nonatomic) BOOL copyEnabled;
+@property (nonatomic) BOOL searchHighlightsEnabled;
+@property (nonatomic, readonly) BOOL annotationsEnabled;
+@property (nonatomic, readonly) BOOL formsEnabled;
+- (void)setRenderFlags:(BOOL)annotations :(BOOL)forms;
+@property (nonatomic, strong) UIColor * _Nonnull searchHighlightColor;
+@property (nonatomic, strong) UIColor * _Nonnull searchCurrentColor;
+@property (nonatomic, strong) UIColor * _Nonnull selectionColor;
+@property (nonatomic, readonly, copy) NSString * _Nonnull selectedText;
+/// 0-based, -1 without a selection.
+@property (nonatomic, readonly) NSInteger selectedPage;
+- (NSData * _Nonnull)selectionRectsData SWIFT_WARN_UNUSED_RESULT;
+- (void)clearSelection;
+/// Starts at 0-based <code>startPage</code>, wrapping around.
+- (void)search:(NSString * _Nonnull)query :(BOOL)matchCase :(BOOL)wholeWord :(NSInteger)startPage;
+- (void)cancelSearch;
+- (void)clearSearch;
+@property (nonatomic, readonly) BOOL isSearching;
+@property (nonatomic, readonly) NSInteger searchMatchCount;
+@property (nonatomic, readonly) NSInteger searchMatchIndex;
+/// Float32 <code>[page index, start, length, rect count, (x, y, width, height)...]</code> per match.
+- (NSData * _Nonnull)searchMatchesData SWIFT_WARN_UNUSED_RESULT;
+- (NSData * _Nullable)searchMatchData:(NSInteger)index SWIFT_WARN_UNUSED_RESULT;
+- (void)nextMatch:(BOOL)animated;
+- (void)previousMatch:(BOOL)animated;
+/// 0-based page; view-space point, NaN when absent.
+- (void)goTo:(NSInteger)page :(CGFloat)x :(CGFloat)y :(BOOL)animated;
+/// Setting a document cancels any pending load.
 @property (nonatomic, strong) NSCPdfDocument * _Nullable document;
+/// 1-based page that fills most of the viewport.
 @property (nonatomic) NSInteger currentPage;
+@property (nonatomic, readonly) NSInteger pageCount;
+@property (nonatomic) enum NSCPdfFitMode fitMode;
+@property (nonatomic) enum NSCPdfScrollDirection scrollDirection;
+@property (nonatomic) BOOL pagingEnabled;
+@property (nonatomic) CGFloat pageSpacing;
+@property (nonatomic, strong) UIColor * _Nonnull pageBackgroundColor;
+@property (nonatomic) BOOL showsPageIndicator;
 - (nonnull instancetype)initWithFrame:(CGRect)frame OBJC_DESIGNATED_INITIALIZER;
 - (nullable instancetype)initWithCoder:(NSCoder * _Nonnull)coder SWIFT_UNAVAILABLE;
 - (void)layoutSubviews;
 - (void)loadFromBytes:(NSData * _Nonnull)bytes :(NSString * _Nullable)password;
 - (void)loadFromPath:(NSString * _Nonnull)path :(NSString * _Nullable)password;
 - (void)loadFromUrl:(NSString * _Nonnull)url :(NSString * _Nullable)password;
+- (void)cancelLoad;
+/// Scrolls to a 1-based page.
+- (void)goToPage:(NSInteger)page animated:(BOOL)animated;
 - (void)scrollToPage:(NSInteger)page animated:(BOOL)animated;
+- (void)zoomTo:(CGFloat)scale animated:(BOOL)animated;
 @property (nonatomic) CGFloat zoomScale;
 @property (nonatomic) CGFloat minimumZoomScale;
 @property (nonatomic) CGFloat maximumZoomScale;
+- (void)trimMemory;
 @end
 
 #endif // defined(__OBJC__)
@@ -1350,25 +1551,29 @@ extern "C" {
 
 #if defined(__OBJC__)
 
-@class NSCoder;
-SWIFT_CLASS("_TtC9PdfNative12LDOTiledView")
-@interface LDOTiledView : UIView
-SWIFT_CLASS_PROPERTY(@property (nonatomic, class, readonly) Class _Nonnull layerClass;)
-+ (Class _Nonnull)layerClass SWIFT_WARN_UNUSED_RESULT;
-@property (nonatomic, readonly) CGSize intrinsicContentSize;
-- (nonnull instancetype)initWithFrame:(CGRect)frame SWIFT_UNAVAILABLE;
-- (nullable instancetype)initWithCoder:(NSCoder * _Nonnull)coder SWIFT_UNAVAILABLE;
-- (void)drawRect:(CGRect)rect;
-@end
-
 @class NSString;
 @class NSCPdfDocument;
 @class NSData;
+@class NSError;
 SWIFT_CLASS_NAMED("NSCPdf")
 @interface NSCPdf : NSObject
 SWIFT_CLASS_PROPERTY(@property (nonatomic, class, readonly, strong) NSCPdf * _Nonnull instance;)
 + (NSCPdf * _Nonnull)instance SWIFT_WARN_UNUSED_RESULT;
+/// Buffers at least this large are written to a temporary file owned by the document and
+/// streamed from disk; smaller ones are read in place.
+SWIFT_CLASS_PROPERTY(@property (nonatomic, class) NSInteger bufferFileThreshold;)
++ (NSInteger)bufferFileThreshold SWIFT_WARN_UNUSED_RESULT;
++ (void)setBufferFileThreshold:(NSInteger)value;
 - (nonnull instancetype)init OBJC_DESIGNATED_INITIALIZER;
+/// Streams the file from disk.
+- (NSCPdfDocument * _Nullable)open:(NSString * _Nonnull)path :(NSString * _Nullable)password error:(NSError * _Nullable * _Nullable)error SWIFT_WARN_UNUSED_RESULT;
+/// Large buffers go through a temporary file removed with the document; smaller ones are
+/// copied once and read in place.
+- (NSCPdfDocument * _Nullable)openData:(NSData * _Nonnull)data :(NSString * _Nullable)password error:(NSError * _Nullable * _Nullable)error SWIFT_WARN_UNUSED_RESULT;
+- (void)openAsync:(NSString * _Nonnull)path :(NSString * _Nullable)password :(void (^ _Nonnull)(NSCPdfDocument * _Nullable, NSError * _Nullable))callback;
+/// Reads <code>data</code> off the main thread and releases it on the main thread, which buffers backed by
+/// JavaScript memory require; it must not change until the callback runs.
+- (void)openDataAsync:(NSData * _Nonnull)data :(NSString * _Nullable)password :(void (^ _Nonnull)(NSCPdfDocument * _Nullable, NSError * _Nullable))callback;
 - (NSCPdfDocument * _Nullable)loadFromPathWithPath:(NSString * _Nonnull)path password:(NSString * _Nullable)password SWIFT_WARN_UNUSED_RESULT;
 - (NSCPdfDocument * _Nullable)loadFromBytesWithBytes:(NSData * _Nonnull)bytes password:(NSString * _Nullable)password SWIFT_WARN_UNUSED_RESULT;
 @end
@@ -1440,7 +1645,6 @@ SWIFT_CLASS_NAMED("NSCPdfColumnKey")
 @end
 
 @class NSCPdfDocumentConfig;
-@class NSError;
 @class NSCPdfPagerSize;
 SWIFT_ENUM_FWD_DECL(int32_t, NSCPdfOrientation)
 @class NSCPdfTextOptions;
@@ -1490,10 +1694,70 @@ SWIFT_CLASS_NAMED("NSCPdfDocument")
 - (CGImageRef _Nullable)renderToCGContextImage:(int32_t)index :(CGFloat)width :(CGFloat)height :(CGRect)rect :(CGFloat)scaleX :(CGFloat)scaleY :(BOOL)withScale :(BOOL)flipVertical :(BOOL)flipHorizontal SWIFT_WARN_UNUSED_RESULT;
 - (void)roundedRect:(float)x :(float)y :(float)width :(float)height :(float)rx :(float)ry :(enum NSCPdfStyle)style;
 - (NSString * _Nonnull)table:(NSCPdfTable * _Nonnull)config SWIFT_WARN_UNUSED_RESULT;
-- (CGImageRef _Nullable)renderTileWithViewportOffset:(int32_t)index viewportWidth:(CGFloat)viewportWidth viewportHeight:(CGFloat)viewportHeight scale:(CGFloat)scale x:(CGFloat)x y:(CGFloat)y width:(CGFloat)width height:(CGFloat)height SWIFT_WARN_UNUSED_RESULT;
 @end
 
 SWIFT_ENUM_FWD_DECL(int32_t, NSCPdfUnit)
+@class NSNumber;
+@class NSCPdfSearchTask;
+@class UIColor;
+@class NSCPdfSaveOptions;
+@interface NSCPdfDocument (SWIFT_EXTENSION(PdfNative))
+/// Releases the native document once running work finishes; every call afterwards is a no-op.
+- (void)close;
+@property (nonatomic, readonly) BOOL isClosed;
+/// A fresh read-only instance of the file or buffer this document was opened from.
+- (NSCPdfDocument * _Nullable)openSourceCopy SWIFT_WARN_UNUSED_RESULT;
+@property (nonatomic) enum NSCPdfUnit units;
+@property (nonatomic, readonly) NSInteger pageCount;
+/// 0-based page that drawing ops target.
+@property (nonatomic, readonly) NSInteger currentPageIndex;
+- (void)setPage:(NSInteger)index;
+@property (nonatomic, readonly) BOOL isEncrypted;
+@property (nonatomic, readonly) uint32_t permissions;
+/// Points, rotation applied; zero when out of range.
+- (CGSize)pageSize:(NSInteger)index SWIFT_WARN_UNUSED_RESULT;
+/// Degrees clockwise, or -1.
+- (NSInteger)pageRotation:(NSInteger)index SWIFT_WARN_UNUSED_RESULT;
+- (BOOL)setPageRotation:(NSInteger)index :(NSInteger)degrees SWIFT_WARN_UNUSED_RESULT;
+- (NSString * _Nullable)pageLabel:(NSInteger)index SWIFT_WARN_UNUSED_RESULT;
+/// <code>size</code> nil uses the document’s default size.
+- (BOOL)insertPage:(NSInteger)index :(NSCPdfPagerSize * _Nullable)size :(enum NSCPdfOrientation)orientation SWIFT_WARN_UNUSED_RESULT;
+- (BOOL)removePages:(NSInteger)start :(NSInteger)count SWIFT_WARN_UNUSED_RESULT;
+- (BOOL)movePages:(NSArray<NSNumber *> * _Nonnull)indices :(NSInteger)destination SWIFT_WARN_UNUSED_RESULT;
+/// <code>indices</code> nil imports every page.
+- (BOOL)importPages:(NSCPdfDocument * _Nonnull)source :(NSArray<NSNumber *> * _Nullable)indices :(NSInteger)insertAt SWIFT_WARN_UNUSED_RESULT;
+- (NSCPdfDocument * _Nullable)extractPages:(NSArray<NSNumber *> * _Nonnull)indices SWIFT_WARN_UNUSED_RESULT;
+/// View-space points; <code>.null</code> when nothing was drawn.
+- (CGRect)lastObjectBounds SWIFT_WARN_UNUSED_RESULT;
+/// View-space x, y, width, height per line of the last text drawn.
+- (NSArray<NSNumber *> * _Nonnull)lastTextBounds SWIFT_WARN_UNUSED_RESULT;
+- (BOOL)addUriLink:(NSInteger)index :(float)x :(float)y :(float)width :(float)height :(NSString * _Nonnull)uri SWIFT_WARN_UNUSED_RESULT;
+/// NaN marks absent target coordinates and zoom.
+- (BOOL)addPageLink:(NSInteger)index :(float)x :(float)y :(float)width :(float)height :(NSInteger)targetPage :(float)targetX :(float)targetY :(float)zoom SWIFT_WARN_UNUSED_RESULT;
+- (NSString * _Nullable)linksJson:(NSInteger)index SWIFT_WARN_UNUSED_RESULT;
+- (NSString * _Nullable)linkAt:(NSInteger)index :(float)x :(float)y SWIFT_WARN_UNUSED_RESULT;
+- (NSString * _Nullable)outlineJson SWIFT_WARN_UNUSED_RESULT;
+/// Pre-order items; an empty URL means none, <code>pages</code> are 0-based (-1 without a destination) and
+/// <code>coordinates</code> hold x, y, zoom per item with NaN when absent.
+- (BOOL)setOutline:(NSArray<NSString *> * _Nonnull)titles :(NSArray<NSString *> * _Nonnull)urls :(NSArray<NSNumber *> * _Nonnull)depths :(NSArray<NSNumber *> * _Nonnull)pages :(NSArray<NSNumber *> * _Nonnull)coordinates :(NSArray<NSNumber *> * _Nonnull)open SWIFT_WARN_UNUSED_RESULT;
+- (NSString * _Nullable)metadataJson SWIFT_WARN_UNUSED_RESULT;
+/// <code>key</code>: title, author, subject, keywords, creator, producer, creation date, modification date.
+/// Nil removes the entry.
+- (BOOL)setMetadata:(NSInteger)key :(NSString * _Nullable)value SWIFT_WARN_UNUSED_RESULT;
+- (NSString * _Nullable)pageText:(NSInteger)index SWIFT_WARN_UNUSED_RESULT;
+- (NSString * _Nullable)textRange:(NSInteger)index :(NSInteger)start :(NSInteger)count SWIFT_WARN_UNUSED_RESULT;
+/// Searches on a background queue from 0-based <code>startPage</code>, wrapping around. <code>onBatch</code> receives
+/// packed Float32 records <code>[page index, pages searched, match count, (start, length, rect count, x, y, width, height...)...]</code> on the main queue; <code>onDone</code> receives whether it completed.
+- (NSCPdfSearchTask * _Nonnull)search:(NSString * _Nonnull)query :(BOOL)matchCase :(BOOL)wholeWord :(NSInteger)startPage :(void (^ _Nonnull)(NSData * _Nonnull))onBatch :(void (^ _Nonnull)(BOOL))onDone SWIFT_WARN_UNUSED_RESULT;
+/// Whole page scaled to <code>width</code>x<code>height</code> pixels; <code>background</code> nil keeps it transparent.
+- (UIImage * _Nullable)renderPage:(NSInteger)index :(NSInteger)width :(NSInteger)height :(BOOL)annotations :(BOOL)forms :(UIColor * _Nullable)background SWIFT_WARN_UNUSED_RESULT;
+- (void)renderPageAsync:(NSInteger)index :(NSInteger)width :(NSInteger)height :(BOOL)annotations :(BOOL)forms :(UIColor * _Nullable)background :(void (^ _Nonnull)(UIImage * _Nullable))callback;
+- (BOOL)saveWithOptions:(NSString * _Nonnull)path :(NSCPdfSaveOptions * _Nullable)options error:(NSError * _Nullable * _Nullable)error;
+- (void)saveWithOptionsAsync:(NSString * _Nonnull)path :(NSCPdfSaveOptions * _Nullable)options :(void (^ _Nonnull)(NSError * _Nullable))callback;
+- (NSData * _Nullable)output:(NSCPdfSaveOptions * _Nullable)options error:(NSError * _Nullable * _Nullable)error SWIFT_WARN_UNUSED_RESULT;
+- (void)outputAsync:(NSCPdfSaveOptions * _Nullable)options :(void (^ _Nonnull)(NSData * _Nullable, NSError * _Nullable))callback;
+@end
+
 SWIFT_CLASS_NAMED("NSCPdfDocumentConfig")
 @interface NSCPdfDocumentConfig : NSObject
 @property (nonatomic) enum NSCPdfOrientation orientation;
@@ -1503,6 +1767,11 @@ SWIFT_CLASS_NAMED("NSCPdfDocumentConfig")
 - (nonnull instancetype)init OBJC_DESIGNATED_INITIALIZER;
 - (nonnull instancetype)init:(enum NSCPdfOrientation)orientation :(NSCPdfPagerSize * _Nonnull)size :(enum NSCPdfUnit)units :(float)deviceScale OBJC_DESIGNATED_INITIALIZER;
 @end
+
+typedef SWIFT_ENUM_NAMED(NSInteger, NSCPdfFitMode, "NSCPdfFitMode", open) {
+  NSCPdfFitModeWidth = 0,
+  NSCPdfFitModePage = 1,
+};
 
 typedef SWIFT_ENUM_NAMED(NSInteger, NSCPdfFontFamily, "NSCPdfFontFamily", open) {
   NSCPdfFontFamilyHelvetica = 0,
@@ -1588,8 +1857,9 @@ typedef SWIFT_ENUM_NAMED(NSInteger, NSCPdfPageBreak, "NSCPdfPageBreak", open) {
   NSCPdfPageBreakAlways = 2,
 };
 
-@class UITouch;
-@class UIEvent;
+@class NSCoder;
+/// A reusable view for one page: a low-res preview layer under a tiled layer that renders
+/// full-resolution tiles for the current zoom level.
 SWIFT_CLASS_NAMED("NSCPdfPageView")
 @interface NSCPdfPageView : UIView
 @property (nonatomic, readonly) NSInteger pageIndex;
@@ -1597,18 +1867,6 @@ SWIFT_CLASS_NAMED("NSCPdfPageView")
 - (nonnull instancetype)initWithFrame:(CGRect)frame OBJC_DESIGNATED_INITIALIZER;
 - (nullable instancetype)initWithCoder:(NSCoder * _Nonnull)coder SWIFT_UNAVAILABLE;
 - (void)layoutSubviews;
-- (void)configureWithPageIndex:(NSInteger)pageIndex document:(NSCPdfDocument * _Nonnull)document;
-- (void)clearCache;
-- (void)updateForZoomScale:(CGFloat)zoomScale;
-- (void)prewarmLowResWithHighPriority:(BOOL)highPriority;
-- (void)touchesBegan:(NSSet<UITouch *> * _Nonnull)touches withEvent:(UIEvent * _Nullable)event;
-- (void)touchesMoved:(NSSet<UITouch *> * _Nonnull)touches withEvent:(UIEvent * _Nullable)event;
-- (void)touchesEnded:(NSSet<UITouch *> * _Nonnull)touches withEvent:(UIEvent * _Nullable)event;
-- (void)touchesCancelled:(NSSet<UITouch *> * _Nonnull)touches withEvent:(UIEvent * _Nullable)event;
-@end
-
-@interface NSCPdfPageView (SWIFT_EXTENSION(PdfNative))
-- (UIImage * _Nullable)tiledView:(LDOTiledView * _Nonnull)tiledView tileForRow:(NSInteger)row column:(NSInteger)col zoomLevel:(NSInteger)zoomLevel zoomScale:(CGFloat)preciseZoomScale bounds:(CGRect)viewBounds rect:(CGRect)tileRect SWIFT_WARN_UNUSED_RESULT;
 @end
 
 SWIFT_ENUM_FWD_DECL(uint32_t, NSCPdfStandardPaperSize)
@@ -1635,24 +1893,124 @@ SWIFT_CLASS_PROPERTY(@property (nonatomic, class, readonly, strong) NSCPdfRotati
 - (nonnull instancetype)init OBJC_DESIGNATED_INITIALIZER;
 @end
 
+SWIFT_CLASS_NAMED("NSCPdfSaveOptions")
+@interface NSCPdfSaveOptions : NSObject
+@property (nonatomic) BOOL incremental;
+@property (nonatomic) BOOL removeSecurity;
+@property (nonatomic) BOOL encrypt;
+@property (nonatomic, copy) NSString * _Nullable userPassword;
+@property (nonatomic, copy) NSString * _Nullable ownerPassword;
+/// <code>/P</code> permission bits.
+@property (nonatomic) uint32_t permissions;
+/// 0 AES-256, 1 AES-128, 2 RC4.
+@property (nonatomic) uint32_t algorithm;
+- (nonnull instancetype)init OBJC_DESIGNATED_INITIALIZER;
+@end
+
+typedef SWIFT_ENUM_NAMED(NSInteger, NSCPdfScrollDirection, "NSCPdfScrollDirection", open) {
+  NSCPdfScrollDirectionVertical = 0,
+  NSCPdfScrollDirectionHorizontal = 1,
+};
+
+/// Scrolls and zooms a document. Page frames are plain rects; page views exist only for the
+/// visible pages plus one on each side and are recycled as the user scrolls.
 SWIFT_CLASS_NAMED("NSCPdfScrollView")
 @interface NSCPdfScrollView : UIScrollView <UIScrollViewDelegate>
-@property (nonatomic, strong) NSCPdfDocument * _Nullable document;
 @property (nonatomic, copy) void (^ _Nullable onLoaded)(NSCPdfDocument * _Nonnull);
 @property (nonatomic, copy) void (^ _Nullable onError)(NSError * _Nullable);
 @property (nonatomic, copy) void (^ _Nullable onPageChange)(NSInteger);
+@property (nonatomic, copy) void (^ _Nullable onZoomChange)(CGFloat);
+@property (nonatomic, copy) void (^ _Nullable onLoadProgress)(int64_t, int64_t);
+@property (nonatomic, copy) void (^ _Nullable onScrollStateChange)(BOOL);
+@property (nonatomic, copy) void (^ _Nullable onLinkTap)(NSString * _Nonnull);
+@property (nonatomic, copy) void (^ _Nullable onSearchProgress)(NSInteger, NSInteger, NSInteger);
+@property (nonatomic, copy) void (^ _Nullable onSearchFinished)(NSInteger, BOOL);
+@property (nonatomic, copy) void (^ _Nullable onSearchMatchChanged)(NSInteger);
+/// 0-based page (-1 when cleared), text and packed view-space rects.
+@property (nonatomic, copy) void (^ _Nullable onSelectionChanged)(NSInteger, NSString * _Nonnull, NSData * _Nonnull);
+@property (nonatomic) BOOL linksEnabled;
+@property (nonatomic) BOOL textSelectionEnabled;
+/// User pinch zoom; <code>zoomTo</code> still works.
+@property (nonatomic) BOOL zoomEnabled;
+@property (nonatomic) BOOL doubleTapZoomEnabled;
+/// The Copy action and shortcut; selection is unaffected.
+@property (nonatomic) BOOL copyEnabled;
+@property (nonatomic) BOOL searchHighlightsEnabled;
+/// Re-renders visible pages and drops cached previews when changed.
+- (void)setRenderFlags:(BOOL)annotations :(BOOL)forms;
+@property (nonatomic, readonly) BOOL annotationsEnabled;
+@property (nonatomic, readonly) BOOL formsEnabled;
+@property (nonatomic, strong) UIColor * _Nonnull searchHighlightColor;
+@property (nonatomic, strong) UIColor * _Nonnull searchCurrentColor;
+@property (nonatomic, strong) UIColor * _Nonnull selectionColor;
+@property (nonatomic, readonly) BOOL canBecomeFirstResponder;
+- (BOOL)canPerformAction:(SEL _Nonnull)action withSender:(id _Nullable)sender SWIFT_WARN_UNUSED_RESULT;
+- (void)copy:(id _Nullable)sender;
+@property (nonatomic, strong) NSCPdfDocument * _Nullable document;
+@property (nonatomic) enum NSCPdfFitMode fitMode;
+@property (nonatomic) enum NSCPdfScrollDirection scrollDirection;
+@property (nonatomic) CGFloat pageSpacing;
+@property (nonatomic, strong) UIColor * _Nonnull pageBackgroundColor;
+@property (nonatomic) BOOL pageSnapping;
+@property (nonatomic, readonly) NSInteger pageCount;
+/// 1-based page that fills most of the viewport; setting it scrolls without animation.
 @property (nonatomic) NSInteger currentPage;
+@property (nonatomic) CGFloat maximumZoomScale;
 - (nonnull instancetype)initWithFrame:(CGRect)frame OBJC_DESIGNATED_INITIALIZER;
 - (nullable instancetype)initWithCoder:(NSCoder * _Nonnull)coder SWIFT_UNAVAILABLE;
+/// Drops cached previews and the views kept for reuse.
+- (void)trimMemory;
+/// Cancels a pending load or download; its result is discarded.
+- (void)cancelLoad;
 - (void)loadFromBytes:(NSData * _Nonnull)bytes :(NSString * _Nullable)password;
 - (void)loadFromPath:(NSString * _Nonnull)path :(NSString * _Nullable)password;
+/// Downloads to a temporary file and opens it from disk, so the file is never held in memory.
 - (void)loadFromUrl:(NSString * _Nonnull)url :(NSString * _Nullable)password;
-- (void)scrollToPage:(NSInteger)page animated:(BOOL)animated;
 - (void)layoutSubviews;
+/// Scrolls to a 1-based page.
+- (void)goToPage:(NSInteger)page animated:(BOOL)animated;
+- (void)scrollToPage:(NSInteger)page animated:(BOOL)animated;
+/// Zooms around the centre of the viewport.
+- (void)zoomTo:(CGFloat)scale animated:(BOOL)animated;
 - (void)scrollViewDidScroll:(UIScrollView * _Nonnull)scrollView;
+- (void)scrollViewWillBeginDragging:(UIScrollView * _Nonnull)scrollView;
+- (void)scrollViewWillEndDragging:(UIScrollView * _Nonnull)scrollView withVelocity:(CGPoint)velocity targetContentOffset:(CGPoint * _Nonnull)targetContentOffset;
+- (void)scrollViewDidEndDragging:(UIScrollView * _Nonnull)scrollView willDecelerate:(BOOL)decelerate;
+- (void)scrollViewDidEndDecelerating:(UIScrollView * _Nonnull)scrollView;
+- (void)scrollViewDidEndScrollingAnimation:(UIScrollView * _Nonnull)scrollView;
 - (UIView * _Nullable)viewForZoomingInScrollView:(UIScrollView * _Nonnull)scrollView SWIFT_WARN_UNUSED_RESULT;
 - (void)scrollViewDidZoom:(UIScrollView * _Nonnull)scrollView;
 - (void)scrollViewDidEndZooming:(UIScrollView * _Nonnull)scrollView withView:(UIView * _Nullable)view atScale:(CGFloat)scale;
+@end
+
+@interface NSCPdfScrollView (SWIFT_EXTENSION(PdfNative))
+- (void)clearSelection;
+@property (nonatomic, readonly, copy) NSString * _Nonnull selectedText;
+@property (nonatomic, readonly) NSInteger selectedPage;
+- (NSData * _Nonnull)selectionRectsData SWIFT_WARN_UNUSED_RESULT;
+/// Searches from 0-based <code>startPage</code> on a separate instance of the document’s source when
+/// there is one, so pages parsed for the search are dropped with it.
+- (void)search:(NSString * _Nonnull)query :(BOOL)matchCase :(BOOL)wholeWord :(NSInteger)startPage;
+- (void)cancelSearch;
+- (void)clearSearch;
+@property (nonatomic, readonly) NSInteger searchMatchCount;
+@property (nonatomic, readonly) NSInteger searchMatchIndex;
+@property (nonatomic, readonly) BOOL isSearching;
+/// Float32 <code>[page index, start, length, rect count, (x, y, width, height)...]</code> per match.
+- (NSData * _Nonnull)searchMatchesData SWIFT_WARN_UNUSED_RESULT;
+- (NSData * _Nullable)searchMatchData:(NSInteger)index SWIFT_WARN_UNUSED_RESULT;
+- (void)nextMatch:(BOOL)animated;
+- (void)previousMatch:(BOOL)animated;
+/// Scrolls so a view-space point of a 0-based page is at the top-left; NaN coordinates keep the
+/// page’s leading edge.
+- (void)goTo:(NSInteger)page :(CGFloat)x :(CGFloat)y :(BOOL)animated;
+@end
+
+SWIFT_CLASS_NAMED("NSCPdfSearchTask")
+@interface NSCPdfSearchTask : NSObject
+@property (nonatomic, readonly) BOOL isCancelled;
+- (void)cancel;
+- (nonnull instancetype)init OBJC_DESIGNATED_INITIALIZER;
 @end
 
 typedef SWIFT_ENUM_NAMED(NSInteger, NSCPdfSection, "NSCPdfSection", open) {
@@ -1893,21 +2251,6 @@ SWIFT_CLASS_NAMED("NSCPdfTextOptions")
 - (nonnull instancetype)init OBJC_DESIGNATED_INITIALIZER;
 @end
 
-SWIFT_CLASS_NAMED("NSCPdfTiledView")
-@interface NSCPdfTiledView : UIScrollView <UIScrollViewDelegate>
-@property (nonatomic, strong) NSCPdfDocument * _Nullable document;
-@property (nonatomic, copy) void (^ _Nullable onLoaded)(NSCPdfDocument * _Nonnull);
-@property (nonatomic, copy) void (^ _Nullable onError)(NSError * _Nullable);
-@property (nonatomic, copy) void (^ _Nullable onPageChange)(NSInteger);
-- (nonnull instancetype)initWithFrame:(CGRect)frame OBJC_DESIGNATED_INITIALIZER;
-- (nullable instancetype)initWithCoder:(NSCoder * _Nonnull)coder SWIFT_UNAVAILABLE;
-- (UIView * _Nullable)viewForZoomingInScrollView:(UIScrollView * _Nonnull)scrollView SWIFT_WARN_UNUSED_RESULT;
-- (void)layoutSubviews;
-- (void)loadFromBytes:(NSData * _Nonnull)bytes :(NSString * _Nullable)password;
-- (void)loadFromPath:(NSString * _Nonnull)path :(NSString * _Nullable)password;
-- (void)loadFromUrl:(NSString * _Nonnull)url :(NSString * _Nullable)password;
-@end
-
 typedef SWIFT_ENUM_NAMED(int32_t, NSCPdfUnit, "NSCPdfUnit", open) {
   NSCPdfUnitMm = 0,
   NSCPdfUnitPoints = 1,
@@ -1926,18 +2269,77 @@ SWIFT_CLASS_NAMED("NSCPdfView")
 @property (nonatomic, copy) void (^ _Nullable onLoaded)(NSCPdfDocument * _Nonnull);
 @property (nonatomic, copy) void (^ _Nullable onError)(NSError * _Nullable);
 @property (nonatomic, copy) void (^ _Nullable onPageChange)(NSInteger);
+@property (nonatomic, copy) void (^ _Nullable onZoomChange)(CGFloat);
+/// Bytes received and expected; expected is -1 when the server sends no length.
+@property (nonatomic, copy) void (^ _Nullable onLoadProgress)(int64_t, int64_t);
+/// Link JSON: <code>{page, rect, url}</code> or <code>{page, rect, destination}</code>.
+@property (nonatomic, copy) void (^ _Nullable onLinkTap)(NSString * _Nonnull);
+/// Pages searched, page count and matches so far.
+@property (nonatomic, copy) void (^ _Nullable onSearchProgress)(NSInteger, NSInteger, NSInteger);
+/// Match count and whether the search was cancelled.
+@property (nonatomic, copy) void (^ _Nullable onSearchFinished)(NSInteger, BOOL);
+@property (nonatomic, copy) void (^ _Nullable onSearchMatchChanged)(NSInteger);
+/// 0-based page (-1 when cleared), text and Float32 view-space rects.
+@property (nonatomic, copy) void (^ _Nullable onSelectionChanged)(NSInteger, NSString * _Nonnull, NSData * _Nonnull);
+@property (nonatomic) BOOL linksEnabled;
+@property (nonatomic) BOOL textSelectionEnabled;
+@property (nonatomic) BOOL zoomEnabled;
+@property (nonatomic) BOOL doubleTapZoomEnabled;
+/// User scrolling and flinging; programmatic navigation still scrolls.
+@property (nonatomic) BOOL scrollEnabled;
+@property (nonatomic) BOOL copyEnabled;
+@property (nonatomic) BOOL searchHighlightsEnabled;
+@property (nonatomic, readonly) BOOL annotationsEnabled;
+@property (nonatomic, readonly) BOOL formsEnabled;
+- (void)setRenderFlags:(BOOL)annotations :(BOOL)forms;
+@property (nonatomic, strong) UIColor * _Nonnull searchHighlightColor;
+@property (nonatomic, strong) UIColor * _Nonnull searchCurrentColor;
+@property (nonatomic, strong) UIColor * _Nonnull selectionColor;
+@property (nonatomic, readonly, copy) NSString * _Nonnull selectedText;
+/// 0-based, -1 without a selection.
+@property (nonatomic, readonly) NSInteger selectedPage;
+- (NSData * _Nonnull)selectionRectsData SWIFT_WARN_UNUSED_RESULT;
+- (void)clearSelection;
+/// Starts at 0-based <code>startPage</code>, wrapping around.
+- (void)search:(NSString * _Nonnull)query :(BOOL)matchCase :(BOOL)wholeWord :(NSInteger)startPage;
+- (void)cancelSearch;
+- (void)clearSearch;
+@property (nonatomic, readonly) BOOL isSearching;
+@property (nonatomic, readonly) NSInteger searchMatchCount;
+@property (nonatomic, readonly) NSInteger searchMatchIndex;
+/// Float32 <code>[page index, start, length, rect count, (x, y, width, height)...]</code> per match.
+- (NSData * _Nonnull)searchMatchesData SWIFT_WARN_UNUSED_RESULT;
+- (NSData * _Nullable)searchMatchData:(NSInteger)index SWIFT_WARN_UNUSED_RESULT;
+- (void)nextMatch:(BOOL)animated;
+- (void)previousMatch:(BOOL)animated;
+/// 0-based page; view-space point, NaN when absent.
+- (void)goTo:(NSInteger)page :(CGFloat)x :(CGFloat)y :(BOOL)animated;
+/// Setting a document cancels any pending load.
 @property (nonatomic, strong) NSCPdfDocument * _Nullable document;
+/// 1-based page that fills most of the viewport.
 @property (nonatomic) NSInteger currentPage;
+@property (nonatomic, readonly) NSInteger pageCount;
+@property (nonatomic) enum NSCPdfFitMode fitMode;
+@property (nonatomic) enum NSCPdfScrollDirection scrollDirection;
+@property (nonatomic) BOOL pagingEnabled;
+@property (nonatomic) CGFloat pageSpacing;
+@property (nonatomic, strong) UIColor * _Nonnull pageBackgroundColor;
+@property (nonatomic) BOOL showsPageIndicator;
 - (nonnull instancetype)initWithFrame:(CGRect)frame OBJC_DESIGNATED_INITIALIZER;
 - (nullable instancetype)initWithCoder:(NSCoder * _Nonnull)coder SWIFT_UNAVAILABLE;
 - (void)layoutSubviews;
 - (void)loadFromBytes:(NSData * _Nonnull)bytes :(NSString * _Nullable)password;
 - (void)loadFromPath:(NSString * _Nonnull)path :(NSString * _Nullable)password;
 - (void)loadFromUrl:(NSString * _Nonnull)url :(NSString * _Nullable)password;
+- (void)cancelLoad;
+/// Scrolls to a 1-based page.
+- (void)goToPage:(NSInteger)page animated:(BOOL)animated;
 - (void)scrollToPage:(NSInteger)page animated:(BOOL)animated;
+- (void)zoomTo:(CGFloat)scale animated:(BOOL)animated;
 @property (nonatomic) CGFloat zoomScale;
 @property (nonatomic) CGFloat minimumZoomScale;
 @property (nonatomic) CGFloat maximumZoomScale;
+- (void)trimMemory;
 @end
 
 #endif // defined(__OBJC__)

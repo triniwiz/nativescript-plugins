@@ -1,70 +1,265 @@
-import { Image, ImageSource, knownFolders, Utils, View, File } from '@nativescript/core';
-import { parseBox, parsePageBreak, parseTablePosition, PDFViewBase, srcProperty, TextAlignment, TextBaseline } from './common';
-import { IPDFDocument, PageSize, StyleDef, TableCell, TableCellOrString, TableOptions, TextOptions } from '.';
+import { Color, Image, ImageSource, knownFolders, Utils, View, File } from '@nativescript/core';
+import { abortError, annotationsEnabledProperty, assertWritable, copyEnabledProperty, DEFAULT_POLICY, documentOptionsProperty, documentPolicy, DocumentPolicy, doubleTapZoomEnabledProperty, formsEnabledProperty, scrollEnabledProperty, searchHighlightsEnabledProperty, viewAnnotations, viewCopy, viewForms, WRITE_ANNOTATE, WRITE_ASSEMBLE, WRITE_CONTENT, zoomEnabledProperty, decodeRects, decodeSearchRecords, encryptionAlgorithmCode, exactBuffer, fitModeProperty, flattenOutline, linksEnabledProperty, maxZoomProperty, METADATA_KEYS, metadataValue, minZoomProperty, pageBackgroundColorProperty, pageSpacingProperty, pagingEnabledProperty, parseBox, parseJson, parsePageBreak, parseProperties, parseTablePosition, PDFFitMode, PDFScrollDirection, PDFViewBase, permissionBits, permissionsFromBits, pointsPerUnit, renderBackground, renderSize, scrollDirectionProperty, searchCurrentColorProperty, searchHighlightColorProperty, srcProperty, TextAlignment, TextBaseline, textSelectionEnabledProperty, toNumber } from './common';
+import type { IPDFDocument, PageSize, PDFDestination, PDFDocumentOptions, PDFLink, PDFLinkTarget, PDFOutlineItem, PDFPermission, PDFProperties, PDFRenderOptions, PDFRotation, PDFSaveOptions, PDFSearchMatch, PDFSearchOptions, PDFViewLinkTapEventData, StyleDef, TableCell, TableCellOrString, TableOptions, TextOptions, Units } from '.';
 
 export { PageBreak, RotationDirection, TextAlignment, TextBaseline } from './common';
 
 const native_ = Symbol('[[native]]');
 
+function resolvePath(path: string): string {
+	if (path.startsWith('~/')) {
+		return path.replace('~', knownFolders.currentApp().path);
+	}
+	if (path.startsWith('file://')) {
+		return decodeURIComponent(path.substring(7));
+	}
+	return path;
+}
+
+function nativeError(error: any): Error {
+	if (error instanceof NSError) {
+		return new Error(error.localizedDescription);
+	}
+	return error instanceof Error ? error : new Error(String(error));
+}
+
+function floats(data: NSData): Float32Array {
+	if (!data || data.length === 0) {
+		return new Float32Array(0);
+	}
+	return new Float32Array(interop.bufferFromData(data));
+}
+
+/** Decodes `[page index, start, length, rect count, rects...]` records. */
+function decodeViewMatches(data: ArrayLike<number>): PDFSearchMatch[] {
+	const matches: PDFSearchMatch[] = [];
+	let offset = 0;
+	while (offset + 4 <= data.length) {
+		const rectCount = data[offset + 3];
+		matches.push({ page: data[offset] + 1, index: data[offset + 1], length: data[offset + 2], rects: decodeRects(data, offset + 4, rectCount) });
+		offset += 4 + rectCount * 4;
+	}
+	return matches;
+}
+
+function uiColor(argb: number | null): UIColor | null {
+	return argb === null ? null : new Color(argb).ios;
+}
+
+function unitFor(units: Units): NSCPdfUnit {
+	switch (units) {
+		case 'cm':
+			return NSCPdfUnit.Cm;
+		case 'inches':
+			return NSCPdfUnit.Inches;
+		case 'points':
+			return NSCPdfUnit.Points;
+		default:
+			return NSCPdfUnit.Mm;
+	}
+}
+
+function saveOptions(options?: PDFSaveOptions): NSCPdfSaveOptions | null {
+	if (!options) {
+		return null;
+	}
+	const native = NSCPdfSaveOptions.new();
+	native.incremental = !!options.incremental;
+	native.removeSecurity = !!options.removeSecurity;
+	const encryption = options.encryption;
+	if (encryption) {
+		native.encrypt = true;
+		native.userPassword = encryption.userPassword ?? '';
+		native.ownerPassword = encryption.ownerPassword ?? encryption.userPassword ?? '';
+		native.permissions = permissionBits(encryption.permissions);
+		native.algorithm = encryptionAlgorithmCode(encryption);
+	}
+	return native;
+}
+
 export class PDFView extends PDFViewBase {
 	static documentLoadedEvent = 'documentLoaded';
 	static documentErrorEvent = 'documentError';
 	static pageChangedEvent = 'pageChanged';
+	static zoomChangedEvent = 'zoomChanged';
+	static loadProgressEvent = 'loadProgress';
+	static linkTapEvent = 'linkTap';
+	static searchProgressEvent = 'searchProgress';
+	static searchFinishedEvent = 'searchFinished';
+	static searchMatchChangedEvent = 'searchMatchChanged';
+	static selectionChangedEvent = 'selectionChanged';
+
+	_currentPage: number;
+	private _document: PDFDocument;
+	private _pendingZoom: number;
+	private _loadingBuffer: ArrayBuffer;
+	private _searchQuery = '';
 
 	createNativeView(): Object {
 		return NSCPdfView.new();
 	}
 
-	_currentPage: number;
-
 	get currentPage(): number {
 		return (this.nativeViewProtected as NSCPdfView)?.currentPage ?? this._currentPage ?? 0;
+	}
+
+	get pageCount(): number {
+		return (this.nativeViewProtected as NSCPdfView)?.pageCount ?? this._document?.pageCount ?? 0;
+	}
+
+	get zoom(): number {
+		return (this.nativeViewProtected as NSCPdfView)?.zoomScale ?? this._pendingZoom ?? 1;
+	}
+
+	set zoom(value: number) {
+		const scale = toNumber(value, 1);
+		const nativeView = this.nativeViewProtected as NSCPdfView;
+		if (nativeView && nativeView.pageCount > 0) {
+			nativeView.zoomToAnimated(scale, false);
+		} else {
+			this._pendingZoom = scale;
+		}
 	}
 
 	initNativeView(): void {
 		super.initNativeView();
 		const nativeView = this.nativeViewProtected as NSCPdfView;
-		if (nativeView) {
-			const ref = new WeakRef(this);
-			nativeView.onLoaded = (document) => {
-				const view = ref.deref();
-				if (!view) {
-					return;
-				}
-
-				view._document = new PDFDocument(document as never);
-				view.notify({ eventName: 'documentLoaded', object: view });
-			};
-
-			nativeView.onError = (error) => {
-				const view = ref.deref();
-				if (!view) {
-					return;
-				}
-				view.notify({ eventName: 'documentError', object: view, error });
-			};
-
-			nativeView.onPageChange = (index) => {
-				const view = ref.deref();
-				if (!view) {
-					return;
-				}
-				view._currentPage = index;
-				view.notify({ eventName: 'pageChanged', object: view, currentPage: index });
-			};
+		const ref = new WeakRef(this);
+		nativeView.onLoaded = (document) => {
+			const view = ref.deref();
+			if (!view) {
+				return;
+			}
+			view._loadingBuffer = null;
+			view._document = PDFDocument.wrap(document as never, view.documentOptions);
+			view._applyDocumentPolicy();
+			view.applyPendingZoom();
+			view.notify({ eventName: PDFView.documentLoadedEvent, object: view });
+		};
+		nativeView.onError = (error) => {
+			const view = ref.deref();
+			if (!view) {
+				return;
+			}
+			view._loadingBuffer = null;
+			view.notify({ eventName: PDFView.documentErrorEvent, object: view, error: nativeError(error) });
+		};
+		nativeView.onPageChange = (index) => {
+			const view = ref.deref();
+			if (!view) {
+				return;
+			}
+			view._currentPage = index;
+			view.notify({ eventName: PDFView.pageChangedEvent, object: view, currentPage: index });
+		};
+		nativeView.onZoomChange = (scale) => {
+			const view = ref.deref();
+			if (view) {
+				view.notify({ eventName: PDFView.zoomChangedEvent, object: view, zoom: scale });
+			}
+		};
+		nativeView.onLoadProgress = (loaded, total) => {
+			const view = ref.deref();
+			if (view?.hasListeners(PDFView.loadProgressEvent)) {
+				view.notify({ eventName: PDFView.loadProgressEvent, object: view, loaded, total, progress: total > 0 ? loaded / total : -1 });
+			}
+		};
+		nativeView.onLinkTap = (json) => {
+			const link = parseJson<PDFLink>(json, null);
+			if (link) {
+				ref.deref()?._handleLinkTap(link);
+			}
+		};
+		nativeView.onSearchProgress = (pagesSearched, pageCount, matchCount) => {
+			const view = ref.deref();
+			if (view?.hasListeners(PDFView.searchProgressEvent)) {
+				view.notify({ eventName: PDFView.searchProgressEvent, object: view, query: view._searchQuery, pagesSearched, pageCount, matchCount });
+			}
+		};
+		nativeView.onSearchFinished = (matchCount, cancelled) => {
+			const view = ref.deref();
+			if (view?.hasListeners(PDFView.searchFinishedEvent)) {
+				view.notify({ eventName: PDFView.searchFinishedEvent, object: view, query: view._searchQuery, matchCount, cancelled });
+			}
+		};
+		nativeView.onSearchMatchChanged = (index) => {
+			const view = ref.deref();
+			if (view?.hasListeners(PDFView.searchMatchChangedEvent)) {
+				const match = index >= 0 ? (decodeViewMatches(floats(nativeView.searchMatchData(index)))[0] ?? null) : null;
+				view.notify({ eventName: PDFView.searchMatchChangedEvent, object: view, index, match });
+			}
+		};
+		nativeView.onSelectionChanged = (page, text, rects) => {
+			const view = ref.deref();
+			if (view?.hasListeners(PDFView.selectionChangedEvent)) {
+				const values = floats(rects);
+				const copyAllowed = (view._document?._policy ?? DEFAULT_POLICY).copyAllowed;
+				view.notify({ eventName: PDFView.selectionChangedEvent, object: view, text: copyAllowed ? (text ?? '') : '', page: page + 1, rects: decodeRects(values, 0, values.length / 4) });
+			}
+		};
+		this._applyDocumentPolicy();
+		if (this._document) {
+			nativeView.document = this._document[native_];
+			this.applyPendingZoom();
 		}
 	}
 
-	// public onMeasure(widthMeasureSpec: number, heightMeasureSpec: number) {
-	// 	const nativeView = this.nativeView;
-	// 	if (nativeView) {
-	// 		const width = Utils.layout.getMeasureSpecSize(widthMeasureSpec);
-	// 		const height = Utils.layout.getMeasureSpecSize(heightMeasureSpec);
-	// 		this.setMeasuredDimension(width, height);
-	// 	}
-	// }
+	/** Policy of the shown document, or of `documentOptions` while the view is loading its own. */
+	private _policy(): DocumentPolicy {
+		return this._document?._policy ?? documentPolicy(this.documentOptions, false, 0);
+	}
 
-	private _document: PDFDocument;
+	/** @internal */
+	_applyDocumentPolicy() {
+		const nativeView = this.nativeViewProtected as NSCPdfView;
+		if (!nativeView) {
+			return;
+		}
+		const policy = this._policy();
+		nativeView.setRenderFlags(viewAnnotations(this, policy), viewForms(this, policy));
+		nativeView.copyEnabled = viewCopy(this, policy);
+	}
+
+	disposeNativeView(): void {
+		const nativeView = this.nativeViewProtected as NSCPdfView;
+		if (nativeView) {
+			nativeView.cancelLoad();
+			nativeView.cancelSearch();
+			nativeView.onLoaded = null;
+			nativeView.onError = null;
+			nativeView.onPageChange = null;
+			nativeView.onZoomChange = null;
+			nativeView.onLoadProgress = null;
+			nativeView.onLinkTap = null;
+			nativeView.onSearchProgress = null;
+			nativeView.onSearchFinished = null;
+			nativeView.onSearchMatchChanged = null;
+			nativeView.onSelectionChanged = null;
+		}
+		this._loadingBuffer = null;
+		super.disposeNativeView();
+	}
+
+	_handleLinkTap(link: PDFLink) {
+		const args: PDFViewLinkTapEventData = { eventName: PDFView.linkTapEvent, object: this, link, cancel: false };
+		this.notify(args);
+		if (args.cancel) {
+			return;
+		}
+		if (link.destination) {
+			this.goTo(link.destination);
+		} else if (link.url) {
+			Utils.openUrl(link.url);
+		}
+	}
+
+	private applyPendingZoom() {
+		if (this._pendingZoom !== undefined) {
+			const scale = this._pendingZoom;
+			this._pendingZoom = undefined;
+			(this.nativeViewProtected as NSCPdfView)?.zoomToAnimated(scale, false);
+		}
+	}
 
 	get document(): PDFDocument {
 		return this._document;
@@ -75,21 +270,107 @@ export class PDFView extends PDFViewBase {
 			this._document = value;
 			const nativeView = this.nativeViewProtected as NSCPdfView;
 			if (nativeView) {
+				this._applyDocumentPolicy();
 				nativeView.document = value[native_];
+				this.applyPendingZoom();
 			}
 		}
+	}
+
+	goToPage(page: number, animated = true) {
+		(this.nativeViewProtected as NSCPdfView)?.goToPageAnimated(page, animated);
+	}
+
+	zoomTo(scale: number, animated = true) {
+		const nativeView = this.nativeViewProtected as NSCPdfView;
+		if (nativeView && nativeView.pageCount > 0) {
+			nativeView.zoomToAnimated(scale, animated);
+		} else {
+			this._pendingZoom = scale;
+		}
+	}
+
+	get selectedText(): string {
+		if (this._document && !this._document._policy.copyAllowed) {
+			return '';
+		}
+		return (this.nativeViewProtected as NSCPdfView)?.selectedText ?? '';
+	}
+
+	clearSelection() {
+		(this.nativeViewProtected as NSCPdfView)?.clearSelection();
+	}
+
+	get searchMatches(): PDFSearchMatch[] {
+		const nativeView = this.nativeViewProtected as NSCPdfView;
+		if (!nativeView || nativeView.searchMatchCount === 0) {
+			return [];
+		}
+		return decodeViewMatches(floats(nativeView.searchMatchesData()));
+	}
+
+	get searchMatchIndex(): number {
+		return (this.nativeViewProtected as NSCPdfView)?.searchMatchIndex ?? -1;
+	}
+
+	/** Without `startPage` the search starts at the current page. */
+	search(query: string, options?: Omit<PDFSearchOptions, 'signal' | 'onPage'>) {
+		const nativeView = this.nativeViewProtected as NSCPdfView;
+		if (!nativeView) {
+			return;
+		}
+		nativeView.cancelSearch();
+		this._searchQuery = query ?? '';
+		const start = typeof options?.startPage === 'number' ? options.startPage : this.currentPage || 1;
+		nativeView.search(this._searchQuery, !!options?.matchCase, !!options?.wholeWord, Math.max(0, start - 1));
+	}
+
+	cancelSearch() {
+		(this.nativeViewProtected as NSCPdfView)?.cancelSearch();
+	}
+
+	clearSearch() {
+		(this.nativeViewProtected as NSCPdfView)?.clearSearch();
+	}
+
+	nextMatch(animated = true) {
+		(this.nativeViewProtected as NSCPdfView)?.nextMatch(animated);
+	}
+
+	previousMatch(animated = true) {
+		(this.nativeViewProtected as NSCPdfView)?.previousMatch(animated);
+	}
+
+	goTo(destination: PDFDestination, animated = true) {
+		if (!destination || typeof destination.page !== 'number') {
+			return;
+		}
+		(this.nativeViewProtected as NSCPdfView)?.goTo(destination.page - 1, destination.x ?? NaN, destination.y ?? NaN, animated);
+	}
+
+	getOutline(): PDFOutlineItem[] {
+		return this._document?.getOutline() ?? [];
+	}
+
+	renderThumbnail(page: number, maxWidth: number, maxHeight: number): Promise<ImageSource> {
+		if (!this._document) {
+			return Promise.reject(new Error('No document loaded'));
+		}
+		const policy = this._document._policy;
+		return this._document.renderPage(page, { width: maxWidth, height: maxHeight, annotations: viewAnnotations(this, policy), forms: viewForms(this, policy) });
 	}
 
 	[srcProperty.setNative](value: string) {
 		const nativeView = this.nativeViewProtected as NSCPdfView;
 		if (nativeView) {
+			this._loadingBuffer = null;
+			this._document = null;
+			this._applyDocumentPolicy();
 			if (value && value.length > 0) {
 				if (value.startsWith('https://') || value.startsWith('http://')) {
 					nativeView.loadFromUrl(value, null);
-				} else if (value.startsWith('~/')) {
-					nativeView.loadFromPath(value.replace('~', knownFolders.currentApp().path), null);
 				} else {
-					nativeView.loadFromPath(value, null);
+					nativeView.loadFromPath(resolvePath(value), null);
 				}
 			} else {
 				nativeView.document = null;
@@ -97,10 +378,97 @@ export class PDFView extends PDFViewBase {
 		}
 	}
 
+	[minZoomProperty.setNative](value: number) {
+		this.nativeViewProtected.minimumZoomScale = value;
+	}
+
+	[maxZoomProperty.setNative](value: number) {
+		this.nativeViewProtected.maximumZoomScale = value;
+	}
+
+	[fitModeProperty.setNative](value: PDFFitMode) {
+		this.nativeViewProtected.fitMode = value === 'page' ? NSCPdfFitMode.Page : NSCPdfFitMode.Width;
+	}
+
+	[scrollDirectionProperty.setNative](value: PDFScrollDirection) {
+		this.nativeViewProtected.scrollDirection = value === 'horizontal' ? NSCPdfScrollDirection.Horizontal : NSCPdfScrollDirection.Vertical;
+	}
+
+	[pagingEnabledProperty.setNative](value: boolean) {
+		this.nativeViewProtected.pagingEnabled = !!value;
+	}
+
+	[pageSpacingProperty.setNative](value: number) {
+		this.nativeViewProtected.pageSpacing = toNumber(value, 16);
+	}
+
+	[pageBackgroundColorProperty.setNative](value: Color) {
+		this.nativeViewProtected.pageBackgroundColor = value instanceof Color ? value.ios : UIColor.whiteColor;
+	}
+
+	[linksEnabledProperty.setNative](value: boolean) {
+		this.nativeViewProtected.linksEnabled = !!value;
+	}
+
+	[textSelectionEnabledProperty.setNative](value: boolean) {
+		this.nativeViewProtected.textSelectionEnabled = !!value;
+	}
+
+	[zoomEnabledProperty.setNative](value: boolean) {
+		this.nativeViewProtected.zoomEnabled = value !== false;
+	}
+
+	[doubleTapZoomEnabledProperty.setNative](value: boolean) {
+		this.nativeViewProtected.doubleTapZoomEnabled = value !== false;
+	}
+
+	[scrollEnabledProperty.setNative](value: boolean) {
+		this.nativeViewProtected.scrollEnabled = value !== false;
+	}
+
+	[copyEnabledProperty.setNative](value: boolean) {
+		this._applyDocumentPolicy();
+	}
+
+	[searchHighlightsEnabledProperty.setNative](value: boolean) {
+		this.nativeViewProtected.searchHighlightsEnabled = value !== false;
+	}
+
+	[annotationsEnabledProperty.setNative](value: boolean) {
+		this._applyDocumentPolicy();
+	}
+
+	[formsEnabledProperty.setNative](value: boolean) {
+		this._applyDocumentPolicy();
+	}
+
+	[documentOptionsProperty.setNative](value: PDFDocumentOptions) {
+		if (!this._document) {
+			this._applyDocumentPolicy();
+		}
+	}
+
+	[searchHighlightColorProperty.setNative](value: Color) {
+		if (value instanceof Color) {
+			this.nativeViewProtected.searchHighlightColor = value.ios;
+		}
+	}
+
+	[searchCurrentColorProperty.setNative](value: Color) {
+		if (value instanceof Color) {
+			this.nativeViewProtected.searchCurrentColor = value.ios;
+		}
+	}
+
+	/** Large buffers are written to a temporary file and opened from disk. */
 	loadFromBuffer(value: ArrayBuffer | Uint8Array, password?: string) {
 		const nativeView = this.nativeViewProtected as NSCPdfView;
 		if (nativeView) {
-			nativeView.loadFromBytes(value as never, password ?? null);
+			const buffer = exactBuffer(value);
+			this._loadingBuffer = buffer;
+			this._document = null;
+			this._applyDocumentPolicy();
+			nativeView.loadFromBytes(buffer as never, password ?? null);
 		}
 	}
 }
@@ -612,10 +980,15 @@ export class PdfImage {
 
 export class PDFDocument implements IPDFDocument {
 	[native_]: NSCPdfDocument;
-	constructor(document?: { units: 'mm' | 'cm' | 'inches' | 'points' }) {
+	private _units: Units = 'mm';
+	/** @internal */
+	_policy: DocumentPolicy = DEFAULT_POLICY;
+	constructor(document?: PDFDocumentOptions) {
 		if (document && document instanceof NSCPdfDocument) {
 			this[native_] = document;
 		} else {
+			this._units = document?.units ?? 'mm';
+			this._policy = documentPolicy(document, false, 0);
 			if (document && document.units) {
 				const config = NSCPdfDocumentConfig.new();
 				switch (document.units) {
@@ -689,6 +1062,7 @@ export class PDFDocument implements IPDFDocument {
 	}
 
 	text(text: string, x: number, y: number, options?: TextOptions) {
+		assertWritable(this._policy, WRITE_CONTENT, 'text');
 		const opts = new NSCPdfTextOptions();
 		if (options) {
 			opts.align = parseTextAlignment(options?.align ?? 'left');
@@ -701,7 +1075,7 @@ export class PDFDocument implements IPDFDocument {
 			opts.rotationDirection = options.rotationDirection ? (options.rotationDirection === 'cw' ? NSCPdfRotationDirection.Cw : NSCPdfRotationDirection.Ccw) : NSCPdfRotationDirection.Cw;
 			opts.charSpace = options.charSpace ?? 0;
 			opts.horizontalScale = options.horizontalScale ?? 1;
-			opts.lineHeightFactor = options.lineHeightFactor ?? 1;
+			opts.lineHeightFactor = options.lineHeightFactor ?? 1.15;
 			opts.maxWidth = options.maxWidth ?? 0;
 		}
 		this[native_].addText(text, x, y, opts);
@@ -709,11 +1083,13 @@ export class PDFDocument implements IPDFDocument {
 	}
 
 	roundedRect(x: number, y: number, width: number, height: number, rx: number, ry: number, style: 'S' | 'F' | 'DF' | 'FD' = 'S') {
+		assertWritable(this._policy, WRITE_CONTENT, 'roundedRect');
 		this[native_].roundedRect(x, y, width, height, rx, ry, parseStyle(style));
 		return this;
 	}
 
 	circle(x: number, y: number, r: number, style: 'S' | 'F' | 'DF' | 'FD' = 'S') {
+		assertWritable(this._policy, WRITE_CONTENT, 'circle');
 		this[native_].circle(x, y, r, parseStyle(style));
 		return this;
 	}
@@ -721,6 +1097,7 @@ export class PDFDocument implements IPDFDocument {
 	addImage(bitmap: Image | ImageSource | UIImage | PdfImage, x: number, y: number, width?: number, height?: number);
 	addImage(bitmap: string, mime: string, x: number, y: number, width?: number, height?: number);
 	addImage(bitmap: any, xorMime: any, xOrY: number, widthOrY?: number, heightOrWidth?: number, height?: number) {
+		assertWritable(this._policy, WRITE_CONTENT, 'addImage');
 		if (bitmap instanceof Image) {
 			const image = bitmap.imageSource?.ios ?? (bitmap.ios as UIImageView)?.image;
 			if (image) {
@@ -761,6 +1138,7 @@ export class PDFDocument implements IPDFDocument {
 	}
 
 	addPage(size?: PageSize, orientation?: 'portrait' | 'landscape') {
+		assertWritable(this._policy, WRITE_ASSEMBLE, 'addPage');
 		if (!size && !orientation) {
 			this[native_].addPage();
 		} else {
@@ -779,10 +1157,12 @@ export class PDFDocument implements IPDFDocument {
 	}
 
 	ellipse(x: number, y: number, rx: number, ry: number, style: 'S' | 'F' | 'DF' | 'FD' = 'S') {
+		assertWritable(this._policy, WRITE_CONTENT, 'ellipse');
 		this[native_].ellipse(x, y, rx, ry, parseStyle(style));
 		return this;
 	}
 	rect(x: number, y: number, width: number, height: number, style: 'S' | 'F' | 'DF' | 'FD' = 'S') {
+		assertWritable(this._policy, WRITE_CONTENT, 'rect');
 		this[native_].rect(x, y, width, height, parseStyle(style));
 		return this;
 	}
@@ -800,6 +1180,7 @@ export class PDFDocument implements IPDFDocument {
 	}
 
 	table(options?: TableOptions): { x: number; y: number } {
+		assertWritable(this._policy, WRITE_CONTENT, 'table');
 		const opts = NSCPdfTable.new();
 
 		if (this.willDrawPage) {
@@ -965,24 +1346,337 @@ export class PDFDocument implements IPDFDocument {
 		return { x: 0, y: 0 };
 	}
 
-	saveSync(path: string): boolean {
-		const err = this.native.saveSyncTo(path);
-		if (err) {
-			console.error('Error saving PDF document', err);
-			return false;
+	static openSync(path: string, password?: string, options?: PDFDocumentOptions): PDFDocument {
+		let native: NSCPdfDocument;
+		try {
+			native = NSCPdf.instance.openError(resolvePath(path), password ?? null);
+		} catch (error) {
+			throw nativeError(error);
 		}
-		return true;
+		return PDFDocument.wrap(native, options);
 	}
 
-	save(path: string): Promise<void> {
+	static open(path: string, password?: string, options?: PDFDocumentOptions): Promise<PDFDocument> {
 		return new Promise((resolve, reject) => {
-			this.native.saveToCallback(path, (error) => {
-				if (error == null) {
-					resolve();
+			NSCPdf.instance.openAsync(resolvePath(path), password ?? null, (document, error) => {
+				if (document) {
+					resolve(PDFDocument.wrap(document, options));
 				} else {
-					reject(new Error(error.localizedDescription));
+					reject(nativeError(error));
 				}
 			});
 		});
+	}
+
+	static fromBuffer(data: ArrayBuffer | Uint8Array, password?: string, options?: PDFDocumentOptions): Promise<PDFDocument> {
+		const buffer = exactBuffer(data);
+		return new Promise((resolve, reject) => {
+			NSCPdf.instance.openDataAsync(buffer as never, password ?? null, (document, error) => {
+				if (buffer && document) {
+					resolve(PDFDocument.wrap(document, options));
+				} else {
+					reject(nativeError(error));
+				}
+			});
+		});
+	}
+
+	/** @internal */
+	static wrap(native: NSCPdfDocument, options?: PDFDocumentOptions): PDFDocument {
+		const document = new PDFDocument(native as never);
+		document.units = options?.units ?? 'mm';
+		document._policy = options?.enforcePermissions ? documentPolicy(options, native.isEncrypted, native.permissions) : documentPolicy(options, false, 0);
+		return document;
+	}
+
+	/** Unit of coordinate inputs and page sizes. */
+	get units(): Units {
+		return this._units;
+	}
+
+	set units(value: Units) {
+		this._units = value ?? 'mm';
+		this[native_].units = unitFor(this._units);
+	}
+
+	private get _scale(): number {
+		return pointsPerUnit(this._units);
+	}
+
+	get pageCount(): number {
+		return this[native_].pageCount;
+	}
+
+	get currentPage(): number {
+		return this[native_].currentPageIndex + 1;
+	}
+
+	get isEncrypted(): boolean {
+		return this[native_].isEncrypted;
+	}
+
+	get permissions(): PDFPermission[] {
+		return permissionsFromBits(this[native_].permissions);
+	}
+
+	setPage(page: number) {
+		this[native_].setPage(page - 1);
+		return this;
+	}
+
+	getPageSize(page: number): { width: number; height: number } {
+		const size = this[native_].pageSize(page - 1);
+		const scale = this._scale;
+		return { width: size.width / scale, height: size.height / scale };
+	}
+
+	getPageLabel(page: number): string | null {
+		return this[native_].pageLabel(page - 1) ?? null;
+	}
+
+	insertPage(page: number, size?: PageSize, orientation?: 'portrait' | 'landscape') {
+		assertWritable(this._policy, WRITE_ASSEMBLE, 'insertPage');
+		this[native_].insertPage(page - 1, size ? parsePageSize(size) : null, orientation === 'landscape' ? NSCPdfOrientation.Landscape : NSCPdfOrientation.Portrait);
+		return this;
+	}
+
+	deletePage(page: number) {
+		assertWritable(this._policy, WRITE_ASSEMBLE, 'deletePage');
+		this[native_].removePages(page - 1, 1);
+		return this;
+	}
+
+	deletePages(page: number, count: number) {
+		assertWritable(this._policy, WRITE_ASSEMBLE, 'deletePages');
+		this[native_].removePages(page - 1, count);
+		return this;
+	}
+
+	movePages(pages: number[], to: number) {
+		assertWritable(this._policy, WRITE_ASSEMBLE, 'movePages');
+		this[native_].movePages(
+			pages.map((page) => page - 1),
+			to - 1,
+		);
+		return this;
+	}
+
+	getPageRotation(page: number): PDFRotation {
+		const rotation = this[native_].pageRotation(page - 1);
+		return (rotation < 0 ? 0 : rotation) as PDFRotation;
+	}
+
+	setPageRotation(page: number, rotation: PDFRotation) {
+		assertWritable(this._policy, WRITE_ASSEMBLE, 'setPageRotation');
+		this[native_].setPageRotation(page - 1, rotation);
+		return this;
+	}
+
+	importPages(source: PDFDocument, pages?: number[], insertAt?: number) {
+		assertWritable(this._policy, WRITE_ASSEMBLE, 'importPages');
+		const at = typeof insertAt === 'number' ? insertAt - 1 : this.pageCount;
+		this[native_].importPages(source[native_], pages ? pages.map((page) => page - 1) : null, at);
+		return this;
+	}
+
+	append(source: PDFDocument) {
+		assertWritable(this._policy, WRITE_ASSEMBLE, 'append');
+		return this.importPages(source);
+	}
+
+	extractPages(pages: number[]): PDFDocument {
+		const native = this[native_].extractPages(pages.map((page) => page - 1));
+		if (!native) {
+			throw new Error('Unable to extract pages');
+		}
+		return PDFDocument.wrap(native, { units: this._units });
+	}
+
+	private _addLink(page: number, x: number, y: number, width: number, height: number, target: PDFLinkTarget) {
+		if ('url' in target && target.url) {
+			this[native_].addUriLink(page, x, y, width, height, target.url);
+		} else if (typeof (target as PDFDestination).page === 'number') {
+			const destination = target as PDFDestination;
+			this[native_].addPageLink(page, x, y, width, height, destination.page - 1, destination.x ?? NaN, destination.y ?? NaN, destination.zoom ?? NaN);
+		}
+	}
+
+	link(x: number, y: number, width: number, height: number, target: PDFLinkTarget) {
+		assertWritable(this._policy, WRITE_ANNOTATE, 'link');
+		const scale = this._scale;
+		this._addLink(this.currentPage - 1, x * scale, y * scale, width * scale, height * scale, target);
+		return this;
+	}
+
+	textWithLink(text: string, x: number, y: number, target: PDFLinkTarget & TextOptions) {
+		assertWritable(this._policy, WRITE_CONTENT | WRITE_ANNOTATE, 'textWithLink');
+		this.text(text, x, y, target);
+		const bounds = this[native_].lastTextBounds();
+		const page = this.currentPage - 1;
+		for (let i = 0, count = bounds.count - 3; i < count; i += 4) {
+			const width = bounds.objectAtIndex(i + 2) as number;
+			if (width > 0) {
+				this._addLink(page, bounds.objectAtIndex(i) as number, bounds.objectAtIndex(i + 1) as number, width, bounds.objectAtIndex(i + 3) as number, target);
+			}
+		}
+		return this;
+	}
+
+	getLinks(page: number): PDFLink[] {
+		return parseJson<PDFLink[]>(this[native_].linksJson(page - 1), []);
+	}
+
+	linkAt(page: number, x: number, y: number): PDFLink | null {
+		return parseJson<PDFLink>(this[native_].linkAt(page - 1, x, y), null);
+	}
+
+	getOutline(): PDFOutlineItem[] {
+		return parseJson<PDFOutlineItem[]>(this[native_].outlineJson(), []);
+	}
+
+	setOutline(items: PDFOutlineItem[]) {
+		assertWritable(this._policy, WRITE_ASSEMBLE, 'setOutline');
+		const flat = flattenOutline(items ?? []);
+		this[native_].setOutline(flat.titles, flat.urls, flat.depths, flat.pages, flat.coordinates, flat.open as never);
+		return this;
+	}
+
+	getProperties(): PDFProperties {
+		return parseProperties(this[native_].metadataJson());
+	}
+
+	setProperties(properties: PDFProperties) {
+		assertWritable(this._policy, WRITE_CONTENT, 'setProperties');
+		if (properties) {
+			for (let i = 0; i < METADATA_KEYS.length; i++) {
+				const value = metadataValue(properties, METADATA_KEYS[i]);
+				if (value !== undefined) {
+					this[native_].setMetadata(i, value);
+				}
+			}
+		}
+		return this;
+	}
+
+	getText(page: number): string {
+		return this[native_].pageText(page - 1) ?? '';
+	}
+
+	search(query: string, options?: PDFSearchOptions): Promise<PDFSearchMatch[]> {
+		const signal = options?.signal;
+		if (signal?.aborted) {
+			return Promise.reject(abortError());
+		}
+		return new Promise((resolve, reject) => {
+			const matches: PDFSearchMatch[] = [];
+			const pageCount = this.pageCount;
+			const onPage = options?.onPage;
+			const startPage = typeof options?.startPage === 'number' ? Math.max(0, options.startPage - 1) : 0;
+			const task = this[native_].search(
+				query ?? '',
+				!!options?.matchCase,
+				!!options?.wholeWord,
+				startPage,
+				(data) => {
+					decodeSearchRecords(floats(data), (page, found, pagesSearched) => {
+						for (let i = 0; i < found.length; i++) {
+							matches.push(found[i]);
+						}
+						onPage?.(page, found, pagesSearched, pageCount);
+					});
+				},
+				() => {
+					signal?.removeEventListener('abort', onAbort);
+					if (signal?.aborted) {
+						reject(abortError());
+					} else {
+						resolve(matches);
+					}
+				},
+			);
+			const onAbort = () => task.cancel();
+			signal?.addEventListener('abort', onAbort);
+		});
+	}
+
+	private _renderArgs(page: number, options?: PDFRenderOptions): [number, number, number, boolean, boolean, UIColor | null] {
+		const size = this[native_].pageSize(page - 1);
+		if (!size || size.width <= 0 || size.height <= 0) {
+			throw new Error(`Invalid page ${page}`);
+		}
+		const pixels = renderSize(size.width, size.height, options);
+		return [page - 1, pixels.width, pixels.height, options?.annotations ?? this._policy.annotations, options?.forms ?? this._policy.forms, uiColor(renderBackground(options))];
+	}
+
+	renderPageSync(page: number, options?: PDFRenderOptions): ImageSource {
+		const [index, width, height, annotations, forms, background] = this._renderArgs(page, options);
+		const image = this[native_].renderPage(index, width, height, annotations, forms, background);
+		if (!image) {
+			throw new Error(`Unable to render page ${page}`);
+		}
+		return new ImageSource(image);
+	}
+
+	renderPage(page: number, options?: PDFRenderOptions): Promise<ImageSource> {
+		return new Promise((resolve, reject) => {
+			try {
+				const [index, width, height, annotations, forms, background] = this._renderArgs(page, options);
+				this[native_].renderPageAsync(index, width, height, annotations, forms, background, (image) => {
+					if (image) {
+						resolve(new ImageSource(image));
+					} else {
+						reject(new Error(`Unable to render page ${page}`));
+					}
+				});
+			} catch (error) {
+				reject(error);
+			}
+		});
+	}
+
+	outputSync(options?: PDFSaveOptions): ArrayBuffer {
+		try {
+			return interop.bufferFromData(this[native_].outputError(saveOptions(options)));
+		} catch (error) {
+			throw nativeError(error);
+		}
+	}
+
+	output(options?: PDFSaveOptions): Promise<ArrayBuffer> {
+		return new Promise((resolve, reject) => {
+			this[native_].outputAsync(saveOptions(options), (data, error) => {
+				if (data) {
+					resolve(interop.bufferFromData(data));
+				} else {
+					reject(nativeError(error));
+				}
+			});
+		});
+	}
+
+	saveSync(path: string, options?: PDFSaveOptions): boolean {
+		try {
+			this[native_].saveWithOptionsError(resolvePath(path), saveOptions(options));
+			return true;
+		} catch (error) {
+			console.error('Error saving PDF document', nativeError(error).message);
+			return false;
+		}
+	}
+
+	save(path: string, options?: PDFSaveOptions): Promise<void> {
+		return new Promise((resolve, reject) => {
+			this[native_].saveWithOptionsAsync(resolvePath(path), saveOptions(options), (error) => {
+				if (error) {
+					reject(nativeError(error));
+				} else {
+					resolve();
+				}
+			});
+		});
+	}
+
+	close() {
+		this[native_].close();
 	}
 }

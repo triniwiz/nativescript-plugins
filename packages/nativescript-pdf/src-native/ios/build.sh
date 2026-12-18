@@ -16,7 +16,8 @@ xcodebuild \
     clean build \
     BUILD_DIR=$(PWD)/dist \
     SKIP_INSTALL=NO \
-    BUILD_LIBRARY_FOR_DISTRIBUTION=YES 
+    BUILD_LIBRARY_FOR_DISTRIBUTION=YES \
+    ENABLE_CODE_COVERAGE=NO
 
 echo "Build for iphoneos"
 xcodebuild \
@@ -31,7 +32,8 @@ xcodebuild \
     CODE_SIGN_IDENTITY="" \
     CODE_SIGNING_REQUIRED=NO \
     SKIP_INSTALL=NO \
-    BUILD_LIBRARY_FOR_DISTRIBUTION=YES
+    BUILD_LIBRARY_FOR_DISTRIBUTION=YES \
+    ENABLE_CODE_COVERAGE=NO
 
 echo "Creating XCFramework"
 xcodebuild \

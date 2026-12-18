@@ -1,5 +1,8 @@
+use crate::edit::PendingEdits;
+use crate::pages::{GeometryCache, PageCache, DEFAULT_PAGE_CACHE_CAPACITY};
 use crate::table::{draw_table, PdfTable};
-use crate::utils::{get_y, to_points, to_unit};
+use crate::types::PdfNativeRect;
+use crate::utils::{to_points, to_unit};
 use crate::{PdfImage, PdfNative};
 use image::GenericImageView;
 use parking_lot::{MappedMutexGuard, Mutex, MutexGuard};
@@ -574,6 +577,8 @@ pub struct PdfNativeDocumentData {
     pub(crate) line_width: f32,
     pub(crate) font: PdfFontInfo,
     pub(crate) state: PdfNativeState,
+    /// Page-space bounds of each line drawn by the last `add_text`.
+    pub(crate) last_text: Vec<PdfNativeRect>,
 }
 
 impl Default for PdfNativeDocumentData {
@@ -591,6 +596,7 @@ impl Default for PdfNativeDocumentData {
             line_width: 0.2,
             font: PdfFontInfo::default(),
             state: PdfNativeState::Idle,
+            last_text: Vec::new(),
         }
     }
 }
@@ -657,6 +663,38 @@ pub struct PdfNativeDocument<'a> {
     pub(crate) password_: Option<String>,
     pub(crate) pdf_: PdfNative,
     pub(crate) fonts: HashMap<String, PdfFontEntries>,
+    pub(crate) pages: Mutex<PageCache>,
+    pub(crate) pending: PendingEdits,
+    pub(crate) loaded: bool,
+    pub(crate) edit: Mutex<Option<EditPage<'a>>>,
+    pub(crate) geometry: Mutex<GeometryCache>,
+    pub(crate) modified: bool,
+}
+
+/// The page drawing ops add objects to. It stays open with manual content regeneration because
+/// PDFium's content generation walks the whole document; content is generated once when the page
+/// is read, saved or left.
+pub(crate) struct EditPage<'a> {
+    pub index: PdfPageIndex,
+    pub page: PdfPage<'a>,
+    pub dirty: bool,
+}
+
+impl Debug for EditPage<'_> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("EditPage")
+            .field("index", &self.index)
+            .field("dirty", &self.dirty)
+            .finish()
+    }
+}
+
+impl Drop for PdfNativeDocument<'_> {
+    fn drop(&mut self) {
+        self.close_edit_page();
+        let bindings = self.document.bindings();
+        self.pages.get_mut().clear(bindings);
+    }
 }
 
 #[derive(Debug, Default)]
@@ -747,6 +785,54 @@ pub struct PdfNativePageInfo {
     pub index: u32,
     pub width: f32,
     pub height: f32,
+}
+
+fn quad_rect(quad: &PdfQuadPoints) -> PdfNativeRect {
+    PdfNativeRect::new(
+        quad.left().value,
+        quad.top().value,
+        quad.right().value,
+        quad.bottom().value,
+    )
+}
+
+/// Splits `text` at newlines and, when `max_width` is positive, greedily between words. Each line
+/// is paired with whether it ends a paragraph.
+fn wrap_text_lines(
+    document: &PdfDocument,
+    font: PdfFontToken,
+    font_size: PdfPoints,
+    text: &str,
+    max_width: PdfPoints,
+) -> Result<Vec<(String, bool)>, PdfiumError> {
+    let mut out = Vec::new();
+    if max_width <= PdfPoints::ZERO {
+        for paragraph in text.split('\n') {
+            out.push((paragraph.trim_end_matches('\r').to_owned(), true));
+        }
+        return Ok(out);
+    }
+    let mut measure = PdfPageTextObject::new(document, "", font, font_size)?;
+    let mut line = String::new();
+    for paragraph in text.split('\n') {
+        for word in paragraph.split_whitespace() {
+            if line.is_empty() {
+                line.push_str(word);
+                continue;
+            }
+            let len = line.len();
+            line.push(' ');
+            line.push_str(word);
+            measure.set_text(&line)?;
+            if measure.width()? > max_width {
+                line.truncate(len);
+                out.push((std::mem::take(&mut line), false));
+                line.push_str(word);
+            }
+        }
+        out.push((std::mem::take(&mut line), true));
+    }
+    Ok(out)
 }
 
 fn default_fonts(document: &mut PdfDocument) -> HashMap<String, PdfFontEntries> {
@@ -911,18 +997,150 @@ impl<'a> PdfNativeDocument<'a> {
             document,
             data: Mutex::new(data),
             fonts,
+            pages: Mutex::new(PageCache::new(DEFAULT_PAGE_CACHE_CAPACITY)),
+            pending: PendingEdits::default(),
+            loaded: false,
+            edit: Mutex::new(None),
+            geometry: Mutex::new(GeometryCache {
+                pages: Vec::new(),
+                file_done: true,
+            }),
+            modified: false,
         })
     }
 
+    pub(crate) fn from_loaded(
+        instance: &PdfNative,
+        document: PdfDocument<'a>,
+        path: Option<PathBuf>,
+        password: Option<&str>,
+    ) -> Self {
+        Self::from_document(instance, document, path, password, true)
+    }
+
+    pub(crate) fn from_document(
+        instance: &PdfNative,
+        document: PdfDocument<'a>,
+        path: Option<PathBuf>,
+        password: Option<&str>,
+        loaded: bool,
+    ) -> Self {
+        let mut data = PdfNativeDocumentData::default();
+        if let Some(size) = document.pages().page_size(0).ok() {
+            data.size = PdfNativePaperSize::Custom(size.width().to_mm(), size.height().to_mm());
+        }
+        Self {
+            pdf_: instance.clone(),
+            path_: path,
+            password_: password.map(str::to_string),
+            document,
+            data: Mutex::new(data),
+            fonts: HashMap::new(),
+            pages: Mutex::new(PageCache::new(DEFAULT_PAGE_CACHE_CAPACITY)),
+            pending: PendingEdits::default(),
+            loaded,
+            edit: Mutex::new(None),
+            geometry: Mutex::new(GeometryCache {
+                pages: Vec::new(),
+                file_done: !loaded,
+            }),
+            modified: false,
+        }
+    }
+
+    pub(crate) fn ensure_default_fonts(&mut self) {
+        if self.fonts.is_empty() {
+            self.fonts = default_fonts(&mut self.document);
+        }
+    }
+
+    /// Whether pages were drawn on, added, removed or changed since the document was created or
+    /// opened.
+    pub fn is_modified(&self) -> bool {
+        self.modified
+    }
+
+    pub(crate) fn invalidate_page(&mut self, index: PdfPageIndex) {
+        self.modified = true;
+        self.close_edit_page();
+        let bindings = self.document.bindings();
+        self.pages.get_mut().invalidate(bindings, index as u32);
+    }
+
+    pub(crate) fn invalidate_pages(&mut self) {
+        self.modified = true;
+        self.close_edit_page();
+        self.invalidate_geometry();
+        let bindings = self.document.bindings();
+        self.pages.get_mut().clear(bindings);
+    }
+
+    pub(crate) fn invalidate_geometry(&mut self) {
+        let geometry = self.geometry.get_mut();
+        geometry.pages.clear();
+        geometry.file_done = true;
+    }
+
+    /// Generates the content of the edit page if it has unsaved objects and is `index`, or for
+    /// any index when `None`.
+    pub(crate) fn commit_edits(&self, index: Option<u32>) {
+        let mut edit = self.edit.lock();
+        let Some(page) = edit.as_mut().filter(|e| e.dirty) else {
+            return;
+        };
+        if index.is_some_and(|i| i != page.index as u32) {
+            return;
+        }
+        let _ = page.page.regenerate_content();
+        page.dirty = false;
+        let index = page.index as u32;
+        drop(edit);
+        self.pages.lock().invalidate(self.document.bindings(), index);
+    }
+
+    pub(crate) fn close_edit_page(&self) {
+        self.commit_edits(None);
+        let page = self.edit.lock().take();
+        drop(page);
+    }
+
+    /// Opens page `index` for drawing, committing and closing a different edit page first.
+    fn edit_page<'e>(
+        document: &PdfDocument<'a>,
+        edit: &'e mut Option<EditPage<'a>>,
+        pages: &Mutex<PageCache>,
+        index: PdfPageIndex,
+    ) -> Result<&'e mut EditPage<'a>, PdfiumError> {
+        if edit.as_ref().is_some_and(|e| e.index != index) {
+            if let Some(mut old) = edit.take() {
+                if old.dirty {
+                    let _ = old.page.regenerate_content();
+                    pages.lock().invalidate(document.bindings(), old.index as u32);
+                }
+            }
+        }
+        if edit.is_none() {
+            let mut page = document.pages().get(index)?;
+            page.set_content_regeneration_strategy(PdfPageContentRegenerationStrategy::Manual);
+            *edit = Some(EditPage {
+                index,
+                page,
+                dirty: false,
+            });
+        }
+        Ok(edit.as_mut().unwrap())
+    }
+
+    /// Sizes come from the page dictionaries; no page content is parsed.
     pub fn pages_info(&self) -> Vec<PdfNativePageInfo> {
-        let pages = self.document.pages();
-        let count = pages.len() as u32;
+        let count = self.page_count();
         let mut ret = Vec::with_capacity(count as usize);
-        for (index, page) in pages.iter().enumerate() {
+        for index in 0..count {
+            let size = self.page_size(index).unwrap_or_default();
             ret.push(PdfNativePageInfo {
-                index: index as u32,
-                width: page.width().value,
-                height: page.height().value,
+                index,
+                width: size.width,
+                height: size.height,
             })
         }
         ret
@@ -933,12 +1151,11 @@ impl<'a> PdfNativeDocument<'a> {
     }
 
     pub fn save_to_file(&self, file: &str) -> Result<(), PdfiumError> {
-        let path = PathBuf::from(file);
-        self.document.save_to_file(&path)
+        self.save_to_path(file, &Default::default())
     }
 
     pub fn save_to_bytes(&self) -> Result<Vec<u8>, PdfiumError> {
-        self.document.save_to_bytes()
+        self.save(&Default::default())
     }
 
     pub fn custom_fonts(&self) -> &HashMap<String, PdfFontEntries> {
@@ -946,6 +1163,7 @@ impl<'a> PdfNativeDocument<'a> {
     }
 
     pub fn set_font(&mut self, name: &str, style: &str, weight: &str) {
+        self.ensure_default_fonts();
         if let Some(font) = self
             .get_font_internal(name, style, weight)
             .map(|font| font.clone())
@@ -1128,6 +1346,7 @@ impl<'a> PdfNativeDocument<'a> {
         size: Option<PdfNativePaperSize>,
         orientation: Option<PdfNativeOrientation>,
     ) -> Result<(), PdfiumError> {
+        self.invalidate_pages();
         let (index, units, device_scale) = {
             let lock = self.data.lock();
             (lock.current_page, lock.units, lock.device_scale)
@@ -1148,6 +1367,7 @@ impl<'a> PdfNativeDocument<'a> {
     }
 
     pub fn insert_page(&mut self, index: u32) -> Result<(), PdfiumError> {
+        self.invalidate_pages();
         let (orientation, units, device_scale, size) = {
             let lock = self.data.lock();
             (lock.orientation, lock.units, lock.device_scale, lock.size)
@@ -1166,6 +1386,7 @@ impl<'a> PdfNativeDocument<'a> {
     }
 
     pub fn delete_page(&mut self, index: u32) {
+        self.invalidate_pages();
         let count = self.document.pages().len() as u32;
         if let Some(count) = count.checked_sub(1) {
             if index <= count {
@@ -1181,7 +1402,10 @@ impl<'a> PdfNativeDocument<'a> {
         let count = self.document.pages().len() as u32;
         if let Some(count) = count.checked_sub(1) {
             if index <= count {
-                self.data.lock().current_page = index as PdfPageIndex;
+                self.data.get_mut().current_page = index as PdfPageIndex;
+                if self.edit.get_mut().as_ref().is_some_and(|e| e.index as u32 != index) {
+                    self.close_edit_page();
+                }
             }
         }
     }
@@ -1222,6 +1446,11 @@ impl<'a> PdfNativeDocument<'a> {
         self.data.lock().stroke_color = PdfColor::new(r, g, b, a);
     }
 
+    /// Units for subsequent drawing ops.
+    pub fn set_units(&self, units: PdfNativeUnit) {
+        self.data.lock().units = units;
+    }
+
     pub fn line_width(&self) -> f32 {
         self.data.lock().line_width
     }
@@ -1238,6 +1467,32 @@ impl<'a> PdfNativeDocument<'a> {
         self.data.lock().fill_color = PdfColor::new(r, g, b, a);
     }
 
+    fn paint(
+        data: &PdfNativeDocumentData,
+        style: PdfNativeStyle,
+    ) -> (Option<PdfColor>, Option<PdfPoints>, Option<PdfColor>) {
+        let width = Some(to_points(data.line_width, data.units));
+        match style {
+            PdfNativeStyle::S => (Some(data.stroke_color), width, None),
+            PdfNativeStyle::F => (None, None, Some(data.fill_color)),
+            PdfNativeStyle::FD | PdfNativeStyle::DF => {
+                (Some(data.stroke_color), width, Some(data.fill_color))
+            }
+        }
+    }
+
+    fn add_path(&mut self, build: impl FnOnce(&PdfDocument<'a>, PdfPoints, PdfNativeUnit, (Option<PdfColor>, Option<PdfPoints>, Option<PdfColor>)) -> Result<PdfPagePathObject<'a>, PdfiumError>, style: PdfNativeStyle) -> Result<(), PdfiumError> {
+        let data = self.data.get_mut();
+        let (index, unit) = (data.current_page, data.units);
+        let paint = Self::paint(data, style);
+        let edit = Self::edit_page(&self.document, self.edit.get_mut(), &self.pages, index)?;
+        let path = build(&self.document, edit.page.height(), unit, paint)?;
+        edit.page.objects_mut().add_path_object(path)?;
+        edit.dirty = true;
+        self.modified = true;
+        Ok(())
+    }
+
     pub fn circle(
         &mut self,
         x: f32,
@@ -1245,38 +1500,20 @@ impl<'a> PdfNativeDocument<'a> {
         r: f32,
         style: PdfNativeStyle,
     ) -> Result<(), PdfiumError> {
-        let data = self.data.lock();
-        let index = data.current_page;
-        let unit = data.units;
-        let document = &mut self.document;
-        let mut page = document.pages_mut().get(index)?;
-        let (stroke_color, stroke_width, fill_color) = match style {
-            PdfNativeStyle::S => (
-                Some(data.stroke_color),
-                Some(to_points(data.line_width, data.units)),
-                None,
-            ),
-            PdfNativeStyle::F => (None, None, Some(data.fill_color)),
-            PdfNativeStyle::FD | PdfNativeStyle::DF => (
-                Some(data.stroke_color),
-                Some(to_points(data.line_width, data.units)),
-                Some(data.fill_color),
-            ),
-        };
-
-        let circle = PdfPagePathObject::new_circle_at(
-            document,
-            to_points(x, unit),
-            get_y(&page, 0., data.units) - to_points(y, unit),
-            to_points(r, unit),
-            stroke_color,
-            stroke_width,
-            fill_color,
-        )?;
-
-        page.objects_mut().add_path_object(circle)?;
-
-        Ok(())
+        self.add_path(
+            |document, top, unit, (stroke, width, fill)| {
+                PdfPagePathObject::new_circle_at(
+                    document,
+                    to_points(x, unit),
+                    top - to_points(y, unit),
+                    to_points(r, unit),
+                    stroke,
+                    width,
+                    fill,
+                )
+            },
+            style,
+        )
     }
 
     pub fn ellipse(
@@ -1287,46 +1524,25 @@ impl<'a> PdfNativeDocument<'a> {
         ry: f32,
         style: PdfNativeStyle,
     ) -> Result<(), PdfiumError> {
-        let (index, units, stroke_color, fill_color, state, line_width) = {
-            let lock = self.data.lock();
-            (
-                lock.current_page,
-                lock.units,
-                lock.stroke_color,
-                lock.fill_color,
-                lock.state,
-                lock.line_width,
-            )
-        };
-
-        let mut document = &mut self.document;
-        let mut page = document.pages_mut().get(index)?;
-        let (stroke_color, stroke_width, fill_color) = match style {
-            PdfNativeStyle::S => (Some(stroke_color), Some(to_points(line_width, units)), None),
-            PdfNativeStyle::F => (None, None, Some(fill_color)),
-            PdfNativeStyle::FD | PdfNativeStyle::DF => (
-                Some(stroke_color),
-                Some(to_points(line_width, units)),
-                Some(fill_color),
-            ),
-        };
-
-        let ellipse = PdfPagePathObject::new_ellipse_at(
-            document,
-            to_points(x, units),
-            get_y(&page, 0., units) - to_points(y, units),
-            to_points(rx, units),
-            to_points(ry, units),
-            stroke_color,
-            stroke_width,
-            fill_color,
-        )?;
-
-        page.objects_mut().add_path_object(ellipse)?;
-
-        Ok(())
+        self.add_path(
+            |document, top, unit, (stroke, width, fill)| {
+                PdfPagePathObject::new_ellipse_at(
+                    document,
+                    to_points(x, unit),
+                    top - to_points(y, unit),
+                    to_points(rx, unit),
+                    to_points(ry, unit),
+                    stroke,
+                    width,
+                    fill,
+                )
+            },
+            style,
+        )
     }
 
+    /// Draws `text` with its first baseline at `y`. Lines break at `\n` and, when `max_width` is
+    /// set, between words; each line advances by font size × `line_height_factor`.
     pub fn add_text(
         &mut self,
         text: &str,
@@ -1334,71 +1550,106 @@ impl<'a> PdfNativeDocument<'a> {
         y: f32,
         options: PdfNativeTextOptions,
     ) -> Result<(), PdfiumError> {
-        let document = &mut self.document;
-
-        let (index, font_size, color, font, units, state) = {
-            let mut lock = self.data.lock();
-
-            if lock.font.token.is_none() {
-                lock.font.load_token(document)
+        let (index, font_size, color, font, units) = {
+            let document = &mut self.document;
+            let data = self.data.get_mut();
+            data.last_text.clear();
+            if data.font.token.is_none() {
+                data.font.load_token(document)
             }
-
+            let font = match data.font.token {
+                Some(token) => token,
+                None => document.fonts_mut().helvetica(),
+            };
             (
-                lock.current_page,
-                PdfPoints::new(lock.font_size),
-                lock.text_color,
-                lock.font.token.unwrap_or(document.fonts_mut().helvetica()),
-                lock.units,
-                lock.state,
+                data.current_page,
+                PdfPoints::new(data.font_size),
+                data.text_color,
+                font,
+                data.units,
             )
         };
 
-        if options.align == PdfNativeTextAlignment::Justify {
-            let mut page = document.pages_mut().get(index)?;
-            let x = to_points(x, units);
-            let y = get_y(&page, y, units);
-            let _ = Self::draw_justified_text(
-                document,
-                page.objects_mut(),
-                font,
-                font_size,
-                text,
-                x,
-                y,
-                to_points(options.max_width as f32, units),
-            )?;
-            return Ok(());
-        }
-
-        let font_data = document
-            .fonts_mut()
+        let Some((ascent, descent)) = self
+            .document
+            .fonts()
             .get(font)
-            .and_then(|font| Some((font.ascent(font_size).ok()?, font.descent(font_size).ok()?)));
+            .and_then(|font| Some((font.ascent(font_size).ok()?, font.descent(font_size).ok()?)))
+        else {
+            return Ok(());
+        };
 
-        if let Some((ascent, descent)) = font_data {
-            let mut page = document.pages_mut().get(index)?;
+        let max_width = to_points(options.max_width as f32, units);
+        let factor = if options.line_height_factor > 0. {
+            options.line_height_factor
+        } else {
+            1.15
+        };
+        let line_height = font_size * factor;
+        let lines = wrap_text_lines(&self.document, font, font_size, text, max_width)?;
 
-            let mut text_object = PdfPageTextObject::new(document, text, font, font_size)?;
+        // Unit step from one line to the next, in page space.
+        let (step_x, step_y) = match options.angle.kind {
+            PdfNativeRotationOrMatrixKind::Rotation => {
+                let radians = unsafe { options.angle.data.rotation }.to_radians();
+                let (sin, cos) = radians.sin_cos();
+                match options.rotation_direction {
+                    PdfNativeRotationDirection::CCW => (sin, -cos),
+                    PdfNativeRotationDirection::CW => (-sin, -cos),
+                }
+            }
+            PdfNativeRotationOrMatrixKind::Matrix => {
+                let m = unsafe { options.angle.data.matrix };
+                (-m[2], -m[3])
+            }
+        };
 
-            let x = to_points(x, units);
-            let y = get_y(&page, y, units);
+        let edit = Self::edit_page(&self.document, self.edit.get_mut(), &self.pages, index)?;
+        let x = to_points(x, units);
+        let y = edit.page.height() - to_points(y, units);
+        let bounds = &mut self.data.get_mut().last_text;
+
+        for (i, (line, paragraph_end)) in lines.iter().enumerate() {
+            let advance = line_height * i as f32;
+            let line_x = x + advance * step_x;
+            let line_y = y + advance * step_y;
+
+            if options.align == PdfNativeTextAlignment::Justify
+                && !paragraph_end
+                && max_width > PdfPoints::ZERO
+            {
+                let rect = Self::draw_justified_line(
+                    &self.document,
+                    edit.page.objects_mut(),
+                    font,
+                    font_size,
+                    color,
+                    line,
+                    line_x,
+                    line_y,
+                    max_width,
+                )?;
+                bounds.extend(rect);
+                continue;
+            }
+
+            let mut text_object = PdfPageTextObject::new(&self.document, line, font, font_size)?;
             let width = text_object.width()?;
             let height = text_object.height()?;
 
             let x_aligned = match options.align {
-                PdfNativeTextAlignment::Left => x,
-                PdfNativeTextAlignment::Center => x - width / 2.0,
-                PdfNativeTextAlignment::Right => x - width,
-                PdfNativeTextAlignment::Justify => x,
+                PdfNativeTextAlignment::Left | PdfNativeTextAlignment::Justify => line_x,
+                PdfNativeTextAlignment::Center => line_x - width / 2.0,
+                PdfNativeTextAlignment::Right => line_x - width,
             };
 
             let y_aligned = match options.baseline {
-                PdfNativeTextBaseline::Alphabetic => y,
-                PdfNativeTextBaseline::Top => y - ascent,
-                PdfNativeTextBaseline::Middle => y - (height / 2.0),
-                PdfNativeTextBaseline::Bottom => y - height,
-                PdfNativeTextBaseline::Ideographic => y - (descent * 0.8),
-                PdfNativeTextBaseline::Hanging => y - (ascent * 0.8),
+                PdfNativeTextBaseline::Alphabetic => line_y,
+                PdfNativeTextBaseline::Top => line_y - ascent,
+                PdfNativeTextBaseline::Middle => line_y - (height / 2.0),
+                PdfNativeTextBaseline::Bottom => line_y - height,
+                PdfNativeTextBaseline::Ideographic => line_y - (descent * 0.8),
+                PdfNativeTextBaseline::Hanging => line_y - (ascent * 0.8),
             };
 
             unsafe {
@@ -1437,69 +1688,65 @@ impl<'a> PdfNativeDocument<'a> {
 
             text_object.translate(x_aligned, y_aligned)?;
             text_object.set_fill_color(color)?;
-            page.objects_mut().add_text_object(text_object)?;
+            if let Ok(quad) = text_object.bounds() {
+                bounds.push(quad_rect(&quad));
+            }
+            edit.page.objects_mut().add_text_object(text_object)?;
         }
+        edit.dirty = true;
+        self.modified = true;
 
         Ok(())
     }
 
-    fn draw_justified_text(
+    /// Spreads the words of `line` across `max_width`; returns the union of the word bounds.
+    fn draw_justified_line(
         document: &PdfDocument<'a>,
         objects: &mut PdfPageObjects<'a>,
         font: PdfFontToken,
         font_size: PdfPoints,
-        text: &str,
+        color: PdfColor,
+        line: &str,
         x: PdfPoints,
         y: PdfPoints,
         max_width: PdfPoints,
-    ) -> Result<(), PdfiumError> {
-        let words: Vec<&str> = text.split_whitespace().collect();
-        let gaps = words.len().saturating_sub(1);
-
-        if gaps == 0 || max_width <= PdfPoints::ZERO {
-            let mut object = PdfPageTextObject::new(document, text, font, font_size)?;
-            object.translate(x, y)?;
-            let _ = objects.add_text_object(object)?;
-            return Ok(());
+    ) -> Result<Option<PdfNativeRect>, PdfiumError> {
+        let gaps = line.split_whitespace().count().saturating_sub(1);
+        let mut measure = PdfPageTextObject::new(document, "", font, font_size)?;
+        let mut total = PdfPoints::ZERO;
+        for word in line.split_whitespace() {
+            measure.set_text(word)?;
+            total += measure.width()?;
         }
+        let extra = if gaps > 0 {
+            (max_width - total) / gaps as f32
+        } else {
+            PdfPoints::ZERO
+        };
 
-        let mut measure_obj = PdfPageTextObject::new(document, "", font, font_size)?;
-
-        let mut width_cache = HashMap::new();
-        let mut total_word_width = PdfPoints::ZERO;
-        let mut word_widths = Vec::with_capacity(words.len());
-
-        for &word in &words {
-            let width = *width_cache.entry(word).or_insert_with(|| {
-                measure_obj
-                    .set_text(word)
-                    .and_then(|_| {
-                        let b = measure_obj.bounds()?;
-                        Ok(b.right() - b.left())
-                    })
-                    .unwrap_or(PdfPoints::ZERO)
-            });
-
-            word_widths.push(width);
-            total_word_width += width;
-        }
-
-        let extra_space = (max_width - total_word_width) / gaps as f32;
-
-        let mut cursor_x = x;
-        for (i, &word) in words.iter().enumerate() {
+        let mut union: Option<PdfNativeRect> = None;
+        let mut cursor = x;
+        for word in line.split_whitespace() {
             let mut object = PdfPageTextObject::new(document, word, font, font_size)?;
-            object.translate(cursor_x, y)?;
-
-            objects.add_text_object(object)?;
-
-            cursor_x += word_widths[i];
-            if i < gaps {
-                cursor_x += extra_space;
+            let width = object.width()?;
+            object.translate(cursor, y)?;
+            object.set_fill_color(color)?;
+            if let Ok(quad) = object.bounds() {
+                let rect = quad_rect(&quad);
+                union = Some(match union {
+                    Some(u) => PdfNativeRect::new(
+                        u.left.min(rect.left),
+                        u.top.max(rect.top),
+                        u.right.max(rect.right),
+                        u.bottom.min(rect.bottom),
+                    ),
+                    None => rect,
+                });
             }
+            objects.add_text_object(object)?;
+            cursor += width + extra;
         }
-
-        Ok(())
+        Ok(union)
     }
 
     pub fn add_pdf_image(
@@ -1510,65 +1757,34 @@ impl<'a> PdfNativeDocument<'a> {
         width: Option<f32>,
         height: Option<f32>,
     ) -> Result<(), PdfiumError> {
-        let (scale, index, units, state) = {
-            let lock = self.data.lock();
-            (lock.device_scale, lock.current_page, lock.units, lock.state)
+        let (scale, index, units) = {
+            let data = self.data.get_mut();
+            (data.device_scale, data.current_page, data.units)
         };
-        let document = &mut self.document;
-        let mut page = document.pages_mut().get(index)?;
-        let y = get_y(&page, y, units);
-
         let dimensions = image.dimensions();
-        let mut object = PdfPageImageObject::new(document)?;
+        let mut object = PdfPageImageObject::new(&self.document)?;
         object.set_bitmap(&image.bitmap()?)?;
         let image_width = object.width()?;
         let image_height = object.height()?;
-        let width = width
-            .map(|v| to_points(v, units))
-            .or_else(|| Some(
-                PdfPoints::new(dimensions.0 as f32 / scale)
-            ));
+        let aspect_ratio = image_height as f32 / image_width as f32;
 
-        let height = height
-            .map(|v| to_points(v, units))
-            .or_else(|| Some(
-                PdfPoints::new(dimensions.1 as f32 / scale)
-            ));
-
-        let mut scaled_width = dimensions.0 as f32 / scale;
-        let mut scaled_height = dimensions.1 as f32 / scale;
-        match (width, height) {
-            (Some(width), Some(height)) => {
-                scaled_height = height.value;
-                scaled_width = width.value;
-                object.scale(width.value, height.value)?;
-            }
-            (Some(width), None) => {
-                let aspect_ratio = image_height as f32 / image_width as f32;
-
-                let height = width * aspect_ratio;
-
-                scaled_height = height.value;
-                scaled_width = width.value;
-
-                object.scale(width.value, height.value)?;
-            }
-            (None, Some(height)) => {
-                let aspect_ratio = image_height as f32 / image_width as f32;
-
-                let width = height / aspect_ratio;
-
-                scaled_height = height.value;
-                scaled_width = width.value;
-
-                object.scale(width.value, height.value)?;
-            }
-            (None, None) => {}
+        let (scaled_width, scaled_height) = match (
+            width.map(|v| to_points(v, units).value),
+            height.map(|v| to_points(v, units).value),
+        ) {
+            (Some(width), Some(height)) => (width, height),
+            (Some(width), None) => (width, width * aspect_ratio),
+            (None, Some(height)) => (height / aspect_ratio, height),
+            (None, None) => (dimensions.0 as f32 / scale, dimensions.1 as f32 / scale),
         };
+        object.scale(scaled_width, scaled_height)?;
 
-        let _ = object.translate(to_points(x, units), y - PdfPoints::new(scaled_height))?;
-
-        page.objects_mut().add_image_object(object)?;
+        let edit = Self::edit_page(&self.document, self.edit.get_mut(), &self.pages, index)?;
+        let top = edit.page.height() - to_points(y, units);
+        object.translate(to_points(x, units), top - PdfPoints::new(scaled_height))?;
+        edit.page.objects_mut().add_image_object(object)?;
+        edit.dirty = true;
+        self.modified = true;
 
         Ok(())
     }
@@ -1611,11 +1827,8 @@ impl<'a> PdfNativeDocument<'a> {
             let data = self.data.lock();
             (data.current_page, data.units)
         };
-        self.document
-            .pages()
-            .get(index)
-            .map(|value| to_unit(value.width(), unit))
-            .unwrap_or_default()
+        self.page_size(index as u32)
+            .map_or(0., |size| to_unit(PdfPoints::new(size.width), unit))
     }
 
     pub fn current_page_height(&self) -> f32 {
@@ -1623,58 +1836,30 @@ impl<'a> PdfNativeDocument<'a> {
             let data = self.data.lock();
             (data.current_page, data.units)
         };
-        self.document
-            .pages()
-            .get(index)
-            .map(|value| to_unit(value.height(), unit))
-            .unwrap_or_default()
+        self.page_size(index as u32)
+            .map_or(0., |size| to_unit(PdfPoints::new(size.height), unit))
     }
 
     pub fn page_height_px(&self, index: c_int, density: f32) -> f32 {
-        PdfPageIndex::try_from(index)
-            .map_err(|_| PdfiumError::PageIndexOutOfBounds)
-            .map_or(0., |index| {
-                self.document
-                    .pages()
-                    .get(index)
-                    .map(|page| page.height().value * density)
-                    .unwrap_or_default()
-            })
+        self.page_height_point(index) * density
     }
     pub fn page_width_px(&self, index: c_int, density: f32) -> f32 {
-        PdfPageIndex::try_from(index)
-            .map_err(|_| PdfiumError::PageIndexOutOfBounds)
-            .map_or(0., |index| {
-                self.document
-                    .pages()
-                    .get(index)
-                    .map(|page| page.width().value * density)
-                    .unwrap_or_default()
-            })
+        self.page_width_point(index) * density
     }
     pub fn page_height_point(&self, index: c_int) -> f32 {
-        PdfPageIndex::try_from(index)
-            .map_err(|_| PdfiumError::PageIndexOutOfBounds)
-            .map_or(0., |index| {
-                self.document
-                    .pages()
-                    .get(index)
-                    .map(|page| page.height().value)
-                    .unwrap_or_default()
-            })
+        u32::try_from(index)
+            .ok()
+            .and_then(|index| self.page_size(index))
+            .map_or(0., |size| size.height)
     }
     pub fn page_width_point(&self, index: c_int) -> f32 {
-        PdfPageIndex::try_from(index)
-            .map_err(|_| PdfiumError::PageIndexOutOfBounds)
-            .map_or(0., |index| {
-                self.document
-                    .pages()
-                    .get(index)
-                    .map(|page| page.width().value)
-                    .unwrap_or_default()
-            })
+        u32::try_from(index)
+            .ok()
+            .and_then(|index| self.page_size(index))
+            .map_or(0., |size| size.width)
     }
 
+    /// `(x, y)` is the top-left corner; the rect extends right and down.
     pub fn rect(
         &mut self,
         x: f32,
@@ -1683,47 +1868,28 @@ impl<'a> PdfNativeDocument<'a> {
         height: f32,
         style: PdfNativeStyle,
     ) -> Result<(), PdfiumError> {
-        let data = self.data.lock();
-        let index = data.current_page;
-        let unit = data.units;
-        let document = &mut self.document;
-        let mut page = document.pages_mut().get(index)?;
-        let (stroke_color, stroke_width, fill_color) = match style {
-            PdfNativeStyle::S => (
-                Some(data.stroke_color),
-                Some(to_points(data.line_width, data.units)),
-                None,
-            ),
-            PdfNativeStyle::F => (None, None, Some(data.fill_color)),
-            PdfNativeStyle::FD | PdfNativeStyle::DF => (
-                Some(data.stroke_color),
-                Some(to_points(data.line_width, data.units)),
-                Some(data.fill_color),
-            ),
-        };
-
-        let x = to_points(x, unit);
-        let y = get_y(&page, 0., data.units) - to_points(y, unit);
-        let width = to_points(width, unit);
-        let height = to_points(height, unit);
-        let rect = PdfPagePathObject::new_rect(
-            document,
-            PdfRect::new(
-                PdfPoints::from(y),
-                PdfPoints::from(x),
-                PdfPoints::from(y + height),
-                PdfPoints::from(x + width),
-            ),
-            stroke_color,
-            stroke_width,
-            fill_color,
-        )?;
-
-        page.objects_mut().add_path_object(rect)?;
-
-        Ok(())
+        self.add_path(
+            |document, top, unit, (stroke, line, fill)| {
+                let left = to_points(x, unit);
+                let top = top - to_points(y, unit);
+                PdfPagePathObject::new_rect(
+                    document,
+                    PdfRect::new(
+                        top - to_points(height, unit),
+                        left,
+                        top,
+                        left + to_points(width, unit),
+                    ),
+                    stroke,
+                    line,
+                    fill,
+                )
+            },
+            style,
+        )
     }
 
+    /// `(x, y)` is the top-left corner of the bounding box.
     pub fn rounded_rect(
         &mut self,
         x: f32,
@@ -1735,100 +1901,68 @@ impl<'a> PdfNativeDocument<'a> {
         style: PdfNativeStyle,
     ) -> Result<(), PdfiumError> {
         if rx <= 0. || ry <= 0. {
-            return Ok(());
+            return self.rect(x, y, width, height, style);
         }
-        let data = self.data.lock();
-        let index = data.current_page;
-        let unit = data.units;
-        let document = &mut self.document;
-        let mut page = document.pages_mut().get(index)?;
-        let (stroke_color, stroke_width, fill_color) = match style {
-            PdfNativeStyle::S => (
-                Some(data.stroke_color),
-                Some(to_points(data.line_width, data.units)),
-                None,
-            ),
-            PdfNativeStyle::F => (None, None, Some(data.fill_color)),
-            PdfNativeStyle::FD | PdfNativeStyle::DF => (
-                Some(data.stroke_color),
-                Some(to_points(data.line_width, data.units)),
-                Some(data.fill_color),
-            ),
-        };
+        self.add_path(
+            |document, top, unit, (stroke, line, fill)| {
+                let mut path = PdfPagePathObject::new(
+                    document,
+                    PdfPoints::ZERO,
+                    PdfPoints::ZERO,
+                    stroke,
+                    line,
+                    fill,
+                )?;
 
-        let mut path = PdfPagePathObject::new(
-            document,
-            PdfPoints::ZERO,
-            PdfPoints::ZERO,
-            stroke_color,
-            stroke_width,
-            fill_color,
-        )?;
+                let width = to_points(width, unit);
+                let height = to_points(height, unit);
+                let x = to_points(x, unit);
+                let y = top - to_points(y, unit) - height;
+                let rx = to_points(rx, unit).min(width / 2.0);
+                let ry = to_points(ry, unit).min(height / 2.0);
 
-        let x = to_points(x, unit);
-        let y = get_y(&page, y, data.units);
-        let width = to_points(width, unit);
-        let height = to_points(height, unit);
-        let rx = to_points(rx, unit);
-        let ry = to_points(ry, unit);
+                let ox = rx * BEZIER_KAPPA;
+                let oy = ry * BEZIER_KAPPA;
 
-        let rx = rx.min(width / 2.0);
-        let ry = ry.min(height / 2.0);
-
-        let ox = rx * BEZIER_KAPPA;
-        let oy = ry * BEZIER_KAPPA;
-
-        path.move_to(x + rx, y)?;
-
-        path.line_to(x + width - rx, y)?;
-
-        path.bezier_to(
-            x + width - rx + ox,
-            y,
-            x + width,
-            y + ry - oy,
-            x + width,
-            y + ry,
-        )?;
-
-        path.line_to(x + width, y + height - ry)?;
-
-        path.bezier_to(
-            x + width,
-            y + height - ry + oy,
-            x + width - rx + ox,
-            y + height,
-            x + width - rx,
-            y + height,
-        )?;
-
-        path.line_to(x + rx, y + height)?;
-
-        path.bezier_to(
-            x + rx - ox,
-            y + height,
-            x,
-            y + height - ry + oy,
-            x,
-            y + height - ry,
-        )?;
-
-        path.line_to(x, y + ry)?;
-
-        path.bezier_to(x, y + ry - oy, x + rx - ox, y, x + rx, y)?;
-
-        path.close_path()?;
-
-        page.objects_mut().add_path_object(path)?;
-
-        Ok(())
+                path.move_to(x + rx, y)?;
+                path.line_to(x + width - rx, y)?;
+                path.bezier_to(
+                    x + width - rx + ox,
+                    y,
+                    x + width,
+                    y + ry - oy,
+                    x + width,
+                    y + ry,
+                )?;
+                path.line_to(x + width, y + height - ry)?;
+                path.bezier_to(
+                    x + width,
+                    y + height - ry + oy,
+                    x + width - rx + ox,
+                    y + height,
+                    x + width - rx,
+                    y + height,
+                )?;
+                path.line_to(x + rx, y + height)?;
+                path.bezier_to(
+                    x + rx - ox,
+                    y + height,
+                    x,
+                    y + height - ry + oy,
+                    x,
+                    y + height - ry,
+                )?;
+                path.line_to(x, y + ry)?;
+                path.bezier_to(x, y + ry - oy, x + rx - ox, y, x + rx, y)?;
+                path.close_path()?;
+                Ok(path)
+            },
+            style,
+        )
     }
 
     pub fn table(&mut self, options: &PdfTable) -> Result<(PdfPoints, PdfPoints), PdfiumError> {
-        // let mut data = self.data.lock();
-        // let index = data.current_page;
-        // let document = &mut self.document;
-        // let page = document.pages_mut().get(index)?;
+        self.invalidate_pages();
         draw_table(self, options)
     }
 
@@ -1841,9 +1975,10 @@ impl<'a> PdfNativeDocument<'a> {
         y: i32,
         width: i32,
         height: i32,
-        scale: f32, // Zoom level
+        scale: f32,
         buffer: &mut [u8],
     ) -> Result<(), PdfiumError> {
+        self.commit_edits(Some(index as u32));
         let pages = self.document.pages();
         let index = PdfPageIndex::try_from(index).map_err(|_| PdfiumError::PageIndexOutOfBounds)?;
         let page = pages.get(index)?;
@@ -1876,21 +2011,19 @@ impl<'a> PdfNativeDocument<'a> {
             config = config.set_reverse_byte_order(false);
         }
 
-        let mut bitmap = unsafe {
-            PdfBitmap::from_bytes(
-                viewport_width,
-                viewport_height,
-                PdfBitmapFormat::default(),
-                buffer,
-                self.pdf_.pdf.bindings(),
-            )?
-        };
+        let mut bitmap = PdfBitmap::from_bytes(
+            viewport_width,
+            viewport_height,
+            PdfBitmapFormat::default(),
+            buffer,
+        )?;
 
         page.render_into_bitmap_with_config(&mut bitmap, &config)?;
         Ok(())
     }
 
     pub fn render(&self, index: c_int, width: i32, height: i32, buffer: &mut [u8]) {
+        self.commit_edits(Some(index as u32));
         if let Ok(page) = PdfPageIndex::try_from(index)
             .map_err(|_| PdfiumError::PageIndexOutOfBounds)
             .and_then(|index| self.document.pages().get(index))
@@ -1906,15 +2039,12 @@ impl<'a> PdfNativeDocument<'a> {
                 config = config.set_reverse_byte_order(false);
             }
 
-            let bitmap = unsafe {
-                PdfBitmap::from_bytes(
-                    width,
-                    height,
-                    PdfBitmapFormat::default(),
-                    buffer,
-                    self.pdf_.pdf.bindings(),
-                )
-            };
+            let bitmap = PdfBitmap::from_bytes(
+                width,
+                height,
+                PdfBitmapFormat::default(),
+                buffer,
+            );
 
             if let Ok(mut bitmap) = bitmap {
                 let _ = page.render_into_bitmap_with_config(&mut bitmap, &config);
@@ -1930,6 +2060,7 @@ impl<'a> PdfNativeDocument<'a> {
         flip_vertical: bool,
         flip_horizontal: bool,
     ) -> Result<(u32, u32, Vec<u8>), PdfiumError> {
+        self.commit_edits(Some(index as u32));
         let pages = self.document.pages();
         let index = PdfPageIndex::try_from(index).map_err(|_| PdfiumError::PageIndexOutOfBounds)?;
         let page = pages.get(index)?;
@@ -1956,15 +2087,12 @@ impl<'a> PdfNativeDocument<'a> {
         let mut buffer = vec![255_u8; width as usize * height as usize * 4];
 
         {
-            let bitmap = unsafe {
-                PdfBitmap::from_bytes(
-                    width,
-                    height,
-                    PdfBitmapFormat::default(),
-                    buffer.as_mut_slice(),
-                    self.pdf_.pdf.bindings(),
-                )
-            };
+            let bitmap = PdfBitmap::from_bytes(
+                width,
+                height,
+                PdfBitmapFormat::default(),
+                buffer.as_mut_slice(),
+            );
 
             if let Ok(mut bitmap) = bitmap {
                 let _ = page.render_into_bitmap_with_config(&mut bitmap, &config);
@@ -1982,6 +2110,7 @@ impl<'a> PdfNativeDocument<'a> {
         flip_vertical: bool,
         flip_horizontal: bool,
     ) -> Result<Vec<(u32, u32, Vec<u8>)>, PdfiumError> {
+        self.commit_edits(None);
         let pages = self.document.pages();
 
         let page_indices: Result<Vec<PdfPageIndex>, PdfiumError> = indices
@@ -2018,15 +2147,12 @@ impl<'a> PdfNativeDocument<'a> {
                 let mut buffer = vec![255_u8; width as usize * height as usize * 4];
 
                 {
-                    let bitmap = unsafe {
-                        PdfBitmap::from_bytes(
-                            width,
-                            height,
-                            PdfBitmapFormat::default(),
-                            buffer.as_mut_slice(),
-                            self.pdf_.pdf.bindings(),
-                        )
-                    };
+                    let bitmap = PdfBitmap::from_bytes(
+                        width,
+                        height,
+                        PdfBitmapFormat::default(),
+                        buffer.as_mut_slice(),
+                    );
 
                     if let Ok(mut bitmap) = bitmap {
                         let _ = page.render_into_bitmap_with_config(&mut bitmap, &config);
@@ -2051,6 +2177,7 @@ impl<'a> PdfNativeDocument<'a> {
         height: f32,
         buffer: &mut [u8],
     ) -> Result<(), PdfiumError> {
+        self.commit_edits(Some(index as u32));
         let pages = self.document.pages();
         let index = PdfPageIndex::try_from(index).map_err(|_| PdfiumError::PageIndexOutOfBounds)?;
         let page = pages.get(index)?;
@@ -2079,15 +2206,12 @@ impl<'a> PdfNativeDocument<'a> {
             config = config.set_reverse_byte_order(false);
         }
 
-        let mut bitmap = unsafe {
-            PdfBitmap::from_bytes(
-                px_width,
-                px_height,
-                PdfBitmapFormat::default(),
-                buffer,
-                self.pdf_.pdf.bindings(),
-            )?
-        };
+        let mut bitmap = PdfBitmap::from_bytes(
+            px_width,
+            px_height,
+            PdfBitmapFormat::default(),
+            buffer,
+        )?;
 
         page.render_into_bitmap_with_config(&mut bitmap, &config)?;
         Ok(())
@@ -2107,6 +2231,7 @@ impl<'a> PdfNativeDocument<'a> {
         flip_vertical: bool,
         flip_horizontal: bool,
     ) -> Result<(u32, u32, Vec<u8>), PdfiumError> {
+        self.commit_edits(Some(index as u32));
         let pages = self.document.pages();
         let index = PdfPageIndex::try_from(index).map_err(|_| PdfiumError::PageIndexOutOfBounds)?;
         let page = pages.get(index)?;
@@ -2164,15 +2289,12 @@ impl<'a> PdfNativeDocument<'a> {
         }
 
         {
-            let mut bitmap = unsafe {
-                PdfBitmap::from_bytes(
-                    px_width,
-                    px_height,
-                    PdfBitmapFormat::default(),
-                    buffer.as_mut_slice(),
-                    self.pdf_.pdf.bindings(),
-                )?
-            };
+            let mut bitmap = PdfBitmap::from_bytes(
+                px_width,
+                px_height,
+                PdfBitmapFormat::default(),
+                buffer.as_mut_slice(),
+            )?;
 
             page.render_into_bitmap_with_config(&mut bitmap, &config)?;
         }
@@ -2194,6 +2316,7 @@ impl<'a> PdfNativeDocument<'a> {
         flip_vertical: bool,
         flip_horizontal: bool,
     ) -> Result<Vec<(u32, u32, Vec<u8>)>, PdfiumError> {
+        self.commit_edits(None);
         let pages = self.document.pages();
 
         let page_indices: Result<Vec<PdfPageIndex>, PdfiumError> = indices
@@ -2261,15 +2384,12 @@ impl<'a> PdfNativeDocument<'a> {
                 }
 
                 {
-                    let mut bitmap = unsafe {
-                        PdfBitmap::from_bytes(
-                            px_width,
-                            px_height,
-                            PdfBitmapFormat::default(),
-                            buffer.as_mut_slice(),
-                            self.pdf_.pdf.bindings(),
-                        )?
-                    };
+                    let mut bitmap = PdfBitmap::from_bytes(
+                        px_width,
+                        px_height,
+                        PdfBitmapFormat::default(),
+                        buffer.as_mut_slice(),
+                    )?;
 
                     page.render_into_bitmap_with_config(&mut bitmap, &config)?;
                 }
@@ -2290,6 +2410,7 @@ impl<'a> PdfNativeDocument<'a> {
         row: u32,
         column: u32,
     ) -> Result<(u32, u32, Vec<u8>), PdfiumError> {
+        self.commit_edits(Some(index as u32));
         let pages = self.document.pages();
         let index = PdfPageIndex::try_from(index).map_err(|_| PdfiumError::PageIndexOutOfBounds)?;
         let page = pages.get(index)?;
@@ -2297,7 +2418,6 @@ impl<'a> PdfNativeDocument<'a> {
         let page_width = page.width().value;
         let page_height = page.height().value;
 
-        // Step 1: Convert tile position (row, column) into viewport space
         let x = column as f32 * tile_width as f32;
         let y = row as f32 * tile_height as f32;
 
@@ -2305,7 +2425,6 @@ impl<'a> PdfNativeDocument<'a> {
         let width = (viewport_width - x).max(0.0).min(tile_width as f32);
         let height = (viewport_height - y).max(0.0).min(tile_height as f32);
 
-        // Step 2: Convert from viewport space to PDF coordinates
         let pdf_scale_x = page_width / viewport_width;
         let pdf_scale_y = page_height / viewport_height;
 
@@ -2316,7 +2435,7 @@ impl<'a> PdfNativeDocument<'a> {
         let pdf_width = width * pdf_scale_x;
         let pdf_height = height * pdf_scale_y;
 
-        // Step 3: Convert to pixel size (include device scale, ceil to avoid gaps; ensure at least 1px)
+        // Ceil to avoid gaps between tiles; at least 1px.
         let device_scale = self.data.lock().device_scale;
         let effective_scale = scale * device_scale;
         let px_width = ((pdf_width * effective_scale).ceil() as i32).max(1);
@@ -2324,14 +2443,13 @@ impl<'a> PdfNativeDocument<'a> {
 
         let mut buffer = vec![255_u8; (px_width * px_height * 4) as usize];
 
-        // Step 4: Build the transform
         let transform = PdfMatrix::new(
-            effective_scale, // scaleX
+            effective_scale,
             0.0,
             0.0,
-            effective_scale,          // scaleY
-            -pdf_x * effective_scale, // translateX
-            -pdf_y * effective_scale, // translateY
+            effective_scale,
+            -pdf_x * effective_scale,
+            -pdf_y * effective_scale,
         );
 
         let mut config = PdfRenderConfig::default()
@@ -2348,15 +2466,12 @@ impl<'a> PdfNativeDocument<'a> {
         }
 
         {
-            let mut bitmap = unsafe {
-                PdfBitmap::from_bytes(
-                    px_width,
-                    px_height,
-                    PdfBitmapFormat::default(),
-                    buffer.as_mut_slice(),
-                    self.pdf_.pdf.bindings(),
-                )?
-            };
+            let mut bitmap = PdfBitmap::from_bytes(
+                px_width,
+                px_height,
+                PdfBitmapFormat::default(),
+                buffer.as_mut_slice(),
+            )?;
 
             page.render_into_bitmap_with_config(&mut bitmap, &config)?;
         }
@@ -2364,13 +2479,9 @@ impl<'a> PdfNativeDocument<'a> {
         Ok((px_width as u32, px_height as u32, buffer))
     }
 
-    /// Renders a tile given a viewport-space offset (top-left origin) and size.
-    ///
-    /// Parameters:
-    /// - viewport_width/height: logical viewport/canvas size that the offset+size are based on (typically the page size in PDF units).
-    /// - scale: zoom factor to apply (will be multiplied by device scale internally).
-    /// - x, y: top-left offset of the tile within the viewport (top-left origin).
-    /// - width, height: size of the tile within the viewport.
+    /// Renders a tile at viewport-space `x`/`y`/`width`/`height` (top-left origin), where
+    /// `viewport_width`/`viewport_height` is the logical size they are measured in, typically the
+    /// page size in PDF units.
     pub fn render_with_viewport_offset_and_size_to_buffer(
         &self,
         index: c_int,
@@ -2382,6 +2493,7 @@ impl<'a> PdfNativeDocument<'a> {
         width: f32,
         height: f32,
     ) -> Result<(u32, u32, Vec<u8>), PdfiumError> {
+        self.commit_edits(Some(index as u32));
         let pages = self.document.pages();
         let index = PdfPageIndex::try_from(index).map_err(|_| PdfiumError::PageIndexOutOfBounds)?;
         let page = pages.get(index)?;
@@ -2399,22 +2511,18 @@ impl<'a> PdfNativeDocument<'a> {
         let pdf_width = width * pdf_scale_x;
         let pdf_height = height * pdf_scale_y;
 
-        // Convert to pixel size using effective scale (zoom * device scale)
-        let device_scale = self.data.lock().device_scale;
-        let effective_scale = scale; //* device_scale;
-        let px_width = ((pdf_width * effective_scale).ceil() as i32).max(1);
-        let px_height = ((pdf_height * effective_scale).ceil() as i32).max(1);
+        let px_width = ((pdf_width * scale).ceil() as i32).max(1);
+        let px_height = ((pdf_height * scale).ceil() as i32).max(1);
 
         let mut buffer = vec![255_u8; (px_width * px_height * 4) as usize];
 
-        // Build transform to render the requested rect into the pixel buffer
         let transform = PdfMatrix::new(
-            effective_scale,
+            scale,
             0.0,
             0.0,
-            effective_scale,
-            -pdf_x * effective_scale,
-            -pdf_y * effective_scale,
+            scale,
+            -pdf_x * scale,
+            -pdf_y * scale,
         );
 
         let mut config = PdfRenderConfig::default()
@@ -2431,15 +2539,12 @@ impl<'a> PdfNativeDocument<'a> {
         }
 
         {
-            let mut bitmap = unsafe {
-                PdfBitmap::from_bytes(
-                    px_width,
-                    px_height,
-                    PdfBitmapFormat::default(),
-                    buffer.as_mut_slice(),
-                    self.pdf_.pdf.bindings(),
-                )?
-            };
+            let mut bitmap = PdfBitmap::from_bytes(
+                px_width,
+                px_height,
+                PdfBitmapFormat::default(),
+                buffer.as_mut_slice(),
+            )?;
 
             page.render_into_bitmap_with_config(&mut bitmap, &config)?;
         }

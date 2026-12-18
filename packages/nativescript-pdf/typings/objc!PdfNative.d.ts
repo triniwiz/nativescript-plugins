@@ -97,43 +97,6 @@ declare const enum CVerticalAlign {
 	Bottom = 2,
 }
 
-declare class LDOTiledView extends UIView {
-	static alloc(): LDOTiledView; // inherited from NSObject
-
-	static appearance(): LDOTiledView; // inherited from UIAppearance
-
-	/**
-	 * @since 8.0
-	 */
-	static appearanceForTraitCollection(trait: UITraitCollection): LDOTiledView; // inherited from UIAppearance
-
-	/**
-	 * @since 8.0
-	 * @deprecated 9.0
-	 */
-	static appearanceForTraitCollectionWhenContainedIn(trait: UITraitCollection, ContainerClass: typeof NSObject): LDOTiledView; // inherited from UIAppearance
-
-	/**
-	 * @since 9.0
-	 */
-	static appearanceForTraitCollectionWhenContainedInInstancesOfClasses(trait: UITraitCollection, containerTypes: NSArray<typeof NSObject> | (typeof NSObject)[]): LDOTiledView; // inherited from UIAppearance
-
-	/**
-	 * @since 5.0
-	 * @deprecated 9.0
-	 */
-	static appearanceWhenContainedIn(ContainerClass: typeof NSObject): LDOTiledView; // inherited from UIAppearance
-
-	/**
-	 * @since 9.0
-	 */
-	static appearanceWhenContainedInInstancesOfClasses(containerTypes: NSArray<typeof NSObject> | (typeof NSObject)[]): LDOTiledView; // inherited from UIAppearance
-
-	static layerClass(): typeof NSObject;
-
-	static new(): LDOTiledView; // inherited from NSObject
-}
-
 declare class NSCPdf extends NSObject {
 	static alloc(): NSCPdf; // inherited from NSObject
 
@@ -141,9 +104,49 @@ declare class NSCPdf extends NSObject {
 
 	static readonly instance: NSCPdf;
 
+	static bufferFileThreshold: number;
+
 	loadFromBytesWithBytesPassword(bytes: NSData, password: string): NSCPdfDocument;
 
 	loadFromPathWithPathPassword(path: string, password: string): NSCPdfDocument;
+
+	openError(path: string, password: string): NSCPdfDocument;
+
+	openDataError(data: NSData, password: string): NSCPdfDocument;
+
+	openAsync(path: string, password: string, callback: (p1: NSCPdfDocument, p2: NSError) => void): void;
+
+	openDataAsync(data: NSData, password: string, callback: (p1: NSCPdfDocument, p2: NSError) => void): void;
+}
+
+declare class NSCPdfSaveOptions extends NSObject {
+	static alloc(): NSCPdfSaveOptions; // inherited from NSObject
+
+	static new(): NSCPdfSaveOptions; // inherited from NSObject
+
+	incremental: boolean;
+
+	removeSecurity: boolean;
+
+	encrypt: boolean;
+
+	userPassword: string;
+
+	ownerPassword: string;
+
+	permissions: number;
+
+	algorithm: number;
+}
+
+declare class NSCPdfSearchTask extends NSObject {
+	static alloc(): NSCPdfSearchTask; // inherited from NSObject
+
+	static new(): NSCPdfSearchTask; // inherited from NSObject
+
+	readonly isCancelled: boolean;
+
+	cancel(): void;
 }
 
 declare class NSCPdfCellHookData extends NSCPdfHookData {
@@ -283,8 +286,6 @@ declare class NSCPdfDocument extends NSObject {
 
 	rect(x: number, y: number, width: number, height: number, style: NSCPdfStyle): void;
 
-	renderTileWithViewportOffsetViewportWidthViewportHeightScaleXYWidthHeight(index: number, viewportWidth: number, viewportHeight: number, scale: number, x: number, y: number, width: number, height: number): any;
-
 	renderToBuffer(index: number, buffer: NSMutableData, width: number, height: number): void;
 
 	renderToCGContextImage(index: number, width: number, height: number, rect: CGRect, scaleX: number, scaleY: number, withScale: boolean, flipVertical: boolean, flipHorizontal: boolean): any;
@@ -312,6 +313,80 @@ declare class NSCPdfDocument extends NSObject {
 	setFontColorA(r: number, g: number, b: number, a: number): void;
 
 	table(config: NSCPdfTable): string;
+
+	units: NSCPdfUnit;
+
+	readonly pageCount: number;
+
+	readonly currentPageIndex: number;
+
+	readonly isEncrypted: boolean;
+
+	readonly isClosed: boolean;
+
+	readonly permissions: number;
+
+	close(): void;
+
+	openSourceCopy(): NSCPdfDocument;
+
+	setPage(index: number): void;
+
+	pageSize(index: number): CGSize;
+
+	pageRotation(index: number): number;
+
+	setPageRotation(index: number, degrees: number): boolean;
+
+	pageLabel(index: number): string;
+
+	insertPage(index: number, size: NSCPdfPagerSize, orientation: NSCPdfOrientation): boolean;
+
+	removePages(start: number, count: number): boolean;
+
+	movePages(indices: NSArray<number> | number[], destination: number): boolean;
+
+	importPages(source: NSCPdfDocument, indices: NSArray<number> | number[], insertAt: number): boolean;
+
+	extractPages(indices: NSArray<number> | number[]): NSCPdfDocument;
+
+	lastObjectBounds(): CGRect;
+
+	lastTextBounds(): NSArray<number>;
+
+	addUriLink(index: number, x: number, y: number, width: number, height: number, uri: string): boolean;
+
+	addPageLink(index: number, x: number, y: number, width: number, height: number, targetPage: number, targetX: number, targetY: number, zoom: number): boolean;
+
+	linksJson(index: number): string;
+
+	linkAt(index: number, x: number, y: number): string;
+
+	outlineJson(): string;
+
+	setOutline(titles: NSArray<string> | string[], urls: NSArray<string> | string[], depths: NSArray<number> | number[], pages: NSArray<number> | number[], coordinates: NSArray<number> | number[], open: NSArray<number> | boolean[]): boolean;
+
+	metadataJson(): string;
+
+	setMetadata(key: number, value: string): boolean;
+
+	pageText(index: number): string;
+
+	textRange(index: number, start: number, count: number): string;
+
+	search(query: string, matchCase: boolean, wholeWord: boolean, startPage: number, onBatch: (p1: NSData) => void, onDone: (p1: boolean) => void): NSCPdfSearchTask;
+
+	renderPage(index: number, width: number, height: number, annotations: boolean, forms: boolean, background: UIColor): UIImage;
+
+	renderPageAsync(index: number, width: number, height: number, annotations: boolean, forms: boolean, background: UIColor, callback: (p1: UIImage) => void): void;
+
+	saveWithOptionsError(path: string, options: NSCPdfSaveOptions): void;
+
+	saveWithOptionsAsync(path: string, options: NSCPdfSaveOptions, callback: (p1: NSError) => void): void;
+
+	outputError(options: NSCPdfSaveOptions): NSData;
+
+	outputAsync(options: NSCPdfSaveOptions, callback: (p1: NSData, p2: NSError) => void): void;
 }
 
 declare class NSCPdfDocumentConfig extends NSObject {
@@ -522,7 +597,6 @@ declare class NSCPdfPageView extends UIView {
 
 	prewarmLowResWithHighPriority(highPriority: boolean): void;
 
-	tiledViewTileForRowColumnZoomLevelZoomScaleBoundsRect(tiledView: LDOTiledView, row: number, col: number, zoomLevel: number, preciseZoomScale: number, viewBounds: CGRect, tileRect: CGRect): UIImage;
 
 	updateForZoomScale(zoomScale: number): void;
 }
@@ -992,129 +1066,6 @@ declare class NSCPdfTextOptions extends NSObject {
 	rotationDirection: NSCPdfRotationDirection;
 }
 
-declare class NSCPdfTiledView extends UIScrollView implements UIScrollViewDelegate {
-	static alloc(): NSCPdfTiledView; // inherited from NSObject
-
-	static appearance(): NSCPdfTiledView; // inherited from UIAppearance
-
-	/**
-	 * @since 8.0
-	 */
-	static appearanceForTraitCollection(trait: UITraitCollection): NSCPdfTiledView; // inherited from UIAppearance
-
-	/**
-	 * @since 8.0
-	 * @deprecated 9.0
-	 */
-	static appearanceForTraitCollectionWhenContainedIn(trait: UITraitCollection, ContainerClass: typeof NSObject): NSCPdfTiledView; // inherited from UIAppearance
-
-	/**
-	 * @since 9.0
-	 */
-	static appearanceForTraitCollectionWhenContainedInInstancesOfClasses(trait: UITraitCollection, containerTypes: NSArray<typeof NSObject> | (typeof NSObject)[]): NSCPdfTiledView; // inherited from UIAppearance
-
-	/**
-	 * @since 5.0
-	 * @deprecated 9.0
-	 */
-	static appearanceWhenContainedIn(ContainerClass: typeof NSObject): NSCPdfTiledView; // inherited from UIAppearance
-
-	/**
-	 * @since 9.0
-	 */
-	static appearanceWhenContainedInInstancesOfClasses(containerTypes: NSArray<typeof NSObject> | (typeof NSObject)[]): NSCPdfTiledView; // inherited from UIAppearance
-
-	static new(): NSCPdfTiledView; // inherited from NSObject
-
-	document: NSCPdfDocument;
-
-	onError: (p1: NSError) => void;
-
-	onLoaded: (p1: NSCPdfDocument) => void;
-
-	onPageChange: (p1: number) => void;
-
-	readonly debugDescription: string; // inherited from NSObjectProtocol
-
-	readonly description: string; // inherited from NSObjectProtocol
-
-	readonly hash: number; // inherited from NSObjectProtocol
-
-	readonly isProxy: boolean; // inherited from NSObjectProtocol
-
-	readonly superclass: typeof NSObject; // inherited from NSObjectProtocol
-
-	readonly; // inherited from NSObjectProtocol
-
-	class(): typeof NSObject;
-
-	conformsToProtocol(aProtocol: any /* Protocol */): boolean;
-
-	isEqual(object: any): boolean;
-
-	isKindOfClass(aClass: typeof NSObject): boolean;
-
-	isMemberOfClass(aClass: typeof NSObject): boolean;
-
-	loadFromBytes(bytes: NSData, password: string): void;
-
-	loadFromPath(path: string, password: string): void;
-
-	loadFromUrl(url: string, password: string): void;
-
-	performSelector(aSelector: string): any;
-
-	performSelectorWithObject(aSelector: string, object: any): any;
-
-	performSelectorWithObjectWithObject(aSelector: string, object1: any, object2: any): any;
-
-	respondsToSelector(aSelector: string): boolean;
-
-	retainCount(): number;
-
-	/**
-	 * @since 11.0
-	 */
-	scrollViewDidChangeAdjustedContentInset(scrollView: UIScrollView): void;
-
-	scrollViewDidEndDecelerating(scrollView: UIScrollView): void;
-
-	scrollViewDidEndDraggingWillDecelerate(scrollView: UIScrollView, decelerate: boolean): void;
-
-	scrollViewDidEndScrollingAnimation(scrollView: UIScrollView): void;
-
-	scrollViewDidEndZoomingWithViewAtScale(scrollView: UIScrollView, view: UIView, scale: number): void;
-
-	scrollViewDidScroll(scrollView: UIScrollView): void;
-
-	scrollViewDidScrollToTop(scrollView: UIScrollView): void;
-
-	/**
-	 * @since 3.2
-	 */
-	scrollViewDidZoom(scrollView: UIScrollView): void;
-
-	scrollViewShouldScrollToTop(scrollView: UIScrollView): boolean;
-
-	scrollViewWillBeginDecelerating(scrollView: UIScrollView): void;
-
-	scrollViewWillBeginDragging(scrollView: UIScrollView): void;
-
-	/**
-	 * @since 3.2
-	 */
-	scrollViewWillBeginZoomingWithView(scrollView: UIScrollView, view: UIView): void;
-
-	/**
-	 * @since 5.0
-	 */
-	scrollViewWillEndDraggingWithVelocityTargetContentOffset(scrollView: UIScrollView, velocity: CGPoint, targetContentOffset: interop.Pointer | interop.Reference<CGPoint>): void;
-
-	self(): this;
-
-	viewForZoomingInScrollView(scrollView: UIScrollView): UIView;
-}
-
 declare const enum NSCPdfUnit {
 	Mm = 0,
 
@@ -1171,17 +1122,39 @@ declare class NSCPdfView extends UIView {
 
 	document: NSCPdfDocument;
 
+	fitMode: NSCPdfFitMode;
+
 	maximumZoomScale: number;
 
 	minimumZoomScale: number;
 
 	onError: (p1: NSError) => void;
 
+	onLoadProgress: (p1: number, p2: number) => void;
+
 	onLoaded: (p1: NSCPdfDocument) => void;
 
 	onPageChange: (p1: number) => void;
 
+	onZoomChange: (p1: number) => void;
+
+	pageBackgroundColor: UIColor;
+
+	readonly pageCount: number;
+
+	pageSpacing: number;
+
+	pagingEnabled: boolean;
+
+	scrollDirection: NSCPdfScrollDirection;
+
+	showsPageIndicator: boolean;
+
 	zoomScale: number;
+
+	cancelLoad(): void;
+
+	goToPageAnimated(page: number, animated: boolean): void;
 
 	loadFromBytes(bytes: NSData, password: string): void;
 
@@ -1190,6 +1163,88 @@ declare class NSCPdfView extends UIView {
 	loadFromUrl(url: string, password: string): void;
 
 	scrollToPageAnimated(page: number, animated: boolean): void;
+
+	trimMemory(): void;
+
+	zoomToAnimated(scale: number, animated: boolean): void;
+
+	onLinkTap: (p1: string) => void;
+
+	onSearchProgress: (p1: number, p2: number, p3: number) => void;
+
+	onSearchFinished: (p1: number, p2: boolean) => void;
+
+	onSearchMatchChanged: (p1: number) => void;
+
+	onSelectionChanged: (p1: number, p2: string, p3: NSData) => void;
+
+	linksEnabled: boolean;
+
+	textSelectionEnabled: boolean;
+
+	zoomEnabled: boolean;
+
+	doubleTapZoomEnabled: boolean;
+
+	scrollEnabled: boolean;
+
+	copyEnabled: boolean;
+
+	searchHighlightsEnabled: boolean;
+
+	readonly annotationsEnabled: boolean;
+
+	readonly formsEnabled: boolean;
+
+	setRenderFlags(annotations: boolean, forms: boolean): void;
+
+	searchHighlightColor: UIColor;
+
+	searchCurrentColor: UIColor;
+
+	selectionColor: UIColor;
+
+	readonly selectedText: string;
+
+	readonly selectedPage: number;
+
+	readonly isSearching: boolean;
+
+	readonly searchMatchCount: number;
+
+	readonly searchMatchIndex: number;
+
+	selectionRectsData(): NSData;
+
+	clearSelection(): void;
+
+	search(query: string, matchCase: boolean, wholeWord: boolean, startPage: number): void;
+
+	cancelSearch(): void;
+
+	clearSearch(): void;
+
+	searchMatchesData(): NSData;
+
+	searchMatchData(index: number): NSData;
+
+	nextMatch(animated: boolean): void;
+
+	previousMatch(animated: boolean): void;
+
+	goTo(page: number, x: number, y: number, animated: boolean): void;
+}
+
+declare const enum NSCPdfFitMode {
+	Width = 0,
+
+	Page = 1,
+}
+
+declare const enum NSCPdfScrollDirection {
+	Vertical = 0,
+
+	Horizontal = 1,
 }
 
 interface PdfNativeCellRenderInfo {

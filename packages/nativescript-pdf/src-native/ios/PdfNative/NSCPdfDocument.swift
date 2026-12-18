@@ -14,6 +14,13 @@ public class NSCPdfDocument: NSObject {
   internal var pdfDocument: OpaquePointer?
   internal var config: NSCPdfDocumentConfig
   internal var vfs: [String: String] = [:]
+  internal var sourcePath: String?
+  internal var sourceData: NSData?
+  internal var sourcePassword: String?
+  internal var ownedFile: URL?
+  internal let lifecycleLock = NSLock()
+  internal var activeTasks = 0
+  internal var closeRequested = false
   public override init() {
     config = NSCPdfDocumentConfig()
     super.init()
@@ -28,9 +35,13 @@ public class NSCPdfDocument: NSObject {
   }
   
   deinit {
-    guard let ptr = pdfDocument else {return}
-    pdf_native_document_release(ptr)
-    pdfDocument = nil
+    if let ptr = pdfDocument {
+      pdf_native_document_release(ptr)
+      pdfDocument = nil
+    }
+    if let ownedFile = ownedFile {
+      try? FileManager.default.removeItem(at: ownedFile)
+    }
   }
   
   init(document: OpaquePointer!) {
@@ -542,58 +553,5 @@ public class NSCPdfDocument: NSObject {
 
     
     return buffer
-  }
-  
-  
-  
-  public func renderTileWithViewportOffset(
-    _ index: Int32,
-    viewportWidth: CGFloat,
-    viewportHeight: CGFloat,
-    scale: CGFloat,
-    x: CGFloat,
-    y: CGFloat,
-    width: CGFloat,
-    height: CGFloat
-  ) -> CGImage? {
-    guard let info = pdf_native_document_render_to_buffer_with_viewport_offset_and_size(
-      pdfDocument,
-      index,
-      Float(viewportWidth),
-      Float(viewportHeight),
-      Float(scale),
-      Float(x),
-      Float(y),
-      Float(width),
-      Float(height)
-    ) else { return nil }
-    
-    let bufferWidth = Int(info.pointee.width)
-    let bufferHeight = Int(info.pointee.height)
-    let dataPtr: Unmanaged<NSData> = Unmanaged.fromOpaque(info.pointee.data)
-    let data = dataPtr.takeRetainedValue()
-    
-    guard let provider = CGDataProvider(data: data) else {
-      pdf_native_render_info_release(info)
-      return nil
-    }
-    
-    let cgImage = CGImage(
-      width: bufferWidth,
-      height: bufferHeight,
-      bitsPerComponent: 8,
-      bitsPerPixel: 32,
-      bytesPerRow: bufferWidth * 4,
-      space: CGColorSpaceCreateDeviceRGB(),
-      bitmapInfo: CGBitmapInfo.byteOrder32Little.union(CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue)),
-      provider: provider,
-      decode: nil,
-      shouldInterpolate: true,
-      intent: .defaultIntent
-    )
-    
-    pdf_native_render_info_release(info)
-    
-    return cgImage
   }
 }

@@ -1042,13 +1042,6 @@ impl Into<PdfTable> for CPdfTable {
                 },
             );
 
-            // let keys = keys.iter()
-            //     .map(|key| key.into()).collect::<Vec<ColumnKey>>();
-            // let values = values.iter().map(|v| v.into()).collect::<Vec<StyleDef>>();
-
-            // let kv = keys.into_iter().zip(values.into_iter()).collect::<Vec<_>>();
-            // let map =
-
             column_styles = Some(map);
         }
 
@@ -1397,6 +1390,15 @@ impl Drop for PdfNativeCellRenderInfo {
 }
 
 impl PdfNativeCellRenderInfo {
+    /// Takes ownership of `content`, then frees the previous value. Build `content` first: the
+    /// caller's input may point into the value being replaced.
+    pub fn replace_content(&mut self, content: PdfNativeCellRenderInfoContent) {
+        let previous = std::mem::replace(&mut self.content, Box::into_raw(Box::new(content)));
+        if !previous.is_null() {
+            drop(unsafe { Box::from_raw(previous) });
+        }
+    }
+
     pub fn get_content(&self) -> &CStr {
         if self.content.is_null() {
             return c"";
@@ -1496,34 +1498,31 @@ impl PdfNativeDrawCell {
 
     #[cfg(not(target_os = "android"))]
     pub fn emit(&self, mut info: PdfNativeCellRenderInfo) -> (bool, Option<String>) {
-        let previous = info.content;
         let proceed = (self.cb)(&mut info, self.cb_data);
-        // Capture possible modified content for will_draw
-        let updated = if self.will_draw {
-            if std::ptr::eq(previous, info.content) {
-                return (proceed, None);
-            }
-            let content = unsafe { *Box::from_raw(info.content) };
-            let content = match content.0 {
+        if !self.will_draw {
+            return (proceed, None);
+        }
+        // The hook may have replaced the content; read back whatever it holds now.
+        let content = if info.content.is_null() {
+            String::new()
+        } else {
+            let content = unsafe { Box::from_raw(info.content) };
+            info.content = std::ptr::null_mut();
+            match content.0 {
                 PdfNativeCellRenderInfoContentInner::Owned(content) => {
-                    content.into_string().unwrap()
+                    content.into_string().unwrap_or_default()
                 }
                 PdfNativeCellRenderInfoContentInner::Borrowed(content) => {
                     if content.is_null() {
                         String::new()
                     } else {
-                        unsafe { CStr::from_ptr(content).to_string_lossy().to_string() }
+                        unsafe { CStr::from_ptr(content).to_string_lossy().into_owned() }
                     }
                 }
                 PdfNativeCellRenderInfoContentInner::Empty => String::new(),
-            };
-            info.content = 0 as _;
-            Some(content)
-        } else {
-            None
+            }
         };
-
-        (proceed, updated)
+        (proceed, Some(content))
     }
 
     #[cfg(target_os = "android")]
@@ -1848,9 +1847,7 @@ fn resolve_rows_2d(
     grid.iter()
         .enumerate()
         .map(|(row_idx, raw_row)| {
-            // Pad (or truncate) to the target column count.
-            // If there are fewer cells than columns, add empty cells.
-            // If there are more, truncate (mirrors jsPDF autoTable behavior).
+            // Pad or truncate to the column count, as jsPDF autoTable does.
             let mut row: Vec<TableCellOrString> = if raw_row.len() >= target_cols {
                 raw_row[..target_cols].to_vec()
             } else {
@@ -2142,7 +2139,7 @@ fn draw_row<'a>(
             vec![original_content.clone()]
         };
 
-        // Build render info (line_count reflects original before potential mutation)
+        // line_count reflects the original content, before the hook can change it.
         let will_info_content = PdfNativeCellRenderInfoContent::new(original_content.as_str());
         let will_info = PdfNativeCellRenderInfo {
             section: section.into(),
@@ -2160,7 +2157,6 @@ fn draw_row<'a>(
         };
 
         let mut replace_page = false;
-        // Invoke will_draw_cell (may mutate content and/or cancel drawing)
         let (proceed, updated) = if let Some(cb) = table.will_draw_cell.as_ref() {
             replace_page = true;
             cb.emit(will_info)
@@ -2174,12 +2170,10 @@ fn draw_row<'a>(
         }
 
         if !proceed {
-            // Skip drawing & did_draw callback
             cursor_x += cell_width;
             continue;
         }
 
-        // Decide final content string
         let final_content = updated.unwrap_or_else(|| original_content.clone());
 
         let font = match style.font {
@@ -2203,7 +2197,6 @@ fn draw_row<'a>(
             },
         };
 
-        // Recompute wrapped lines if content changed
         let content_lines = if matches!(style.cell_width, CellWidth::Wrap) {
             wrap_text(
                 document,
@@ -2217,7 +2210,6 @@ fn draw_row<'a>(
             vec![final_content.clone()]
         };
 
-        // Background / border
         if style.line_width > 0.0 || style.fill_color.is_some() {
             let mut path = PdfPagePathObject::new(
                 document,
@@ -2243,7 +2235,6 @@ fn draw_row<'a>(
             page.objects_mut().add_path_object(path)?;
         }
 
-        // Font selection
         let font = match style.font {
             PdfNativeFontFamily::Helvetica => match style.font_style {
                 PdfNativeFontStyle::Normal => document.fonts_mut().helvetica(),
@@ -2305,7 +2296,6 @@ fn draw_row<'a>(
 
         let mut replace_page = false;
 
-        // did_draw_cell with updated content
         if let Some(cb) = table.did_draw_cell.as_ref() {
             let did_info_content = PdfNativeCellRenderInfoContent::new(final_content.as_str());
             let did_info = PdfNativeCellRenderInfo {
@@ -2346,7 +2336,6 @@ pub fn draw_table<'a>(
         lock.state = PdfNativeState::DrawingTable;
         (lock.units, lock.current_page)
     };
-    // let index = data.current_page;
     let document = &mut doc.document;
     let page = document.pages_mut().get(index)?;
 
@@ -2428,13 +2417,11 @@ pub fn draw_table<'a>(
 
     let bottom_margin = margin_bottom;
 
-    // Height of footer rows (if any)
     let actual_footer_height = foot
         .iter()
         .map(|row| compute_row_height(document, row, &scaled_widths, units))
         .try_fold(PdfPoints::ZERO, |acc, h| h.map(|h| acc + h))?;
 
-    // Footer reserve used during pagination (only EveryPage)
     let reserved_footer_height = if matches!(table.show_foot, PdfNativeShowFoot::EveryPage) {
         actual_footer_height
     } else {
@@ -2518,14 +2505,10 @@ pub fn draw_table<'a>(
     for (body_row_idx, row) in body.iter().enumerate() {
         let row_height = compute_row_height(document, row, &scaled_widths, units)?;
 
-        // Space that must remain after placing this row (bottom margin + reserved footer)
         let needed_below = bottom_margin + reserved_footer_height;
 
-        // Break if this row does not fit with what we must still keep below
         if row_height + needed_below > cursor_y {
-            // Finish current page
             if matches!(table.show_foot, PdfNativeShowFoot::EveryPage) {
-                // Draw footer at bottom
                 let mut footer_cursor_y = bottom_margin + actual_footer_height;
                 let index = { doc.data.lock().current_page };
                 for (idx, footer_row) in foot.iter().enumerate() {
@@ -2563,7 +2546,6 @@ pub fn draw_table<'a>(
                 };
             }
 
-            // New page
             let (mut next_page, index) = add_new_page(document)?;
             {
                 doc.data.lock().current_page = index;
@@ -2620,12 +2602,11 @@ pub fn draw_table<'a>(
         )?;
     }
 
-    // Footer handling for final page
     let mut final_y = cursor_y;
 
     match table.show_foot {
         PdfNativeShowFoot::EveryPage => {
-            // Final page already left space; draw footer at bottom if desired (optional)
+            // Pagination already reserved the footer space on this page.
             if actual_footer_height > PdfPoints::ZERO && !foot.is_empty() {
                 let mut footer_cursor_y = bottom_margin + actual_footer_height;
                 let index = { doc.data.lock().current_page } as u32;
@@ -2649,7 +2630,6 @@ pub fn draw_table<'a>(
         }
         PdfNativeShowFoot::LastPage => {
             if !foot.is_empty() && actual_footer_height > PdfPoints::ZERO {
-                // Ensure footer fits; if not, break to new page
                 if cursor_y < bottom_margin + actual_footer_height {
                     if let Some(cb) = table.did_draw_page.as_ref() {
                         let index = { doc.data.lock().current_page };
@@ -2702,7 +2682,6 @@ pub fn draw_table<'a>(
                     current_page = next_page;
                 }
 
-                // Anchor footer at bottom
                 let mut footer_cursor_y = bottom_margin + actual_footer_height;
                 let index = { doc.data.lock().current_page } as u32;
                 for (idx, footer_row) in foot.iter().enumerate() {

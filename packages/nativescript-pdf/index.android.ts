@@ -1,6 +1,6 @@
-import { Image, ImageSource, knownFolders, View, File } from '@nativescript/core';
-import { parseBox, parsePageBreak, parseTablePosition, PDFViewBase, srcProperty, TextAlignment, TextBaseline } from './common';
-import { IPDFDocument, PageSize, StyleDef, TableCell, TableCellOrString, TableOptions, TextOptions } from '.';
+import { Color, Image, ImageSource, knownFolders, Utils, View, File } from '@nativescript/core';
+import { annotationsEnabledProperty, assertWritable, copyEnabledProperty, DEFAULT_POLICY, documentPolicy, DocumentPolicy, doubleTapZoomEnabledProperty, formsEnabledProperty, scrollEnabledProperty, searchHighlightsEnabledProperty, viewAnnotations, viewCopy, viewForms, WRITE_ANNOTATE, WRITE_ASSEMBLE, WRITE_CONTENT, zoomEnabledProperty, decodeRects, decodeSearchRecords, encryptionAlgorithmCode, exactBuffer, fitModeProperty, flattenOutline, linksEnabledProperty, maxZoomProperty, METADATA_KEYS, metadataValue, minZoomProperty, openError, pageBackgroundColorProperty, pageSpacingProperty, pagingEnabledProperty, parseBox, parseJson, parsePageBreak, parseProperties, parseTablePosition, PDFFitMode, PDFScrollDirection, PDFViewBase, permissionBits, permissionsFromBits, pointsPerUnit, renderBackground, renderSize, scrollDirectionProperty, searchCurrentColorProperty, searchHighlightColorProperty, srcProperty, abortError, TextAlignment, TextBaseline, textSelectionEnabledProperty, toNumber, unitCode } from './common';
+import type { IPDFDocument, PageSize, PDFDestination, PDFDocumentOptions, PDFLink, PDFLinkTarget, PDFOutlineItem, PDFPermission, PDFProperties, PDFRenderOptions, PDFRotation, PDFSaveOptions, PDFSearchMatch, PDFSearchOptions, PDFViewLinkTapEventData, StyleDef, TableCell, TableCellOrString, TableOptions, TextOptions, Units } from '.';
 
 export { PageBreak, RotationDirection, TextAlignment, TextBaseline } from './common';
 
@@ -8,56 +8,216 @@ declare const kotlin: any;
 const native_ = Symbol('[[native]]');
 let emptyArray = null;
 
+type NativePdfView = io.github.triniwiz.plugins.pdf.PdfView;
+
+function pdf(): io.github.triniwiz.plugins.pdf.Pdf {
+	return (io.github.triniwiz.plugins.pdf.Pdf as any).Companion.getInstance();
+}
+
+function resolvePath(path: string): string {
+	return path.startsWith('~/') ? path.replace('~', knownFolders.currentApp().path) : path;
+}
+
+function nativeError(error: any, source?: string): Error {
+	const native = error?.nativeException ?? error;
+	if (native instanceof io.github.triniwiz.plugins.pdf.PdfException) {
+		return openError(native.getCode(), source ?? '');
+	}
+	if (native instanceof java.lang.Throwable) {
+		return new Error(native.getMessage() ?? String(native));
+	}
+	return error instanceof Error ? error : new Error(String(error));
+}
+
+function floats(buffer: java.nio.ByteBuffer): Float32Array {
+	if (!buffer || buffer.capacity() === 0) {
+		return new Float32Array(0);
+	}
+	return new Float32Array((ArrayBuffer as any).from(buffer));
+}
+
+function intArray(values: number[], offset = 0) {
+	const array = Array.create('int', values.length);
+	for (let i = 0; i < values.length; i++) {
+		array[i] = values[i] + offset;
+	}
+	return array;
+}
+
+function decodeMatch(data: ArrayLike<number>): PDFSearchMatch | null {
+	if (!data || data.length < 4) {
+		return null;
+	}
+	return { page: data[0] + 1, index: data[1], length: data[2], rects: decodeRects(data, 4, data[3]) };
+}
+
 export class PDFView extends PDFViewBase {
 	static documentLoadedEvent = 'documentLoaded';
 	static documentErrorEvent = 'documentError';
 	static pageChangedEvent = 'pageChanged';
+	static zoomChangedEvent = 'zoomChanged';
+	static loadProgressEvent = 'loadProgress';
+	static linkTapEvent = 'linkTap';
+	static searchProgressEvent = 'searchProgress';
+	static searchFinishedEvent = 'searchFinished';
+	static searchMatchChangedEvent = 'searchMatchChanged';
+	static selectionChangedEvent = 'selectionChanged';
+
+	_currentPage: number;
+	private _document: PDFDocument;
+	private _pendingZoom: number;
+	private _loadingBuffer: ArrayBuffer;
+	private _searchQuery = '';
 
 	createNativeView(): Object {
 		return new io.github.triniwiz.plugins.pdf.PdfView(this._context);
 	}
 
-	_currentPage: number;
-
 	get currentPage(): number {
 		return this._currentPage ?? 0;
 	}
 
+	get pageCount(): number {
+		return (this.nativeViewProtected as NativePdfView)?.getPageCount() ?? this._document?.count?.() ?? 0;
+	}
+
+	get zoom(): number {
+		return (this.nativeViewProtected as NativePdfView)?.getZoom() ?? this._pendingZoom ?? 1;
+	}
+
+	set zoom(value: number) {
+		this.zoomTo(toNumber(value, 1), false);
+	}
+
 	initNativeView(): void {
 		super.initNativeView();
-		if (this.nativeViewProtected) {
-			const ref = new WeakRef(this);
-			this.nativeViewProtected.setListener(
-				new io.github.triniwiz.plugins.pdf.PdfView.Listener({
-					onLoad(document) {
-						if (!ref.get()) {
-							return;
-						}
-						const view = ref.get();
-						view._document = new PDFDocument(document as never);
-						view.notify({ eventName: 'documentLoaded', object: view });
-					},
-					onError(error) {
-						if (!ref.get()) {
-							return;
-						}
-						const view = ref.get();
-						view.notify({ eventName: 'documentError', object: view, error });
-					},
-					onPageChange(index) {
-						if (!ref.get()) {
-							return;
-						}
-						const view = ref.get();
-						view._currentPage = index;
-						view.notify({ eventName: 'pageChanged', object: view, currentPage: index });
-					},
-				}),
-			);
+		const nativeView = this.nativeViewProtected as NativePdfView;
+		const ref = new WeakRef(this);
+		nativeView.setListener(
+			new io.github.triniwiz.plugins.pdf.PdfView.Listener({
+				onLoad(document) {
+					const view = ref.get();
+					if (!view) {
+						return;
+					}
+					view._loadingBuffer = null;
+					view._document = PDFDocument._opened(document, view.documentOptions);
+					view._applyDocumentFlags();
+					view.applyPendingZoom();
+					view.notify({ eventName: PDFView.documentLoadedEvent, object: view });
+				},
+				onError(error) {
+					const view = ref.get();
+					if (!view) {
+						return;
+					}
+					view._loadingBuffer = null;
+					view.notify({ eventName: PDFView.documentErrorEvent, object: view, error: nativeError(error, view.src) });
+				},
+				onPageChange(index) {
+					const view = ref.get();
+					if (!view) {
+						return;
+					}
+					view._currentPage = index;
+					view.notify({ eventName: PDFView.pageChangedEvent, object: view, currentPage: index });
+				},
+				onZoomChange(scale) {
+					const view = ref.get();
+					if (view) {
+						view.notify({ eventName: PDFView.zoomChangedEvent, object: view, zoom: scale });
+					}
+				},
+				onLoadProgress(loaded, total) {
+					const view = ref.get();
+					if (view?.hasListeners(PDFView.loadProgressEvent)) {
+						view.notify({ eventName: PDFView.loadProgressEvent, object: view, loaded, total, progress: total > 0 ? loaded / total : -1 });
+					}
+				},
+				onLinkTap(page, json) {
+					const view = ref.get();
+					const link = parseJson<PDFLink>(json, null);
+					if (view && link) {
+						view._onLinkTap(link);
+					}
+				},
+				onSelectionChanged(page, text, rects) {
+					const view = ref.get();
+					if (view?.hasListeners(PDFView.selectionChangedEvent)) {
+						const copyAllowed = (view._document?._policy ?? DEFAULT_POLICY).copyAllowed;
+						view.notify({ eventName: PDFView.selectionChangedEvent, object: view, text: copyAllowed ? (text ?? '') : '', page: page + 1, rects: rects ? decodeRects(rects, 0, rects.length / 4) : [] });
+					}
+				},
+				onSearchProgress(pagesSearched, pageCount, matchCount) {
+					const view = ref.get();
+					if (view?.hasListeners(PDFView.searchProgressEvent)) {
+						view.notify({ eventName: PDFView.searchProgressEvent, object: view, query: view._searchQuery, pagesSearched, pageCount, matchCount });
+					}
+				},
+				onSearchFinished(matchCount, cancelled) {
+					const view = ref.get();
+					if (view) {
+						view.notify({ eventName: PDFView.searchFinishedEvent, object: view, query: view._searchQuery, matchCount, cancelled });
+					}
+				},
+				onSearchMatchChanged(index) {
+					const view = ref.get();
+					if (view?.hasListeners(PDFView.searchMatchChangedEvent)) {
+						const match = index >= 0 ? decodeMatch((view.nativeViewProtected as NativePdfView).searchMatch(index)) : null;
+						view.notify({ eventName: PDFView.searchMatchChangedEvent, object: view, index, match });
+					}
+				},
+			}),
+		);
+		if (this._document) {
+			nativeView.setDocument(this._document[native_]);
+			this._applyDocumentFlags();
+			this.applyPendingZoom();
 		}
 	}
 
-	private _document: PDFDocument;
+	/** Annotations, forms and copy follow the document's options unless the view sets them. */
+	_applyDocumentFlags() {
+		const nativeView = this.nativeViewProtected as NativePdfView;
+		if (!nativeView) {
+			return;
+		}
+		const policy = this._document?._policy;
+		nativeView.setAnnotationsEnabled(viewAnnotations(this, policy));
+		nativeView.setFormsEnabled(viewForms(this, policy));
+		nativeView.setCopyEnabled(viewCopy(this, policy));
+	}
+
+	disposeNativeView(): void {
+		const nativeView = this.nativeViewProtected as NativePdfView;
+		if (nativeView) {
+			nativeView.setListener(null);
+			nativeView.release();
+		}
+		this._loadingBuffer = null;
+		super.disposeNativeView();
+	}
+
+	_onLinkTap(link: PDFLink) {
+		const args: PDFViewLinkTapEventData = { eventName: PDFView.linkTapEvent, object: this, link, cancel: false };
+		this.notify(args);
+		if (args.cancel) {
+			return;
+		}
+		if (link.destination) {
+			this.goTo(link.destination);
+		} else if (link.url) {
+			Utils.openUrl(link.url);
+		}
+	}
+
+	private applyPendingZoom() {
+		if (this._pendingZoom !== undefined) {
+			const scale = this._pendingZoom;
+			this._pendingZoom = undefined;
+			(this.nativeViewProtected as NativePdfView)?.zoomTo(scale, false);
+		}
+	}
 
 	get document(): PDFDocument {
 		return this._document;
@@ -66,34 +226,218 @@ export class PDFView extends PDFViewBase {
 	set document(value: PDFDocument) {
 		if (value && value instanceof PDFDocument) {
 			this._document = value;
-			const nativeView = this.nativeViewProtected as io.github.triniwiz.plugins.pdf.PdfView;
+			const nativeView = this.nativeViewProtected as NativePdfView;
 			if (nativeView) {
 				nativeView.setDocument(value[native_]);
+				this._applyDocumentFlags();
+				this.applyPendingZoom();
 			}
 		}
+	}
+
+	goToPage(page: number, animated = true) {
+		(this.nativeViewProtected as NativePdfView)?.goToPage(page, animated);
+	}
+
+	zoomTo(scale: number, animated = true) {
+		const nativeView = this.nativeViewProtected as NativePdfView;
+		if (nativeView && nativeView.getPageCount() > 0) {
+			nativeView.zoomTo(scale, animated);
+		} else {
+			this._pendingZoom = scale;
+		}
+	}
+
+	get selectedText(): string {
+		if (!(this._document?._policy ?? DEFAULT_POLICY).copyAllowed) {
+			return '';
+		}
+		return (this.nativeViewProtected as NativePdfView)?.getSelectedText() ?? '';
+	}
+
+	clearSelection() {
+		(this.nativeViewProtected as NativePdfView)?.clearSelection();
+	}
+
+	get searchMatches(): PDFSearchMatch[] {
+		const nativeView = this.nativeViewProtected as NativePdfView;
+		const matches: PDFSearchMatch[] = [];
+		if (!nativeView || nativeView.getSearchMatchCount() === 0) {
+			return matches;
+		}
+		decodeSearchRecords(floats(nativeView.searchMatchesData()), (page, found) => {
+			for (const match of found) {
+				matches.push(match);
+			}
+		});
+		return matches;
+	}
+
+	get searchMatchIndex(): number {
+		return (this.nativeViewProtected as NativePdfView)?.getSearchMatchIndex() ?? -1;
+	}
+
+	/** Without `startPage` the search starts at the current page. */
+	search(query: string, options?: Omit<PDFSearchOptions, 'signal' | 'onPage'>) {
+		const nativeView = this.nativeViewProtected as NativePdfView;
+		if (!nativeView) {
+			return;
+		}
+		this._searchQuery = query ?? '';
+		const start = typeof options?.startPage === 'number' ? options.startPage : this.currentPage || 1;
+		nativeView.search(this._searchQuery, !!options?.matchCase, !!options?.wholeWord, Math.max(0, start - 1));
+	}
+
+	cancelSearch() {
+		(this.nativeViewProtected as NativePdfView)?.cancelSearch();
+	}
+
+	clearSearch() {
+		(this.nativeViewProtected as NativePdfView)?.clearSearch();
+	}
+
+	nextMatch(animated = true) {
+		(this.nativeViewProtected as NativePdfView)?.nextMatch(animated);
+	}
+
+	previousMatch(animated = true) {
+		(this.nativeViewProtected as NativePdfView)?.previousMatch(animated);
+	}
+
+	goTo(destination: PDFDestination, animated = true) {
+		if (!destination || typeof destination.page !== 'number') {
+			return;
+		}
+		(this.nativeViewProtected as NativePdfView)?.goTo(destination.page - 1, destination.x ?? NaN, destination.y ?? NaN, animated);
+	}
+
+	getOutline(): PDFOutlineItem[] {
+		return this._document?.getOutline() ?? [];
+	}
+
+	renderThumbnail(page: number, maxWidth: number, maxHeight: number): Promise<ImageSource> {
+		return new Promise((resolve, reject) => {
+			const nativeView = this.nativeViewProtected as NativePdfView;
+			if (!nativeView) {
+				reject(new Error('The view is not loaded'));
+				return;
+			}
+			nativeView.renderThumbnail(
+				page - 1,
+				Math.round(maxWidth),
+				Math.round(maxHeight),
+				new io.github.triniwiz.plugins.pdf.PdfBitmapCallback({
+					onComplete(bitmap, error) {
+						if (bitmap) {
+							resolve(new ImageSource(bitmap));
+						} else {
+							reject(nativeError(error));
+						}
+					},
+				}),
+			);
+		});
 	}
 
 	[srcProperty.setNative](value: string) {
-		const nativeView = this.nativeViewProtected as io.github.triniwiz.plugins.pdf.PdfView;
+		const nativeView = this.nativeViewProtected as NativePdfView;
 		if (nativeView) {
+			this._loadingBuffer = null;
 			if (value && value.length > 0) {
 				if (value.startsWith('https://') || value.startsWith('http://')) {
 					nativeView.loadFromUrl(value);
-				} else if (value.startsWith('~/')) {
-					nativeView.loadFromPath(value.replace('~', knownFolders.currentApp().path));
 				} else {
-					nativeView.loadFromPath(value);
+					nativeView.loadFromPath(resolvePath(value));
 				}
 			} else {
-				this.nativeViewProtected.setDocument(null);
+				nativeView.setDocument(null);
 			}
 		}
 	}
 
+	[minZoomProperty.setNative](value: number) {
+		this.nativeViewProtected.setMinZoom(value);
+	}
+
+	[maxZoomProperty.setNative](value: number) {
+		this.nativeViewProtected.setMaxZoom(value);
+	}
+
+	[fitModeProperty.setNative](value: PDFFitMode) {
+		this.nativeViewProtected.setFitMode(value === 'page' ? 1 : 0);
+	}
+
+	[scrollDirectionProperty.setNative](value: PDFScrollDirection) {
+		this.nativeViewProtected.setScrollDirection(value === 'horizontal' ? 1 : 0);
+	}
+
+	[pagingEnabledProperty.setNative](value: boolean) {
+		this.nativeViewProtected.setPagingEnabled(!!value);
+	}
+
+	[pageSpacingProperty.setNative](value: number) {
+		this.nativeViewProtected.setPageSpacing(Utils.layout.toDevicePixels(toNumber(value, 16)));
+	}
+
+	[pageBackgroundColorProperty.setNative](value: Color) {
+		this.nativeViewProtected.setPageBackgroundColor(value instanceof Color ? value.android : -1);
+	}
+
+	[linksEnabledProperty.setNative](value: boolean) {
+		this.nativeViewProtected.setLinksEnabled(!!value);
+	}
+
+	[textSelectionEnabledProperty.setNative](value: boolean) {
+		this.nativeViewProtected.setTextSelectionEnabled(!!value);
+	}
+
+	[zoomEnabledProperty.setNative](value: boolean) {
+		this.nativeViewProtected.setZoomEnabled(value !== false);
+	}
+
+	[doubleTapZoomEnabledProperty.setNative](value: boolean) {
+		this.nativeViewProtected.setDoubleTapZoomEnabled(value !== false);
+	}
+
+	[scrollEnabledProperty.setNative](value: boolean) {
+		this.nativeViewProtected.setScrollEnabled(value !== false);
+	}
+
+	[copyEnabledProperty.setNative](value: boolean) {
+		this._applyDocumentFlags();
+	}
+
+	[searchHighlightsEnabledProperty.setNative](value: boolean) {
+		this.nativeViewProtected.setSearchHighlightsEnabled(value !== false);
+	}
+
+	[annotationsEnabledProperty.setNative](value: boolean) {
+		this._applyDocumentFlags();
+	}
+
+	[formsEnabledProperty.setNative](value: boolean) {
+		this._applyDocumentFlags();
+	}
+
+	[searchHighlightColorProperty.setNative](value: Color) {
+		if (value instanceof Color) {
+			this.nativeViewProtected.setSearchHighlightColor(value.android);
+		}
+	}
+
+	[searchCurrentColorProperty.setNative](value: Color) {
+		if (value instanceof Color) {
+			this.nativeViewProtected.setSearchCurrentColor(value.android);
+		}
+	}
+
+	/** The bytes are written to a temporary file and opened from disk. */
 	loadFromBuffer(value: ArrayBuffer | Uint8Array, password?: string) {
-		const nativeView = this.nativeViewProtected as io.github.triniwiz.plugins.pdf.PdfView;
+		const nativeView = this.nativeViewProtected as NativePdfView;
 		if (nativeView) {
-			nativeView.loadFromBuffer(value as never, password ?? null);
+			const buffer = exactBuffer(value);
+			this._loadingBuffer = buffer;
+			nativeView.loadFromBuffer(buffer as never, password ?? null);
 		}
 	}
 }
@@ -599,12 +943,19 @@ export class PdfImage {
 
 export class PDFDocument implements IPDFDocument {
 	[native_]: io.github.triniwiz.plugins.pdf.PdfDocument;
-	constructor(document?: { units: 'mm' | 'cm' | 'inches' | 'points' }) {
+	private _units: Units = 'mm';
+	_policy: DocumentPolicy = DEFAULT_POLICY;
+
+	/** Accepts a native `PdfDocument` to wrap an existing document. */
+	constructor(document?: PDFDocumentOptions | io.github.triniwiz.plugins.pdf.PdfDocument, units?: Units, policy?: DocumentPolicy) {
 		if (document && document instanceof io.github.triniwiz.plugins.pdf.PdfDocument) {
 			this[native_] = document;
+			this._units = units ?? 'mm';
+			this._policy = policy ?? DEFAULT_POLICY;
 		} else {
+			const options = document as PDFDocumentOptions;
 			const config = new io.github.triniwiz.plugins.pdf.PdfDocumentConfig();
-			switch (document?.units) {
+			switch (options?.units) {
 				case 'cm':
 					config.setUnits(io.github.triniwiz.plugins.pdf.PdfUnit.cm);
 					break;
@@ -618,8 +969,66 @@ export class PDFDocument implements IPDFDocument {
 					config.setUnits(io.github.triniwiz.plugins.pdf.PdfUnit.mm);
 					break;
 			}
+			this._units = options?.units ?? 'mm';
+			this._policy = documentPolicy(options, false, 0);
 			this[native_] = new io.github.triniwiz.plugins.pdf.PdfDocument(config);
 		}
+	}
+
+	static _opened(document: io.github.triniwiz.plugins.pdf.PdfDocument, options?: PDFDocumentOptions): PDFDocument {
+		const units = options?.units ?? 'mm';
+		document.setUnits(nativeUnit(units));
+		const enforce = !!options?.enforcePermissions;
+		const encrypted = enforce && document.isEncrypted();
+		return new PDFDocument(document, units, documentPolicy(options, encrypted, encrypted ? document.getPermissions() : 0));
+	}
+
+	static open(path: string, password?: string, options?: PDFDocumentOptions): Promise<PDFDocument> {
+		const resolved = resolvePath(path);
+		return new Promise((resolve, reject) => {
+			pdf().openAsync(
+				resolved,
+				password ?? null,
+				new io.github.triniwiz.plugins.pdf.PdfDocumentCallback({
+					onComplete(document, error) {
+						if (document) {
+							resolve(PDFDocument._opened(document, options));
+						} else {
+							reject(nativeError(error, resolved));
+						}
+					},
+				}),
+			);
+		});
+	}
+
+	static openSync(path: string, password?: string, options?: PDFDocumentOptions): PDFDocument {
+		const resolved = resolvePath(path);
+		try {
+			return PDFDocument._opened(pdf().open(resolved, password ?? null), options);
+		} catch (e) {
+			throw nativeError(e, resolved);
+		}
+	}
+
+	static fromBuffer(data: ArrayBuffer | Uint8Array, password?: string, options?: PDFDocumentOptions): Promise<PDFDocument> {
+		const buffer = exactBuffer(data);
+		return new Promise((resolve, reject) => {
+			pdf().openBufferAsync(
+				buffer as never,
+				password ?? null,
+				new io.github.triniwiz.plugins.pdf.PdfDocumentCallback({
+					onComplete(document, error) {
+						void buffer;
+						if (document) {
+							resolve(PDFDocument._opened(document, options));
+						} else {
+							reject(nativeError(error, 'buffer'));
+						}
+					},
+				}),
+			);
+		});
 	}
 
 	willDrawPage?: (HookData) => void;
@@ -671,6 +1080,7 @@ export class PDFDocument implements IPDFDocument {
 	}
 
 	text(text: string, x: number, y: number, options?: TextOptions) {
+		assertWritable(this._policy, WRITE_CONTENT, 'text');
 		const opts = new io.github.triniwiz.plugins.pdf.PdfTextOptions();
 		if (options) {
 			opts.setAlign(parseTextAlignment(options?.align ?? 'left'));
@@ -683,7 +1093,7 @@ export class PDFDocument implements IPDFDocument {
 			opts.setRotationDirection(options.rotationDirection ? (options.rotationDirection === 'cw' ? io.github.triniwiz.plugins.pdf.PdfRotationDirection.CW : io.github.triniwiz.plugins.pdf.PdfRotationDirection.CCW) : io.github.triniwiz.plugins.pdf.PdfRotationDirection.CW);
 			opts.setCharSpace(options.charSpace ?? 0);
 			opts.setHorizontalScale(options.horizontalScale ?? 1);
-			opts.setLineHeightFactor(options.lineHeightFactor ?? 1);
+			opts.setLineHeightFactor(options.lineHeightFactor ?? 1.15);
 			opts.setMaxWidth(options.maxWidth ?? 0);
 		}
 		this[native_].addText(text, x, y, opts);
@@ -691,11 +1101,13 @@ export class PDFDocument implements IPDFDocument {
 	}
 
 	roundedRect(x: number, y: number, width: number, height: number, rx: number, ry: number, style: 'S' | 'F' | 'DF' | 'FD' = 'S') {
+		assertWritable(this._policy, WRITE_CONTENT, 'roundedRect');
 		this[native_].roundedRect(x, y, width, height, rx, ry, parseStyle(style));
 		return this;
 	}
 
 	circle(x: number, y: number, r: number, style: 'S' | 'F' | 'DF' | 'FD' = 'S') {
+		assertWritable(this._policy, WRITE_CONTENT, 'circle');
 		this[native_].circle(x, y, r, parseStyle(style));
 		return this;
 	}
@@ -703,6 +1115,7 @@ export class PDFDocument implements IPDFDocument {
 	addImage(bitmap: Image | ImageSource | PdfImage, x: number, y: number, width?: number, height?: number);
 	addImage(bitmap: string, mime: string, x: number, y: number, width?: number, height?: number);
 	addImage(bitmap: any, xorMime: any, xOrY: number, widthOrY?: number, heightOrWidth?: number, height?: number) {
+		assertWritable(this._policy, WRITE_CONTENT, 'addImage');
 		if (bitmap instanceof Image) {
 			const image = bitmap.imageSource?.android;
 			if (image) {
@@ -742,6 +1155,7 @@ export class PDFDocument implements IPDFDocument {
 	}
 
 	addPage(size?: PageSize, orientation?: 'portrait' | 'landscape') {
+		assertWritable(this._policy, WRITE_ASSEMBLE, 'addPage');
 		this[native_].addPage(parsePageSize(size), orientation === 'landscape' ? io.github.triniwiz.plugins.pdf.PdfOrientation.Landscape : io.github.triniwiz.plugins.pdf.PdfOrientation.Portrait);
 		return this;
 	}
@@ -756,10 +1170,12 @@ export class PDFDocument implements IPDFDocument {
 	}
 
 	ellipse(x: number, y: number, rx: number, ry: number, style: 'S' | 'F' | 'DF' | 'FD' = 'S') {
+		assertWritable(this._policy, WRITE_CONTENT, 'ellipse');
 		this[native_].ellipse(x, y, rx, ry, parseStyle(style));
 		return this;
 	}
 	rect(x: number, y: number, width: number, height: number, style: 'S' | 'F' | 'DF' | 'FD' = 'S') {
+		assertWritable(this._policy, WRITE_CONTENT, 'rect');
 		this[native_].rect(x, y, width, height, parseStyle(style));
 		return this;
 	}
@@ -777,6 +1193,7 @@ export class PDFDocument implements IPDFDocument {
 	}
 
 	table(options?: TableOptions) {
+		assertWritable(this._policy, WRITE_CONTENT, 'table');
 		const opts = new io.github.triniwiz.plugins.pdf.table.PdfTable();
 
 		if (this.willDrawCell || this.willDrawPage || this.didDrawCell || this.didDrawPage) {
@@ -965,30 +1382,340 @@ export class PDFDocument implements IPDFDocument {
 		return { x: 0, y: 0 };
 	}
 
-	saveSync(path: string): boolean {
-		try {
-			this.native.saveSync(path);
-			return true;
-		} catch (error) {
-			console.error('Error saving PDF document', error);
-			return false;
+	get pageCount(): number {
+		return this[native_].getPageCount();
+	}
+
+	get currentPage(): number {
+		return this[native_].getCurrentPageIndex() + 1;
+	}
+
+	get isEncrypted(): boolean {
+		return this[native_].isEncrypted();
+	}
+
+	get permissions(): PDFPermission[] {
+		return permissionsFromBits(this[native_].getPermissions());
+	}
+
+	setPage(page: number) {
+		this[native_].setPage(page - 1);
+		return this;
+	}
+
+	/** In document units. */
+	getPageSize(page: number): { width: number; height: number } {
+		const size = this[native_].pageSize(page - 1);
+		if (!size) {
+			return { width: 0, height: 0 };
+		}
+		const k = pointsPerUnit(this._units);
+		return { width: size[0] / k, height: size[1] / k };
+	}
+
+	getPageLabel(page: number): string | null {
+		return this[native_].pageLabel(page - 1) ?? null;
+	}
+
+	insertPage(page: number, size?: PageSize, orientation?: 'portrait' | 'landscape') {
+		assertWritable(this._policy, WRITE_ASSEMBLE, 'insertPage');
+		this[native_].insertPage(page - 1, size ? parsePageSize(size) : null, orientation === 'landscape' ? io.github.triniwiz.plugins.pdf.PdfOrientation.Landscape : io.github.triniwiz.plugins.pdf.PdfOrientation.Portrait);
+		return this;
+	}
+
+	deletePage(page: number) {
+		assertWritable(this._policy, WRITE_ASSEMBLE, 'deletePage');
+		this[native_].removePages(page - 1, 1);
+		return this;
+	}
+
+	deletePages(page: number, count: number) {
+		assertWritable(this._policy, WRITE_ASSEMBLE, 'deletePages');
+		this[native_].removePages(page - 1, count);
+		return this;
+	}
+
+	movePages(pages: number[], to: number) {
+		assertWritable(this._policy, WRITE_ASSEMBLE, 'movePages');
+		this[native_].movePages(intArray(pages, -1), to - 1);
+		return this;
+	}
+
+	getPageRotation(page: number): PDFRotation {
+		const degrees = this[native_].pageRotation(page - 1);
+		return (degrees < 0 ? 0 : ((degrees % 360) + 360) % 360) as PDFRotation;
+	}
+
+	setPageRotation(page: number, rotation: PDFRotation) {
+		assertWritable(this._policy, WRITE_ASSEMBLE, 'setPageRotation');
+		this[native_].setPageRotation(page - 1, rotation);
+		return this;
+	}
+
+	importPages(source: PDFDocument, pages?: number[], insertAt?: number) {
+		assertWritable(this._policy, WRITE_ASSEMBLE, 'importPages');
+		this[native_].importPages(source[native_], pages ? intArray(pages, -1) : null, typeof insertAt === 'number' ? insertAt - 1 : this.pageCount);
+		return this;
+	}
+
+	append(source: PDFDocument) {
+		assertWritable(this._policy, WRITE_ASSEMBLE, 'append');
+		return this.importPages(source);
+	}
+
+	extractPages(pages: number[]): PDFDocument {
+		const document = this[native_].extractPages(intArray(pages, -1));
+		if (!document) {
+			throw new Error('Unable to extract pages');
+		}
+		return PDFDocument._opened(document, { units: this._units });
+	}
+
+	private _addLink(x: number, y: number, width: number, height: number, target: PDFLinkTarget) {
+		const page = this[native_].getCurrentPageIndex();
+		if ('url' in target && typeof target.url === 'string') {
+			this[native_].addUriLink(page, x, y, width, height, target.url);
+		} else {
+			const destination = target as PDFDestination;
+			this[native_].addPageLink(page, x, y, width, height, destination.page - 1, destination.x ?? NaN, destination.y ?? NaN, destination.zoom ?? NaN);
 		}
 	}
 
-	save(path: string): Promise<void> {
+	/** The rect is in document units on the current page. */
+	link(x: number, y: number, width: number, height: number, target: PDFLinkTarget) {
+		assertWritable(this._policy, WRITE_ANNOTATE, 'link');
+		const k = pointsPerUnit(this._units);
+		this._addLink(x * k, y * k, width * k, height * k, target);
+		return this;
+	}
+
+	textWithLink(text: string, x: number, y: number, target: PDFLinkTarget & TextOptions) {
+		assertWritable(this._policy, WRITE_CONTENT | WRITE_ANNOTATE, 'textWithLink');
+		this.text(text, x, y, target);
+		const bounds = this[native_].lastTextBounds();
+		for (let i = 0, count = bounds.length - 3; i < count; i += 4) {
+			if (bounds[i + 2] > 0) {
+				this._addLink(bounds[i], bounds[i + 1], bounds[i + 2], bounds[i + 3], target);
+			}
+		}
+		return this;
+	}
+
+	getLinks(page: number): PDFLink[] {
+		return parseJson<PDFLink[]>(this[native_].linksJson(page - 1), []);
+	}
+
+	/** `x` and `y` are in document units. */
+	linkAt(page: number, x: number, y: number): PDFLink | null {
+		return parseJson<PDFLink>(this[native_].linkAt(page - 1, x, y), null);
+	}
+
+	getOutline(): PDFOutlineItem[] {
+		return parseJson<PDFOutlineItem[]>(this[native_].outlineJson(), []);
+	}
+
+	setOutline(items: PDFOutlineItem[]) {
+		assertWritable(this._policy, WRITE_ASSEMBLE, 'setOutline');
+		this[native_].setOutlineJson(JSON.stringify(flattenOutline(items)));
+		return this;
+	}
+
+	getProperties(): PDFProperties {
+		return parseProperties(this[native_].metadataJson());
+	}
+
+	setProperties(properties: PDFProperties) {
+		assertWritable(this._policy, WRITE_CONTENT, 'setProperties');
+		METADATA_KEYS.forEach((key, index) => {
+			const value = metadataValue(properties ?? {}, key);
+			if (value !== undefined) {
+				this[native_].setMetadata(index, value);
+			}
+		});
+		return this;
+	}
+
+	getText(page: number): string {
+		return this[native_].pageText(page - 1) ?? '';
+	}
+
+	/** Runs off the main thread; documents opened from a file are searched through a second instance. */
+	search(query: string, options?: PDFSearchOptions): Promise<PDFSearchMatch[]> {
+		const signal = options?.signal;
+		if (signal?.aborted) {
+			return Promise.reject(abortError());
+		}
+		const onPage = options?.onPage;
+		const startPage = typeof options?.startPage === 'number' ? Math.max(0, options.startPage - 1) : 0;
 		return new Promise((resolve, reject) => {
-			this.native.save(
-				path,
-				new kotlin.jvm.functions.Function1({
-					invoke(result) {
-						if (result == null) {
-							resolve();
+			const all: PDFSearchMatch[] = [];
+			const task = this[native_].search(
+				query ?? '',
+				!!options?.matchCase,
+				!!options?.wholeWord,
+				startPage,
+				new io.github.triniwiz.plugins.pdf.PdfSearchListener({
+					onBatch(data, pagesSearched, pageCount) {
+						decodeSearchRecords(floats(data), (page, matches, searched) => {
+							for (const match of matches) {
+								all.push(match);
+							}
+							if (onPage && !signal?.aborted) {
+								try {
+									onPage(page, matches, searched, pageCount);
+								} catch (e) {
+									console.error(e);
+								}
+							}
+						});
+					},
+					onDone(matchCount, cancelled) {
+						signal?.removeEventListener('abort', onAbort);
+						if (cancelled || signal?.aborted) {
+							reject(abortError());
 						} else {
-							reject(new Error(result.toString()));
+							resolve(all);
+						}
+					},
+				}),
+			);
+			const onAbort = () => task.cancel();
+			signal?.addEventListener('abort', onAbort);
+		});
+	}
+
+	private _renderArgs(page: number, options?: PDFRenderOptions): [number, number, number, boolean, boolean, boolean, number] {
+		const size = this[native_].pageSize(page - 1);
+		if (!size) {
+			throw new Error(`Invalid page ${page}`);
+		}
+		const { width, height } = renderSize(size[0], size[1], options);
+		const background = renderBackground(options);
+		return [page - 1, width, height, options?.annotations ?? this._policy.annotations, options?.forms ?? this._policy.forms, background !== null, (background ?? 0) | 0];
+	}
+
+	renderPage(page: number, options?: PDFRenderOptions): Promise<ImageSource> {
+		return new Promise((resolve, reject) => {
+			const [index, width, height, annotations, forms, opaque, background] = this._renderArgs(page, options);
+			this[native_].renderPageBitmapAsync(
+				index,
+				width,
+				height,
+				annotations,
+				forms,
+				opaque,
+				background,
+				new io.github.triniwiz.plugins.pdf.PdfBitmapCallback({
+					onComplete(bitmap, error) {
+						if (bitmap) {
+							resolve(new ImageSource(bitmap));
+						} else {
+							reject(nativeError(error));
 						}
 					},
 				}),
 			);
 		});
 	}
+
+	renderPageSync(page: number, options?: PDFRenderOptions): ImageSource {
+		const [index, width, height, annotations, forms, opaque, background] = this._renderArgs(page, options);
+		const bitmap = this[native_].renderPageBitmap(index, width, height, annotations, forms, opaque, background);
+		if (!bitmap) {
+			throw new Error(`Unable to render page ${page}`);
+		}
+		return new ImageSource(bitmap);
+	}
+
+	output(options?: PDFSaveOptions): Promise<ArrayBuffer> {
+		return new Promise((resolve, reject) => {
+			this[native_].outputAsync(
+				saveOptions(options),
+				new io.github.triniwiz.plugins.pdf.PdfBufferCallback({
+					onComplete(buffer, error) {
+						if (buffer) {
+							resolve((ArrayBuffer as any).from(buffer));
+						} else {
+							reject(nativeError(error));
+						}
+					},
+				}),
+			);
+		});
+	}
+
+	outputSync(options?: PDFSaveOptions): ArrayBuffer {
+		try {
+			return (ArrayBuffer as any).from(this[native_].output(saveOptions(options)));
+		} catch (e) {
+			throw nativeError(e);
+		}
+	}
+
+	saveSync(path: string, options?: PDFSaveOptions): boolean {
+		try {
+			if (options) {
+				this[native_].save(resolvePath(path), saveOptions(options));
+			} else {
+				this[native_].saveSync(resolvePath(path));
+			}
+			return true;
+		} catch (error) {
+			console.error('Error saving PDF document', nativeError(error));
+			return false;
+		}
+	}
+
+	save(path: string, options?: PDFSaveOptions): Promise<void> {
+		return new Promise((resolve, reject) => {
+			this[native_].saveAsync(
+				resolvePath(path),
+				saveOptions(options),
+				new io.github.triniwiz.plugins.pdf.PdfErrorCallback({
+					onComplete(error) {
+						if (error) {
+							reject(nativeError(error));
+						} else {
+							resolve();
+						}
+					},
+				}),
+			);
+		});
+	}
+
+	close() {
+		this[native_].close();
+	}
+}
+
+function nativeUnit(units: Units): io.github.triniwiz.plugins.pdf.PdfUnit {
+	switch (unitCode(units)) {
+		case 1:
+			return io.github.triniwiz.plugins.pdf.PdfUnit.points;
+		case 2:
+			return io.github.triniwiz.plugins.pdf.PdfUnit.cm;
+		case 3:
+			return io.github.triniwiz.plugins.pdf.PdfUnit.inches;
+		default:
+			return io.github.triniwiz.plugins.pdf.PdfUnit.mm;
+	}
+}
+
+function saveOptions(options?: PDFSaveOptions): io.github.triniwiz.plugins.pdf.PdfSaveOptions | null {
+	if (!options) {
+		return null;
+	}
+	const native = new io.github.triniwiz.plugins.pdf.PdfSaveOptions();
+	native.setIncremental(!!options.incremental);
+	native.setRemoveSecurity(!!options.removeSecurity);
+	const encryption = options.encryption;
+	if (encryption) {
+		native.setEncrypt(true);
+		native.setUserPassword(encryption.userPassword ?? null);
+		native.setOwnerPassword(encryption.ownerPassword ?? null);
+		native.setPermissions(permissionBits(encryption.permissions));
+		native.setAlgorithm(encryptionAlgorithmCode(encryption));
+	}
+	return native;
 }

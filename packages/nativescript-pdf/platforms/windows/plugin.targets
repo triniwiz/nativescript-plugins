@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+  <PropertyGroup>
+    <_NSPdfArch Condition="'$(NSLibPlatform)' != ''">$(NSLibPlatform)</_NSPdfArch>
+    <_NSPdfArch Condition="'$(_NSPdfArch)' == '' and ('$(Platform)' == 'ARM64' or '$(Platform)' == 'arm64')">arm64</_NSPdfArch>
+    <!-- x64 when $(Platform) is unset/AnyCPU during evaluation. -->
+    <_NSPdfArch Condition="'$(_NSPdfArch)' == '' or '$(_NSPdfArch)' == 'x86_64'">x64</_NSPdfArch>
+    <_NSPdfDir>$(MSBuildThisFileDirectory)$(_NSPdfArch)\</_NSPdfDir>
+  </PropertyGroup>
+
+  <!-- An explicit Copy: with EnableMsixTooling, Content items do not reliably reach $(OutDir). -->
+  <Target Name="CopyNativeScriptPdf" AfterTargets="Build">
+    <ItemGroup>
+      <_NSPdfFiles Include="$(_NSPdfDir)*.node;$(_NSPdfDir)*.dll" />
+    </ItemGroup>
+    <Warning Text="[@triniwiz/nativescript-pdf] No native module for $(_NSPdfArch) in $(_NSPdfDir); build it with `src-native/desktop/build.sh x86_64-pc-windows-msvc` (or aarch64-pc-windows-msvc)." Condition="!Exists('$(_NSPdfDir)pdf.node')" />
+    <Copy SourceFiles="@(_NSPdfFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

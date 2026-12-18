@@ -3,7 +3,85 @@
         <ActionBar title="nativescript-pdf" icon="" class="action-bar">
         </ActionBar>
     </Page.actionBar>
-    <StackLayout>
-        <ui:PDFView id="pdfView" class="pdf-view"  loaded="{{loaded}}" width="100%" height="100%"/>
-    </StackLayout>
+    <GridLayout rows="auto, auto, auto, auto, auto, *, auto">
+        <ScrollView row="0" orientation="horizontal" scrollBarIndicatorVisible="false">
+            <StackLayout orientation="horizontal">
+                <Button text="Table" tap="{{ showTable }}" />
+                <Button text="100 MB URL" tap="{{ loadLargeUrl }}" />
+                <Button text="756 pages URL" tap="{{ loadManyPagesUrl }}" />
+                <Button text="2000 pages" tap="{{ generatePages }}" />
+                <Button text="Local files" tap="{{ loadLocalFile }}" />
+                <Button text="Last page" tap="{{ goToLastPage }}" />
+                <Button text="Zoom x3" tap="{{ toggleZoom }}" />
+                <Button text="Fit" tap="{{ toggleFit }}" />
+                <Button text="Direction" tap="{{ toggleDirection }}" />
+                <Button text="Paging" tap="{{ togglePaging }}" />
+                <Button text="Outline" tap="{{ toggleOutline }}" />
+                <Button text="Thumbnails" tap="{{ loadThumbnails }}" />
+            </StackLayout>
+        </ScrollView>
+        <ScrollView row="1" orientation="horizontal" scrollBarIndicatorVisible="false">
+            <StackLayout orientation="horizontal">
+                <Button text="Stamp + save" tap="{{ stampAndSave }}" />
+                <Button text="Merge" tap="{{ mergeFiles }}" />
+                <Button text="Extract pages" tap="{{ extractPages }}" />
+                <Button text="Encrypt + reopen" tap="{{ encryptAndReopen }}" />
+                <Button text="Metadata + outline" tap="{{ metadataRoundTrip }}" />
+                <Button text="Clear selection" tap="{{ clearSelection }}" />
+            </StackLayout>
+        </ScrollView>
+        <ScrollView row="2" orientation="horizontal" scrollBarIndicatorVisible="false">
+            <StackLayout orientation="horizontal" class="toggles">
+                <Switch checked="{{ zoomEnabled }}" /><Label text="Zoom" verticalAlignment="center" />
+                <Switch checked="{{ doubleTapZoomEnabled }}" /><Label text="Double-tap" verticalAlignment="center" />
+                <Switch checked="{{ scrollEnabled }}" /><Label text="Scroll" verticalAlignment="center" />
+                <Switch checked="{{ linksEnabled }}" /><Label text="Links" verticalAlignment="center" />
+                <Switch checked="{{ textSelectionEnabled }}" /><Label text="Select" verticalAlignment="center" />
+                <Switch checked="{{ copyEnabled }}" /><Label text="Copy" verticalAlignment="center" />
+                <Switch checked="{{ searchHighlightsEnabled }}" /><Label text="Highlights" verticalAlignment="center" />
+                <Switch checked="{{ annotationsEnabled }}" /><Label text="Annotations" verticalAlignment="center" />
+                <Switch checked="{{ formsEnabled }}" /><Label text="Forms" verticalAlignment="center" />
+                <Switch checked="{{ readOnly }}" checkedChange="{{ onReadOnlyChange }}" /><Label text="Read-only (next load)" verticalAlignment="center" />
+            </StackLayout>
+        </ScrollView>
+        <GridLayout row="3" columns="*, auto, auto, auto" class="search-bar">
+            <TextField col="0" hint="Search" text="{{ query }}" returnKeyType="search" returnPress="{{ search }}" autocorrect="false" autocapitalizationType="none" />
+            <Label col="1" text="{{ searchCount }}" verticalAlignment="center" />
+            <Button col="2" text="‹" tap="{{ previousMatch }}" />
+            <Button col="3" text="›" tap="{{ nextMatch }}" />
+        </GridLayout>
+        <StackLayout row="4" class="log">
+            <Label text="{{ status }}" textWrap="true" />
+            <Label text="{{ linkLog }}" textWrap="true" />
+            <Label text="{{ selection }}" textWrap="true" maxLines="3" />
+        </StackLayout>
+        <GridLayout row="5">
+            <ui:PDFView id="pdfView" class="pdf-view" loaded="{{ loaded }}" maxZoom="6" pageSpacing="12"
+                documentLoaded="{{ onDocumentLoaded }}" documentError="{{ onDocumentError }}" loadProgress="{{ onLoadProgress }}"
+                pageChanged="{{ onPageChanged }}" zoomChanged="{{ onZoomChanged }}" linkTap="{{ onLinkTap }}"
+                searchProgress="{{ onSearchProgress }}" searchFinished="{{ onSearchFinished }}" searchMatchChanged="{{ onSearchMatchChanged }}"
+                selectionChanged="{{ onSelectionChanged }}"
+                zoomEnabled="{{ zoomEnabled }}" doubleTapZoomEnabled="{{ doubleTapZoomEnabled }}" scrollEnabled="{{ scrollEnabled }}"
+                linksEnabled="{{ linksEnabled }}" textSelectionEnabled="{{ textSelectionEnabled }}" copyEnabled="{{ copyEnabled }}"
+                searchHighlightsEnabled="{{ searchHighlightsEnabled }}" annotationsEnabled="{{ annotationsEnabled }}" formsEnabled="{{ formsEnabled }}" />
+            <ListView items="{{ outline }}" visibility="{{ outlineVisible ? 'visible' : 'collapsed' }}" itemTap="{{ onOutlineTap }}" class="outline">
+                <ListView.itemTemplate>
+                    <Label text="{{ label }}" class="outline-item" />
+                </ListView.itemTemplate>
+            </ListView>
+        </GridLayout>
+        <ScrollView row="6" orientation="horizontal" height="{{ thumbnails.length ? 120 : 0 }}" scrollBarIndicatorVisible="false">
+            <Repeater items="{{ thumbnails }}">
+                <Repeater.itemsLayout>
+                    <StackLayout orientation="horizontal" />
+                </Repeater.itemsLayout>
+                <Repeater.itemTemplate>
+                    <StackLayout tap="{{ $parents['Page'].onThumbnailTap }}" class="thumbnail">
+                        <Image src="{{ image }}" height="96" stretch="aspectFit" />
+                        <Label text="{{ page }}" horizontalAlignment="center" />
+                    </StackLayout>
+                </Repeater.itemTemplate>
+            </Repeater>
+        </ScrollView>
+    </GridLayout>
 </Page>

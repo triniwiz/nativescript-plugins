@@ -31,6 +31,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeIni
     units: jint,
     device_scale: jfloat,
 ) -> jlong {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return 0;
@@ -78,6 +79,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeRel
     _class: JClass,
     instance: jlong,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return;
@@ -93,6 +95,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativePag
     instance: jlong,
     buffer: JByteBuffer,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return;
@@ -156,6 +159,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeSav
     instance: jlong,
     file: JString,
 ) -> jstring {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return env
@@ -184,6 +188,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeCou
     _class: JClass,
     instance: jlong,
 ) -> jint {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return 0;
@@ -200,6 +205,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeSet
     instance: jlong,
     size: jfloat,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return;
@@ -215,6 +221,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeGet
     _class: JClass,
     instance: jlong,
 ) -> jfloat {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return 0.0;
@@ -234,6 +241,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeSet
     b: jint,
     a: jint,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return;
@@ -253,6 +261,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeSet
     b: jint,
     a: jint,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return;
@@ -272,6 +281,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeSet
     b: jint,
     a: jint,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return;
@@ -288,6 +298,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeSet
     instance: jlong,
     width: jfloat,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return;
@@ -303,6 +314,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeGet
     _class: JClass,
     instance: jlong,
 ) -> jfloat {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return 0.0;
@@ -318,6 +330,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeGet
     _class: JClass,
     instance: jlong,
 ) -> jfloat {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return 0.;
@@ -333,6 +346,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeGet
     _class: JClass,
     instance: jlong,
 ) -> jfloat {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return 0.;
@@ -351,6 +365,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeSet
     font_style: JString,
     font_weight: JString,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return;
@@ -386,6 +401,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeAdd
     is_ttf: jboolean,
     is_cid_font: jboolean,
 ) -> jboolean {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return JNI_FALSE;
@@ -431,6 +447,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeAdd
     is_ttf: jboolean,
     is_cid_font: jboolean,
 ) -> jboolean {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return JNI_FALSE;
@@ -484,6 +501,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeAdd
     is_ttf: jboolean,
     is_cid_font: jboolean,
 ) -> jboolean {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return JNI_FALSE;
@@ -542,6 +560,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeAdd
     line_height_factor: jfloat,
     max_width: jint,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return;
@@ -593,6 +612,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeAdd
     line_height_factor: jfloat,
     max_width: jint,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return;
@@ -633,6 +653,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeAdd
     width: jint,
     height: jint,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return;
@@ -670,6 +691,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeAdd
     width: jint,
     height: jint,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return;
@@ -705,6 +727,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeAdd
     width: jint,
     height: jint,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return;
@@ -744,6 +767,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeAdd
     width: jint,
     height: jint,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 || image == 0 {
             return;
@@ -775,6 +799,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeAdd
     size_height: jfloat,
     orientation: jint,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return;
@@ -815,6 +840,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeCir
     r: jfloat,
     style: jint,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return;
@@ -838,6 +864,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeEll
     ry: jfloat,
     style: jint,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return;
@@ -861,6 +888,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeRec
     height: jfloat,
     style: jint,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return;
@@ -886,6 +914,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeRou
     ry: jfloat,
     style: jint,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return;
@@ -906,6 +935,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeRen
     index: jint,
     bitmap: JObject,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return;
@@ -935,6 +965,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeRen
     height: jint,
     scale: jfloat,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return;
@@ -1017,7 +1048,6 @@ fn parse_style_def(env: &mut JNIEnv, value: &JObject, unit: PdfNativeUnit) -> Re
         ))
     }
 
-    // reset buffer
     unsafe {
         std::ptr::write_bytes(value_buffer.as_mut_ptr(), 0, value_buffer.len());
     }
@@ -1042,7 +1072,6 @@ fn parse_style_def(env: &mut JNIEnv, value: &JObject, unit: PdfNativeUnit) -> Re
         ))
     }
 
-    // reset buffer
     unsafe {
         std::ptr::write_bytes(value_buffer.as_mut_ptr(), 0, value_buffer.len());
     }
@@ -1071,7 +1100,6 @@ fn parse_style_def(env: &mut JNIEnv, value: &JObject, unit: PdfNativeUnit) -> Re
         _ => CellWidth::Auto,
     };
 
-    // reset buffer
     unsafe {
         std::ptr::write_bytes(value_buffer.as_mut_ptr(), 0, value_buffer.len());
     }
@@ -1162,7 +1190,6 @@ fn parse_style_def(env: &mut JNIEnv, value: &JObject, unit: PdfNativeUnit) -> Re
         ),
     };
 
-    // reset buffer
     unsafe {
         std::ptr::write_bytes(value_buffer.as_mut_ptr(), 0, value_buffer.len());
     }
@@ -1187,7 +1214,6 @@ fn parse_style_def(env: &mut JNIEnv, value: &JObject, unit: PdfNativeUnit) -> Re
         ));
     }
 
-    // reset buffer
     unsafe {
         std::ptr::write_bytes(value_buffer.as_mut_ptr(), 0, value_buffer.len());
     }
@@ -1394,6 +1420,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfDocument_nativeTab
     margin_bottom_changed: jboolean,
     draw_hooks: JObject,
 ) -> jlong {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return make(-1., -1.);
