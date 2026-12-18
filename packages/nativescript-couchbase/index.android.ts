@@ -1,8 +1,8 @@
 import { knownFolders, path, Utils } from '@nativescript/core';
-import { ValueType, ObjectType, QueryWhereItem, QueryOrderItem, QueryComparisonOperator, ConcurrencyMode } from '.';
-import { QueryArrayOperator, QueryLogicalOperator, QueryMeta, ReplicatorConfiguration } from './common';
+import { ValueType, ObjectType, QueryWhereItem, QueryOrderItem, QueryComparisonOperator } from '.';
+import { ConcurrencyMode, QueryArrayOperator, QueryLogicalOperator, QueryMeta, ReplicatorConfiguration } from './common';
 
-export { QueryMeta, QueryLogicalOperator, QueryArrayOperator, ReplicatorConfiguration } from './common';
+export { ConcurrencyMode, QueryMeta, QueryLogicalOperator, QueryArrayOperator, ReplicatorConfiguration } from './common';
 
 declare const kotlin;
 let didInit = false;
@@ -127,6 +127,11 @@ function serializeObject(item: ValueType, object: com.couchbase.lite.MutableDict
 				return;
 			}
 
+			if (isWrapper(item)) {
+				object.setValue(key, item.native);
+				return;
+			}
+
 			if (global.Array.isArray(item)) {
 				const array = new com.couchbase.lite.MutableArray();
 				item.forEach((data) => {
@@ -153,7 +158,7 @@ function serializeObject(item: ValueType, object: com.couchbase.lite.MutableDict
 				}
 			} else {
 				if (numberHasDecimals(item)) {
-					object.setFloat(key, item);
+					object.setDouble(key, item);
 				} else {
 					object.setInt(key, item);
 				}
@@ -177,6 +182,11 @@ function serializeArray(item: ValueType, array: com.couchbase.lite.MutableArray)
 		case 'object': {
 			if (item instanceof Date) {
 				array.addDate(fromISO8601UTC(item.toISOString()));
+				return;
+			}
+
+			if (isWrapper(item)) {
+				array.addValue(item.native);
 				return;
 			}
 
@@ -206,7 +216,7 @@ function serializeArray(item: ValueType, array: com.couchbase.lite.MutableArray)
 				}
 			} else {
 				if (numberHasDecimals(item)) {
-					array.addFloat(item);
+					array.addDouble(item);
 				} else {
 					array.addInt(item);
 				}
@@ -230,6 +240,11 @@ function serialize(item: ValueType, doc: com.couchbase.lite.MutableDocument, key
 		case 'object': {
 			if (item instanceof Date) {
 				doc.setDate(key, fromISO8601UTC(item.toISOString()));
+				return;
+			}
+
+			if (isWrapper(item)) {
+				doc.setValue(key, item.native);
 				return;
 			}
 
@@ -259,7 +274,7 @@ function serialize(item: ValueType, doc: com.couchbase.lite.MutableDocument, key
 				}
 			} else {
 				if (numberHasDecimals(item)) {
-					doc.setFloat(key, item);
+					doc.setDouble(key, item);
 				} else {
 					doc.setInt(key, item);
 				}
@@ -273,36 +288,49 @@ function serialize(item: ValueType, doc: com.couchbase.lite.MutableDocument, key
 	}
 }
 
-function valueToObject(value: ValueType) {
+function isWrapper(value: any): value is Dictionary | Array | Blob {
+	return value instanceof Dictionary || value instanceof Array || value instanceof Blob;
+}
+
+function toNative(value: ValueType | Date | undefined): any {
+	if (value === null || value === undefined) {
+		return null;
+	}
 	switch (typeof value) {
 		case 'string':
-			return java.lang.String.valueOf(value);
-		case 'number':
-			if (numberIs64Bit(value)) {
-				if (numberHasDecimals(value)) {
-					return java.lang.Double.valueOf(value);
-				} else {
-					return java.lang.Long.valueOf(value);
-				}
-			} else {
-				if (numberHasDecimals(value)) {
-					return java.lang.Float.valueOf(value);
-				} else {
-					return java.lang.Integer.valueOf(value);
-				}
-			}
+			return value;
 		case 'boolean':
-			return new java.lang.Boolean(value);
-		case 'bigint':
-			return new java.math.BigInteger((value as bigint).toString());
-		case 'object':
-			if (value === null) {
-				return null;
+			return java.lang.Boolean.valueOf(value);
+		case 'number':
+			if (numberHasDecimals(value) || !Number.isSafeInteger(value)) {
+				return java.lang.Double.valueOf(value);
 			}
-			if (value instanceof Array || value instanceof Dictionary || value instanceof Blob) {
+			if (numberIs64Bit(value)) {
+				return java.lang.Long.valueOf(value);
+			}
+			return java.lang.Integer.valueOf(value);
+		case 'bigint':
+			return java.lang.Long.valueOf(Number(value));
+		case 'object': {
+			if (value instanceof Date) {
+				return fromISO8601UTC(value.toISOString());
+			}
+			if (isWrapper(value)) {
 				return value.native;
 			}
-			return undefined;
+			if (global.Array.isArray(value)) {
+				const array = new com.couchbase.lite.MutableArray();
+				value.forEach((item) => {
+					serializeArray(item, array);
+				});
+				return array;
+			}
+			const dictionary = new com.couchbase.lite.MutableDictionary();
+			Object.keys(value).forEach((key) => {
+				serializeObject(value[key], dictionary, key);
+			});
+			return dictionary;
+		}
 		default:
 			return undefined;
 	}
@@ -331,7 +359,7 @@ function serializeExpression(item) {
 				}
 			} else {
 				if (numberHasDecimals(item)) {
-					return com.couchbase.lite.Expression.floatValue(item);
+					return com.couchbase.lite.Expression.doubleValue(item);
 				} else {
 					return com.couchbase.lite.Expression.intValue(item);
 				}
@@ -493,7 +521,10 @@ export class Dictionary {
 
 	public getDate(key: string): Date {
 		const date = this.native.getDate(key);
-		return new Date(date.getTime());
+		if (date) {
+			return new Date(date.getTime());
+		}
+		return null;
 	}
 	public get count(): number {
 		return this.native.count();
@@ -513,14 +544,14 @@ export class Dictionary {
 export class MutableDictionary extends Dictionary {
 	protected _native: com.couchbase.lite.MutableDictionary;
 
-	constructor(value: ObjectType | com.couchbase.lite.MutableDictionary) {
+	constructor(value?: ObjectType | com.couchbase.lite.MutableDictionary) {
 		super();
 		if (value instanceof com.couchbase.lite.MutableDictionary) {
 			this._native = value;
 		} else {
 			this._native = new com.couchbase.lite.MutableDictionary();
 
-			if (value !== null || (value !== undefined && typeof value === 'object')) {
+			if (value != null && typeof value === 'object') {
 				Object.keys(value).forEach((key) => {
 					serializeObject(value[key], this._native, key);
 				});
@@ -572,7 +603,9 @@ export class MutableDictionary extends Dictionary {
 
 	public setData(value: Map<string, ValueType>): this {
 		if (value instanceof Map) {
-			const keys = value.keys();
+			value.forEach((item, key) => {
+				this.setValue(key, item);
+			});
 		}
 		return this;
 	}
@@ -591,11 +624,16 @@ export class MutableDictionary extends Dictionary {
 	}
 
 	public setJSON(value: { [key: string]: ValueType }): this {
+		if (value != null && typeof value === 'object') {
+			Object.keys(value).forEach((key) => {
+				this.setValue(key, value[key]);
+			});
+		}
 		return this;
 	}
 
 	public setValue(key: string, value: ValueType): this {
-		const native = valueToObject(value);
+		const native = toNative(value);
 		if (native !== undefined) {
 			this.native.setValue(key, native);
 		}
@@ -684,7 +722,7 @@ export class Array {
 export class MutableArray extends Array {
 	_native: com.couchbase.lite.MutableArray;
 
-	constructor(value: ObjectType[] | com.couchbase.lite.MutableArray) {
+	constructor(value?: ValueType[] | com.couchbase.lite.MutableArray) {
 		super();
 		if (value instanceof com.couchbase.lite.MutableArray) {
 			this._native = value as any;
@@ -854,7 +892,7 @@ export class MutableArray extends Array {
 	}
 
 	public insertValue(index: number, value: ValueType): this {
-		const native = valueToObject(value);
+		const native = toNative(value);
 		if (native !== undefined) {
 			this.native.insertValue(index, native);
 		}
@@ -862,7 +900,7 @@ export class MutableArray extends Array {
 	}
 
 	public setValue(index: number, value: ValueType): this {
-		const native = valueToObject(value);
+		const native = toNative(value);
 		if (native !== undefined) {
 			this.native.setValue(index, native);
 		}
@@ -870,10 +908,26 @@ export class MutableArray extends Array {
 	}
 
 	public addValue(value: ValueType): this {
-		const native = valueToObject(value);
+		const native = toNative(value);
 		if (native !== undefined) {
 			this.native.addValue(native);
 		}
+		return this;
+	}
+
+	public setData(value: ValueType[]): this {
+		const list = new java.util.ArrayList<any>();
+		if (global.Array.isArray(value)) {
+			const array = new com.couchbase.lite.MutableArray();
+			value.forEach((item) => {
+				serializeArray(item, array);
+			});
+			const count = array.count();
+			for (let i = 0; i < count; i++) {
+				list.add(array.getValue(i));
+			}
+		}
+		this.native.setData(list);
 		return this;
 	}
 
@@ -907,6 +961,10 @@ export class Document {
 			return doc;
 		}
 		return null;
+	}
+
+	get id(): string {
+		return this.native.getId();
 	}
 
 	getKeys(): string[] {
@@ -1038,6 +1096,14 @@ export class MutableDocument extends Document {
 
 	setDictionary(key: string, value: Dictionary): this {
 		this.native.setDictionary(key, value.native);
+		return this;
+	}
+
+	setValue(key: string, value: ValueType): this {
+		const native = toNative(value);
+		if (native !== undefined) {
+			this.native.setValue(key, native);
+		}
 		return this;
 	}
 
@@ -1223,12 +1289,12 @@ export class Collection {
 		}
 	}
 
-	save(document: MutableDocument, concurrencyMode: ConcurrencyMode = 0) {
-		this.native.save(document.native, concurrencyMode === 1 ? com.couchbase.lite.ConcurrencyControl.FAIL_ON_CONFLICT : com.couchbase.lite.ConcurrencyControl.LAST_WRITE_WINS);
+	save(document: MutableDocument, concurrencyMode: ConcurrencyMode = ConcurrencyMode.LastWriteWins) {
+		this.native.save(document.native, concurrencyMode === ConcurrencyMode.FailOnConflict ? com.couchbase.lite.ConcurrencyControl.FAIL_ON_CONFLICT : com.couchbase.lite.ConcurrencyControl.LAST_WRITE_WINS);
 	}
 
-	delete(document: Document, concurrencyMode: ConcurrencyMode = 0) {
-		return this.native.delete(document.native, concurrencyMode === 1 ? com.couchbase.lite.ConcurrencyControl.FAIL_ON_CONFLICT : com.couchbase.lite.ConcurrencyControl.LAST_WRITE_WINS);
+	delete(document: Document, concurrencyMode: ConcurrencyMode = ConcurrencyMode.LastWriteWins) {
+		return this.native.delete(document.native, concurrencyMode === ConcurrencyMode.FailOnConflict ? com.couchbase.lite.ConcurrencyControl.FAIL_ON_CONFLICT : com.couchbase.lite.ConcurrencyControl.LAST_WRITE_WINS);
 	}
 
 	purge(documentOrId: string | Document) {
@@ -1582,7 +1648,10 @@ export class Result {
 	getDate(index: number): Date;
 	getDate(keyOrIndex: any): Date {
 		const date = this.native.getDate(keyOrIndex);
-		return new Date(date.getTime());
+		if (date) {
+			return new Date(date.getTime());
+		}
+		return null;
 	}
 
 	getArray(key: string): Array;
@@ -1661,12 +1730,13 @@ export class ResultSet {
 	};
 
 	async *[Symbol.asyncIterator]() {
-		const next = await asyncNext(this._executor, this.native);
-		const done = !next;
-		if (!done) {
+		while (true) {
+			const next = await asyncNext(this._executor, this.native);
+			if (!next) {
+				return;
+			}
 			yield Result.fromNative(next);
 		}
-		return { done: done };
 	}
 }
 
@@ -1780,6 +1850,10 @@ export class Replicator {
 		}
 
 		this.replicator = new com.couchbase.lite.Replicator(repConfig);
+	}
+
+	get native() {
+		return this.replicator;
 	}
 
 	start() {

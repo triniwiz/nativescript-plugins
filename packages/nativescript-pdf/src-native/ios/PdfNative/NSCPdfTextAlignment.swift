@@ -11,6 +11,7 @@ public enum NSCPdfTextAlignment: Int, RawRepresentable {
   case left
   case center
   case right
+  case justify
   
   public typealias RawValue = Int32
   
@@ -22,6 +23,8 @@ public enum NSCPdfTextAlignment: Int, RawRepresentable {
       self = .center
     case 2:
       self = .right
+    case 3:
+      self = .justify
     default:
       return nil
     }
@@ -34,6 +37,8 @@ public enum NSCPdfTextAlignment: Int, RawRepresentable {
       return 1
     case .right:
       return 2
+    case .justify:
+      return 3
     }
   }
   
@@ -44,6 +49,8 @@ public enum NSCPdfTextAlignment: Int, RawRepresentable {
       return PdfNativeTextAlignment_Center
     case .right:
       return PdfNativeTextAlignment_Right
+    case .justify:
+      return PdfNativeTextAlignment_Justify
     }
   }
 }

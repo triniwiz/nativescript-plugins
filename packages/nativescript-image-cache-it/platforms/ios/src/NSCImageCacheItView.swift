@@ -9,11 +9,6 @@ import UIKit
 #if canImport(SDWebImage)
 import SDWebImage
 
-struct CacheItem {
-  var headers: [String: String]
-  var url: URL?
-}
-
 @objc(NSCImageCacheItTransition)
 public enum NSCImageCacheItTransition: Int, RawRepresentable{
   public typealias RawValue = Int
@@ -194,7 +189,6 @@ extension UIColor {
 @objcMembers
 @objc(NSCImageCacheItView)
 public class NSCImageCacheItView: SDAnimatedImageView {
-  private var requestId = UUID()
   public var fallback: UIImage? = nil
   public var placeHolder: UIImage? = nil
   public var errorHolder: UIImage? = nil
@@ -527,11 +521,11 @@ public class NSCImageCacheItView: SDAnimatedImageView {
   
   public static func getItem(_ src: String, _ headers: [String: String]?, _ callback: @escaping (Error?,String?) -> Void){
     guard let url = URL(string: src) else {
+      callback(NSError(domain: "NSCImageCacheIt", code: 1, userInfo: [NSLocalizedDescriptionKey: "Invalid URL: \(src)"]), nil)
       return
     }
-    
-    
-    SDWebImageManager.shared.loadImage(with: url, options: .scaleDownLargeImages, progress: nil) { image, data, error, type, finished, completedUrl in
+
+    SDWebImageManager.shared.loadImage(with: url, options: .scaleDownLargeImages, context: requestContext(headers), progress: nil) { image, data, error, type, finished, completedUrl in
       if(image == nil && error != nil && data == nil){
         callback(error, nil)
       }else if(finished && completedUrl != nil){
@@ -604,42 +598,19 @@ public class NSCImageCacheItView: SDAnimatedImageView {
     }
   }
   
-  private static var hasModifier = false
-  private static func setModifier(){
-    if(hasModifier){return}
-    SDWebImageDownloader.shared.requestModifier = SDWebImageDownloaderRequestModifier(block: { request in
-      guard let url =  request.url as? NSURL else { return request }
-      guard let uuid = url.uuid else { return request }
-      guard let item = cacheHeaders[uuid] else {return request}
-      if(item.url?.absoluteString == url.absoluteString){
-        let newRequest = (request as NSURLRequest).mutableCopy() as! NSMutableURLRequest
-        
-        item.headers.forEach { key, value in
-          newRequest.addValue(value, forHTTPHeaderField: key)
-        }
-        return newRequest as URLRequest
-      }
-      return request
-    })
-    hasModifier = true
-  }
-  
-  public var headers: [String: String] {
-    get {
-      NSCImageCacheItView.cacheHeaders[requestId.uuidString]?.headers ?? [:]
+  public var headers: [String: String] = [:]
+
+  public var decodeWidth: CGFloat = 0
+
+  public var decodeHeight: CGFloat = 0
+
+  private static func requestContext(_ headers: [String: String]?) -> [SDWebImageContextOption: Any] {
+    var context: [SDWebImageContextOption: Any] = [:]
+    if let headers = headers, !headers.isEmpty {
+      context[.downloadRequestModifier] = SDWebImageDownloaderRequestModifier(headers: headers)
     }
-    set {
-      NSCImageCacheItView.setModifier()
-      var cached = NSCImageCacheItView.cacheHeaders[requestId.uuidString]
-      if(cached != nil){
-        cached?.headers = newValue
-      }else {
-        NSCImageCacheItView.cacheHeaders[requestId.uuidString] = CacheItem(headers: headers, url: nil)
-      }
-    }
+    return context
   }
-  
-  private static var cacheHeaders: [String: CacheItem] = [:]
   
   
   public static var maxDiskCacheSize: UInt{
@@ -742,23 +713,22 @@ public class NSCImageCacheItView: SDAnimatedImageView {
     
     sd_cancelCurrentImageLoad()
     
-    url.uuid = requestId.uuidString
-    
-    
     let options = SDWebImageOptions.avoidAutoSetImage.rawValue | SDWebImageOptions.retryFailed.rawValue | SDWebImageOptions.scaleDownLargeImages.rawValue | priority.priority.rawValue
     
     let transformers = ImageCacheItUtils.buildPipelineTransformer(ctx, filter)
     
-    let context: [SDWebImageContextOption: AnyObject]? = if let transformers = transformers {
-      [SDWebImageContextOption.imageTransformer: transformers]
-    }else {
-      nil
+    var context = NSCImageCacheItView.requestContext(headers)
+    if let transformers = transformers {
+      context[.imageTransformer] = transformers
+    }
+    if decodeWidth > 0 || decodeHeight > 0 {
+      context[.imageThumbnailPixelSize] = NSValue(cgSize: CGSize(width: decodeWidth, height: decodeHeight))
     }
     
     sd_setImage(with: url as URL, placeholderImage: placeHolder, options: SDWebImageOptions(rawValue: options) , context: context) { current, total, url in
       var progress = Double()
       if (total != 0) {
-        progress = Double(current / total)
+        progress = Double(current) / Double(total)
       } else {
         progress = 1
       }
@@ -776,39 +746,32 @@ public class NSCImageCacheItView: SDAnimatedImageView {
         self.onProgress?(current, total, progress, url?.absoluteString)
       }
     } completed: { image, error, type, responseURL in
-      DispatchQueue.global(qos: .userInitiated).async {
-      
-        DispatchQueue.main.async {
+      DispatchQueue.main.async {
+        let src = responseURL?.absoluteString ?? url.absoluteString
+        self.loadStarted = false
         if(error != nil){
-          self.onError?(error?.localizedDescription,responseURL?.absoluteString ?? url.absoluteString)
-          self.onLoadEnd?(responseURL?.absoluteString ?? url.absoluteString, image)
-          if(self.errorHolder != nil){
-              self.image = self.errorHolder
-          }
-        }else if(type == .memory && self.transition != .Fade) {
-          switch self.transition {
-          case .Fade:
-            self.alpha = 0
-            UIView.animate(withDuration: 1) {
-              self.alpha = 1
-              self.onLoadEnd?(responseURL?.absoluteString ?? url.absoluteString, image)
-              self.loadStarted = false
+          self.onError?(error?.localizedDescription, src)
+          if let errorHolder = self.errorHolder {
+            if(!self.setImageTint(color: self.imageTint, image: errorHolder)){
+              self.image = errorHolder
             }
-            break
-          default:
-            // noop
-            break
+          }
+          self.onLoadEnd?(src, image)
+          return
+        }
+        if(!self.setImageTint(color: self.imageTint, image: image)){
+          self.image = image
+        }
+        self.runLayout?()
+        if(self.transition == .Fade && type != .memory){
+          self.alpha = 0
+          UIView.animate(withDuration: 0.3) {
+            self.alpha = 1
           }
         }
-          if(!self.setImageTint(color: self.imageTint, image: image)){
-            self.image = image
-          }
-          
-        }
+        self.onLoadEnd?(src, image)
       }
     }
-    
-    
   }
   
 }

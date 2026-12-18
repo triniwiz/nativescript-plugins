@@ -1,3 +1,4 @@
+import { TNSRTCIceCandidateErrorEvent } from '../core/TNSRTCIceCandidateErrorEvent';
 import { TNSRTCSessionDescription } from './TNSRTCSessionDescription';
 import {
     TNSRTCConfiguration,
@@ -174,6 +175,18 @@ export class TNSRTCPeerConnection {
                 callback(TNSRTCIceCandidate.fromNative(nativeCandidate));
             }
         }));
+    }
+
+    public onIceCandidateError(callback: (event: TNSRTCIceCandidateErrorEvent) => void): void {
+        this.android.setOnIceCandidateErrorListener(
+            callback
+                ? new io.github.triniwiz.plugins.webrtc.NSCRTCPeerConnection.NSCOnIceCandidateErrorListener({
+                      onIceCandidateError(address, port, url, errorCode, errorText): void {
+                          callback({ address, port, url, errorCode, errorText });
+                      },
+                  })
+                : null
+        );
     }
 
     public onDataChannel(callback: (channel: TNSRTCDataChannelEvent) => void): any {

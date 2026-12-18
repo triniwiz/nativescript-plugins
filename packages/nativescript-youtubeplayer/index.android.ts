@@ -1,6 +1,9 @@
 import { Application, Utils } from '@nativescript/core';
 import {
   getPlayerData,
+  getPlayerVars,
+  getVideoArgs,
+  toYoutubePlayerError,
   videoIdProperty,
   YoutubePlayerBase,
   YoutubePlayerErrors,
@@ -189,19 +192,7 @@ export class YoutubePlayer extends YoutubePlayerBase {
 
   initNativeView() {
     this._setupChromeClient();
-    const input = `{
-            'loop': ${this.loop ? 1 : 0},
-            'fs': ${this.showFullScreenToggle ? 1 : 0},
-            'playsinline': ${this.playsInLine ? 1 : 0},
-            'allow_embed': 1,
-            'origin': "${this.#origin}",
-            'enablejsapi': 1,
-            'widget_referrer': "${this.#origin}",
-            'autoplay': ${this.autoPlay ? 1 : 0},
-            'controls': ${this.controls ? 1 : 0},
-            'modestbranding' : ${this.showYoutubeLogo ? 1 : 0},
-			'rel': ${this.showRelatedVideos ? 1 : 0}
-        }`;
+    const input = getPlayerVars(this, this.#origin);
     const playerData = getPlayerData(input, this.videoId);
     this.#webView.loadDataWithBaseURL(this.#origin, playerData, 'text/html', 'utf-8', null);
     super.initNativeView();
@@ -252,30 +243,15 @@ export class YoutubePlayer extends YoutubePlayerBase {
         this.#duration = parseInt(data, 10);
         break;
       case 'onError': {
-        const error = parseInt(data, 10);
-        let e;
-        switch (error) {
-          case YoutubePlayerInternalErrors.CannotFindVideoErrorCode:
-            e = YoutubePlayerErrors.VideoNotFound;
-            break;
-          case YoutubePlayerInternalErrors.HTML5ErrorCode:
-            e = YoutubePlayerErrors.HTML5Error;
-            break;
-          case YoutubePlayerInternalErrors.SameAsNotEmbeddableErrorCode:
-          case YoutubePlayerInternalErrors.NotEmbeddableErrorCode:
-            e = YoutubePlayerErrors.NotEmbeddable;
-            break;
-          case YoutubePlayerInternalErrors.InvalidParamErrorCode:
-            e = YoutubePlayerErrors.InvalidParam;
-            break;
-        }
+        const code = parseInt(data, 10);
         this.notify({
           eventName: YoutubePlayer.onErrorEvent,
           object: this,
-          error
+          error: toYoutubePlayerError(code),
+          code
         });
-      }
         break;
+      }
       case 'onPlaybackQualityChange':
         this.notify({
           eventName: YoutubePlayer.onPlayBackQualityEvent,
@@ -283,13 +259,18 @@ export class YoutubePlayer extends YoutubePlayerBase {
           quality: data
         });
         break;
-      case 'onFullScreenChange':
-        this.notify({
-          eventName: YoutubePlayer.onFullScreenEvent,
-          object: this,
-          fullscreen: Boolean(data)
-        });
+      case 'onFullScreenChange': {
+        const fullscreen = data === 'true';
+        if (fullscreen !== this.#isFullScreen) {
+          this.#isFullScreen = fullscreen;
+          this.notify({
+            eventName: YoutubePlayer.onFullScreenEvent,
+            object: this,
+            fullscreen
+          });
+        }
         break;
+      }
       case 'onPlaybackRateChange':
         this.notify({
           eventName: YoutubePlayer.onPlaybackRateChangeEvent,
@@ -322,7 +303,7 @@ export class YoutubePlayer extends YoutubePlayerBase {
 
   playById(id: string) {
     this.#webView.evaluateJavascript(
-      `player.loadVideoById('${id}');`,
+      `player.loadVideoById(${getVideoArgs('videoId', id)});`,
       new android.webkit.ValueCallback({
         onReceiveValue: function(value) {
         }
@@ -332,7 +313,7 @@ export class YoutubePlayer extends YoutubePlayerBase {
 
   playByUrl(url: string) {
     this.#webView.evaluateJavascript(
-      `player.loadVideoByUrl('${url}');`,
+      `player.loadVideoByUrl(${getVideoArgs('mediaContentUrl', url)});`,
       new android.webkit.ValueCallback({
         onReceiveValue: function(value) {
         }
@@ -342,7 +323,7 @@ export class YoutubePlayer extends YoutubePlayerBase {
 
   cueVideoById(id: string, start: number = undefined, end: number = undefined) {
     this.#webView.evaluateJavascript(
-      `player.cueVideoById('${id},${typeof start === 'number' ? start : undefined},${typeof end === 'number' ? end : undefined}');`,
+      `player.cueVideoById(${getVideoArgs('videoId', id, start, end)});`,
       new android.webkit.ValueCallback({
         onReceiveValue: function(value) {
         }
@@ -352,7 +333,7 @@ export class YoutubePlayer extends YoutubePlayerBase {
 
   cueVideoByUrl(url: string, start: number = undefined, end: number = undefined) {
     this.#webView.evaluateJavascript(
-      `player.cueVideoByUrl('${url},${typeof start === 'number' ? start : undefined},${typeof end === 'number' ? end : undefined}');`,
+      `player.cueVideoByUrl(${getVideoArgs('mediaContentUrl', url, start, end)});`,
       new android.webkit.ValueCallback({
         onReceiveValue: function(value) {
         }
@@ -457,32 +438,21 @@ export class YoutubePlayer extends YoutubePlayerBase {
     }
   }
 
+  get isFullScreen(): boolean {
+    return this.#isFullScreen;
+  }
+
   toggleFullScreen() {
-    const ref = new WeakRef(this);
-    if (!this.#isFullScreen) {
-      this.#webView.evaluateJavascript(
-        `requestFullScreen();`,
-        new android.webkit.ValueCallback({
-          onReceiveValue: function(value) {
-            const owner = ref.get();
-            if (owner) {
-              //   owner.#isFullScreen = true;
-            }
-          }
-        })
-      );
-    } else {
-      this.#webView.evaluateJavascript(
-        `exitFullscreen();`,
-        new android.webkit.ValueCallback({
-          onReceiveValue: function(value) {
-            const owner = ref.get();
-            if (owner) {
-            }
-          }
-        })
-      );
+    if (!this.#webView) {
+      return;
     }
+    this.#webView.evaluateJavascript(
+      this.#isFullScreen ? 'exitFullScreen();' : 'requestFullScreen();',
+      new android.webkit.ValueCallback({
+        onReceiveValue: function(value) {
+        }
+      })
+    );
   }
 
   get state() {

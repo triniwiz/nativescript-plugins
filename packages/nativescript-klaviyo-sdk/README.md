@@ -57,7 +57,7 @@ or individually:
 import { ProfileAttributeKey, Klaviyo } from '@triniwiz/nativescript-klaviyo-sdk';
 
 Klaviyo.setEmail('kermit@example.com');
-Klaviyo.setPhone('+15555555555');
+Klaviyo.setPhoneNumber('+15555555555');
 Klaviyo.setExternalId('12345');
 Klaviyo.setProfileAttribute(ProfileAttributeKey.FIRST_NAME, 'Kermit');
 ```

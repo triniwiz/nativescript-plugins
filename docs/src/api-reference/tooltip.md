@@ -1,130 +1,106 @@
-# ToolTip
+---
+title: Tooltip
+description: Text tooltips anchored to any view, using SexyTooltip on iOS and Balloon on Android.
+---
 
-<p>
-<a href="https://www.npmjs.com/package/@triniwiz/nativescript-tooltip">
-<img src="https://img.shields.io/npm/v/@triniwiz/nativescript-tooltip.svg?style=for-the-badge"
-            alt="NativeScript Video Recorder on NPM"/></a>
+# Tooltip
 
-<a href="https://www.npmjs.com/package/@triniwiz/nativescript-tooltip">
-<img src="https://img.shields.io/npm/dt/@triniwiz/nativescript-tooltip.svg?style=for-the-badge&label=npm%20downloads&" alt="NativeScript Video Recorder on NPM"></a>
+<PluginHeader />
 
-<a href="https://twitter.com/intent/follow?screen_name=triniwiz">
-<img src="https://img.shields.io/twitter/follow/triniwiz?style=style=for-the-badge&logo=twitter" alt="follow on Twitter"></a>
-</p>
+Shows a text tooltip pointing at a view. On iOS it wraps the [SexyTooltip](https://github.com/calmcom/SexyTooltip) CocoaPod (unpinned). On Android it wraps [Balloon](https://github.com/skydoves/Balloon) `1.3.3` (`com.github.skydoves:balloon`).
 
-|   Android Device   |  Android Emulator  |     iOS Device     |   iOS Simulator    |
-| :----------------: | :----------------: | :----------------: | :----------------: |
-| :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
-
-- [ToolTip(...)](tooltip.md#tooltip-2)
-- [Intefaces](tooltip.md#interfaces)
-- [Types](tooltip.md#types)
-
-## Installing
+## Installation
 
 ```bash
-    ns plugin add @triniwiz/nativescript-tooltip
+npm install @triniwiz/nativescript-tooltip
 ```
 
-## QuickStart
+No platform setup is required. The pod and Gradle dependency are added by the plugin.
 
-#### JavaScript
+## Usage
 
-```js
-var tt = require('@triniwiz/nativescript-tooltip');
-
-var options = {
-	position: 'bottom',
-	text: 'Hello 👋',
-	backgroundColor: 'orange',
-	textColor: 'blue',
-};
-
-var tooltip = new tt.ToolTip(viewToAnchor, options);
-
-tooltip.show();
+```xml
+<Page xmlns="http://schemas.nativescript.org/tns.xsd">
+  <StackLayout class="p-20">
+    <Button text="What's this?" tap="showTip" />
+  </StackLayout>
+</Page>
 ```
-
-#### TypeScript
 
 ```ts
-import { ToolTip, ToolTipConfig } from '@triniwiz/nativescript-tooltip';
+import { EventData, View } from '@nativescript/core';
+import { ToolTip } from '@triniwiz/nativescript-tooltip';
 
-const options: ToolTipConfig = {
-	position: 'bottom',
-	text: 'Hello 👋',
-	backgroundColor: 'orange',
-	textColor: 'blue',
-};
-const tooltip = new ToolTip(viewToAnchor, options);
-
-tooltip.show();
+export function showTip(args: EventData) {
+  const tip = new ToolTip(args.object as View, {
+    text: 'Saves the draft without publishing it',
+    position: 'top',
+    textColor: 'white',
+    backgroundColor: '#1565c0',
+    textSize: 14,
+    padding: 8,
+    radius: 6,
+    duration: 3000,
+    dismissOnTap: true,
+    dismissOnTapOutside: true,
+    onShow: () => console.log('shown'),
+    onClick: () => console.log('tapped'),
+    onDismiss: () => console.log('dismissed'),
+  });
+  tip.show();
+}
 ```
+
+`ToolTip` is a plain class and works from any flavor; pass it the NativeScript `View` you want to anchor to.
 
 ## API
 
-### ToolTip(...)
+### ToolTip
 
 ```ts
-new ToolTip(...);
+new ToolTip(view: View | UIView | android.view.View, config: ToolTipConfig)
 ```
 
-Creates new ToolTip
+`view` is the anchor: a NativeScript `View`, or a native view (`UIView` on iOS, `android.view.View` on Android). It must have a native view, so create the tooltip after the anchor is loaded.
 
-| Param  |                   Type                    |         Note          |
-| :----: | :---------------------------------------: | :-------------------: |
-|  view  |                   View                    | The view to anchor to |
-| config | [ToolTipConfig](tooltip.md#tooltipconfig) |                       |
-
-**Returns**: [ToolTip](tooltip.md#tooltip-2)
-
----
-
-### show()
-
-```ts
- show(): void;
-```
-
-Shows the ToolTip
-
----
-
-### hide()
-
-```ts
- shide(): void;
-```
-
-Hides the ToolTip
-
----
-
-## Interfaces
+| Method | Returns | Description |
+| --- | --- | --- |
+| `show()` | `void` | Shows the tooltip next to the anchor. |
+| `hide()` | `void` | Dismisses the tooltip. |
 
 ### ToolTipConfig
 
-|         Prop         |                     Type                      |               Notes                |
-| :------------------: | :-------------------------------------------: | :--------------------------------: |
-|      showArrow?      |                    boolean                    |         Show or Hide arrow         |
-|      position?       | [ToolTipPosition](tooltip.md#tooltipposition) | Set position of the tooltip bubble |
-|         text         |                    string                     |          Text to display           |
-|      textSize?       |                    number                     |  Size of the text to be dislayed   |
-|      duration?       |                    number                     |   Time to auto hide the tooltip    |
-|        width?        |                Size of tooltip                |                                    |
-|   backgroundColor?   |                    string                     |                                    |
-|      textColor?      |                    string                     |                                    |
-| dismissOnTapOutside? |                    boolean                    |                                    |
-|    dismissOnTap?     |                    boolean                    |                                    |
-|       padding?       |                    number                     |                                    |
-|      arrowSize?      |                    number                     |                                    |
-|       radius?        |                    number                     |                                    |
-|       onShow?        |                   Function                    |  Called when the tooltip appears   |
-|       onClick?       |                   Function                    | Called when the tooltip is tapped  |
-|      onDimiss?       |                   Function                    | Called when the tooltip is hidden  |
-
-## Types
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `text` | `string` | | Tooltip text. Required. |
+| `position` | `ToolTipPosition` | automatic | Side of the anchor the tooltip appears on. |
+| `showArrow` | `boolean` | `true` | Draws the arrow pointing at the anchor. |
+| `textColor` | `string` | | Text color. |
+| `backgroundColor` | `string` | | Bubble color. |
+| `textSize` | `number` | | Font size (points on iOS, sp on Android). |
+| `padding` | `number` | | Inner padding on all sides. |
+| `arrowSize` | `number` | | Arrow size (arrow height on iOS). |
+| `radius` | `number` | | Corner radius. |
+| `duration` | `number` | | Auto-dismiss delay in milliseconds. Stays until dismissed if omitted. |
+| `dismissOnTap` | `boolean` | `true` | Dismiss when the tooltip itself is tapped. |
+| `dismissOnTapOutside` | `boolean` | `false` | Dismiss when the user taps outside the tooltip. The tap still reaches the view underneath. |
+| `width` | `number` | | Tooltip width in DIPs; text wraps to fit. On iOS this is the content width including `padding`. |
+| `onShow` | `() => void` | | Called when the tooltip is presented. |
+| `onClick` | `() => void` | | Called when the tooltip is tapped. |
+| `onDismiss` | `() => void` | | Called when the tooltip is dismissed. |
 
 ### ToolTipPosition
 
-`"left" | "up" | "right" | "down";`
+```ts
+type ToolTipPosition = 'left' | 'up' | 'right' | 'down' | 'top' | 'bottom';
+```
+
+`'up'` is an alias for `'top'` and `'down'` for `'bottom'`. When `position` is unset, iOS picks any side that fits and Android shows the tooltip below the anchor.
+
+## Platform notes
+
+- **iOS**: only one tooltip is shown at a time; presenting a new one dismisses the previous one.
+- **iOS**: without `width`, the bubble sizes itself to its text, up to the size of the anchor's container.
+- Calling `show()` again on the same `ToolTip` replaces the visible tooltip.
+- **Android**: `onShow` is wired to Balloon's initialized listener, so it fires when the balloon's content view is created for display.
+- **Android**: the tooltip is created against the foreground activity at construction time.

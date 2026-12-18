@@ -41,9 +41,11 @@ export class TNSSession extends TNSSessionBase {
 
     get arguments(): any[] {
         const args =  [];
-        this.native.getArguments().enumerateObjectsUsingBlock((arg, index, stop)=>{
-        args.push(args);
-        });
+        const nativeArgs = this.native.getArguments();
+        const count = nativeArgs ? nativeArgs.count : 0;
+        for (let i = 0; i < count; i++) {
+            args.push(nativeArgs.objectAtIndex(i));
+        }
         return args;
     }
     get command(): string {
@@ -72,7 +74,7 @@ export class TNSSession extends TNSSessionBase {
         return logs;
     }
     get logsAsString(): string {
-        return this.native.getAllLogsAsString();
+        return this.native.getLogsAsString();
     }
     get output(): string {
         return this.native.getOutput();
@@ -314,49 +316,49 @@ export class FFmpeg {
 	private static _logCallback: Function;
 	private static _statisticsCallback: Function;
 
-	public static execute(cmd: string, statisticsCallback: (session: TNSStatistics) => void = null, logCallback: (session: TNSLog) => void = null): Promise<TNSSession> {
+	public static execute(cmd: string, statisticsCallback: (statistics: TNSStatistics) => void = null, logCallback: (log: TNSLog) => void = null): Promise<TNSSession> {
 		return new Promise((resolve, reject) => {
 			FFmpegKit.executeAsyncWithCompleteCallbackWithLogCallbackWithStatisticsCallback(
 				cmd,
 				(session) => {
 					resolve(new TNSSession(session));
 				},
-				(log) => {
-					if (typeof logCallback === 'function') {
-						logCallback(new TNSLog(log));
-					}
-				},
-				(statistics) => {
-					if (typeof statisticsCallback === 'function') {
-						statisticsCallback(new TNSStatistics(statistics));
-					}
-				}
+				typeof logCallback === 'function'
+					? (log) => {
+							logCallback(new TNSLog(log));
+						}
+					: null,
+				typeof statisticsCallback === 'function'
+					? (statistics) => {
+							statisticsCallback(new TNSStatistics(statistics));
+						}
+					: null
 			);
 		});
 	}
 
-	public static executeWithArguments(args: string[], statisticsCallback: (session: TNSStatistics) => void = null, logCallback: (session: TNSLog) => void = null): Promise<TNSSession> {
+	public static executeWithArguments(args: string[], statisticsCallback: (statistics: TNSStatistics) => void = null, logCallback: (log: TNSLog) => void = null): Promise<TNSSession> {
 		return new Promise((resolve, reject) => {
 			FFmpegKit.executeWithArgumentsAsyncWithCompleteCallbackWithLogCallbackWithStatisticsCallback(
 				args,
 				(session) => {
 					resolve(new TNSSession(session));
 				},
-				(log) => {
-					if (typeof logCallback === 'function') {
-						logCallback(new TNSLog(log));
-					}
-				},
-				(statistics) => {
-					if (typeof statisticsCallback === 'function') {
-						statisticsCallback(new TNSStatistics(statistics));
-					}
-				}
+				typeof logCallback === 'function'
+					? (log) => {
+							logCallback(new TNSLog(log));
+						}
+					: null,
+				typeof statisticsCallback === 'function'
+					? (statistics) => {
+							statisticsCallback(new TNSStatistics(statistics));
+						}
+					: null
 			);
 		});
 	}
 
-	public static getFFmpegVersion() {
+	public static getFFmpegVersion(): string {
 		return FFmpegKitConfig.getFFmpegVersion();
 	}
 
@@ -368,21 +370,25 @@ export class FFmpeg {
 		FFmpegKit.cancel();
 	}
 
-	public static getMediaInformation(file: string, sessionCallback: (session: TNSSession) => void = null, logCallback: (session: TNSLog) => void = null, timeOut = 10000): Promise<TNSMediaInformation> {
+	public static getMediaInformation(file: string, sessionCallback: (session: TNSSession) => void = null, logCallback: (log: TNSLog) => void = null, timeOut = 10000): Promise<TNSMediaInformation> {
 		return new Promise((resolve, reject) => {
 			FFprobeKit.getMediaInformationAsyncWithCompleteCallbackWithLogCallbackWithTimeout(
 				file,
 				(session) => {
-					if(!session){
-						reject('Failed to get mediainformation');
+					if (typeof sessionCallback === 'function' && session) {
+						sessionCallback(new TNSSession(session));
+					}
+					if (!session || !session.getMediaInformation()) {
+						reject(new Error(session?.getFailStackTrace?.() || session?.getOutput?.() || 'Failed to get media information'));
+						return;
 					}
 					resolve(new TNSMediaInformation(session));
 				},
-				(log) => {
-                    if(logCallback){
-                        logCallback?.(new TNSLog(log));
-                    }
-                },
+				typeof logCallback === 'function'
+					? (log) => {
+							logCallback(new TNSLog(log));
+						}
+					: null,
 				timeOut
 			);
 		});
@@ -409,6 +415,7 @@ export class FFmpeg {
 	}
 
 	public static disableStatistics() {
+		this._statisticsCallback = undefined;
 		FFmpegKitConfig.enableStatisticsCallback(null);
 	}
 
@@ -431,8 +438,8 @@ export class FFmpeg {
 				this._statisticsCallback?.(new TNSStatistics(statistics));
 			});
 		} else {
-			com.arthenica.ffmpegkit.FFmpegKitConfig.enableStatisticsCallback(null);
 			this._statisticsCallback = undefined;
+			FFmpegKitConfig.enableStatisticsCallback(null);
 		}
 	}
 
@@ -463,10 +470,14 @@ export class FFmpeg {
 	}
 
 	public static getLastCommandOutput(): string {
-		return FFmpegKitConfig.getLastSession()?.getCommand?.() ?? '';
+		return FFmpegKitConfig.getLastSession()?.getOutput?.() ?? '';
 	}
 
-	public static setFontDirectory() {}
+	public static setFontDirectory(path: string, mapping?: Record<string, string>) {
+		FFmpegKitConfig.setFontDirectoryWith(path, mapping ? NSDictionary.dictionaryWithDictionary(mapping as any) : NSDictionary.new());
+	}
 
-	public static setFontconfigConfigurationPath() {}
+	public static setFontconfigConfigurationPath(path: string): number {
+		return FFmpegKitConfig.setFontconfigConfigurationPath(path);
+	}
 }

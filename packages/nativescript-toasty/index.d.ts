@@ -106,7 +106,8 @@ export interface ToastyOptions {
 	tapToDismiss?: boolean;
 
 	/**
-	 * The native iOS/Android view to anchor the Toast to.
+	 * View to anchor the toast to: a NativeScript `View` or a native `UIView` / `android.view.View`.
+	 * iOS shows the toast inside this view; Android shows it above the view.
 	 */
 	anchorView?: any;
 
@@ -115,11 +116,11 @@ export interface ToastyOptions {
 	 */
 	android?: {
 		/**
-		 *   Called when the toast is shown avaiable on API 30+
+		 *   Called when the toast is shown.
 		 */
 		onShown?: () => void;
 		/**
-		 *   Called when the toast is hidden avaiable on API 30+
+		 *   Called when the toast is hidden.
 		 */
 		onHidden?: () => void;
 	};

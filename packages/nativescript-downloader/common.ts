@@ -48,6 +48,37 @@ export function generateId(): string {
   });
 }
 
+export function buildUrl(url: string, query?: Object | string): string {
+  if (!query) {
+    return url;
+  }
+  let queryString = '';
+  if (typeof query === 'object') {
+    const keys = Object.keys(query);
+    const parts = [];
+    for (const key of keys) {
+      const value = query[key];
+      if (value === undefined) {
+        continue;
+      }
+      parts.push(encodeURIComponent(key) + '=' + encodeURIComponent(value === null ? '' : value));
+    }
+    queryString = parts.join('&');
+  } else if (typeof query === 'string') {
+    const first = query.charAt(0);
+    queryString = encodeURI(first === '?' || first === '&' ? query.substring(1) : query);
+  }
+  if (!queryString) {
+    return url;
+  }
+  const index = url.indexOf('?');
+  if (index === -1) {
+    return url + '?' + queryString;
+  }
+  const last = url.charAt(url.length - 1);
+  return url + (last === '?' || last === '&' ? '' : '&') + queryString;
+}
+
 export interface DownloadEventError {
   status: string;
   message: string;

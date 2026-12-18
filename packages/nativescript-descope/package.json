@@ -1,7 +1,7 @@
 {
 	"name": "@triniwiz/nativescript-descope",
 	"version": "1.0.0-alpha.1",
-	"description": "Add a plugin description",
+	"description": "Descope authentication for NativeScript",
 	"main": "index",
 	"types": "index.d.ts",
 	"nativescript": {

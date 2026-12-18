@@ -1,88 +1,67 @@
-import {
-  Color,
-  Device,
-  CoreTypes,
-  Frame,
-  Length,
-  Screen,
-  Utils
-} from '@nativescript/core';
-import {ToastDuration, ToastPosition, ToastyOptions} from './common';
+import { Color, Device, CoreTypes, Frame, Screen, Utils, View } from '@nativescript/core';
+import { ToastDuration, ToastPosition, ToastyOptions } from './common';
 
-export {ToastDuration, ToastPosition, ToastyOptions} from './common'
+export { ToastDuration, ToastPosition, ToastyOptions } from './common';
 
+function toUIColor(value: Color | string): UIColor {
+  return typeof value === 'string' ? new Color(value).ios : value.ios;
+}
+
+// Each Toasty keeps its own style, duration and position and hands them to Toast-Swift when shown,
+// so instances don't overwrite each other through the shared ToastManager.
 export class Toasty {
   private _text: string;
-  private _duration: ToastDuration | number;
-  private _position: ToastPosition | number;
+  private _duration: ToastDuration;
+  private _durationSeconds = 2.0;
+  private _position: ToastPosition;
+  private _nativePosition = 2;
   private _textColor: Color | string;
   private _backgroundColor: Color | string;
   private _iOSOpts: ToastyOptions['ios'];
-  private _toastStyle;
-  private _x: CoreTypes.LengthType;
-  private _y: CoreTypes.LengthType;
+  private _toastStyle: ToastStyle;
+  private _x: CoreTypes.LengthType | number;
+  private _y: CoreTypes.LengthType | number;
   private _tapToDismiss: boolean;
   private _anchorView: any;
+  private _container: UIView;
 
   constructor(opts?: ToastyOptions) {
     this._toastStyle = ToastStyle.new();
 
-    // set the default constructor args for private members
     this._text = opts?.text;
-    this._duration = opts?.duration ?? 2;
-    this._position = opts?.position ?? 2;
-    this._textColor = opts?.textColor ?? 'white';
-    this._backgroundColor = opts?.backgroundColor || 'black';
     this._iOSOpts = opts?.ios ?? {};
     this._x = opts?.xAxisOffset;
     this._y = opts?.yAxisOffset;
     this._tapToDismiss = opts?.tapToDismiss ?? false;
     this._anchorView = opts?.anchorView;
 
-    // set the defaults for the toasty, if passed in constructor those values are used
-    this.setToastDuration(this._duration)
-      .setToastPosition(this._position)
-      .setTextColor(this._textColor)
-      .setBackgroundColor(this._backgroundColor);
+    this.setToastDuration(opts?.duration ?? ToastDuration.SHORT)
+      .setToastPosition(opts?.position ?? ToastPosition.BOTTOM)
+      .setTextColor(opts?.textColor ?? 'white')
+      .setBackgroundColor(opts?.backgroundColor || 'black');
 
-    // check ios configuration
-    // if displaying shadow also check if user wants to change default shadow color
     if (this._iOSOpts.displayShadow) {
-      this._toastStyle.displayShadow = this._iOSOpts.displayShadow;
+      this._toastStyle.displayShadow = true;
       if (this._iOSOpts.shadowColor) {
-        if (typeof this._iOSOpts.shadowColor === 'string') {
-          this._toastStyle.shadowColor = new Color(
-            this._iOSOpts.shadowColor
-          ).ios;
-        } else {
-          this._toastStyle.shadowColor =
-            (this._iOSOpts?.shadowColor as any)?.ios ?? new Color('black').ios;
-        }
+        this._toastStyle.shadowColor = toUIColor(this._iOSOpts.shadowColor);
       }
     }
 
-    if (this._iOSOpts.cornerRadius || this._iOSOpts.cornerRadius === 0) {
+    if (typeof this._iOSOpts.cornerRadius === 'number') {
       this._toastStyle.cornerRadius = this._iOSOpts.cornerRadius;
     }
 
     if (this._iOSOpts.messageNumberOfLines) {
       this._toastStyle.messageNumberOfLines = this._iOSOpts.messageNumberOfLines;
     }
-
-    ToastManager.shared.isTapToDismissEnabled = this._tapToDismiss;
-
-    ToastManager.shared.style = this._toastStyle;
-
-    return this;
   }
 
   get position() {
     return this._position;
   }
 
-  set position(value: ToastPosition | number) {
+  set position(value: ToastPosition) {
     if (value) {
-      this._position = value;
       this.setToastPosition(value);
     }
   }
@@ -91,9 +70,8 @@ export class Toasty {
     return this._duration;
   }
 
-  set duration(value: ToastDuration | number) {
+  set duration(value: ToastDuration) {
     if (value) {
-      this._duration = value;
       this.setToastDuration(value);
     }
   }
@@ -104,7 +82,6 @@ export class Toasty {
 
   set textColor(value: Color | string) {
     if (value) {
-      this._textColor = value;
       this.setTextColor(value);
     }
   }
@@ -115,19 +92,16 @@ export class Toasty {
 
   set backgroundColor(value: Color | string) {
     if (value) {
-      this._backgroundColor = value;
       this.setBackgroundColor(value);
     }
   }
 
   set xAxisOffset(value: CoreTypes.LengthType | number) {
     this._x = value;
-    this._updateToastPosition();
   }
 
   set yAxisOffset(value: CoreTypes.LengthType | number) {
     this._y = value;
-    this._updateToastPosition();
   }
 
   get xAxisOffset(): CoreTypes.LengthType | number {
@@ -139,69 +113,37 @@ export class Toasty {
   }
 
   private static isLength(value) {
-    return (
-      value &&
-      !Utils.isNullOrUndefined(value.unit) &&
-      !Utils.isNullOrUndefined(value.value)
-    );
+    return value && !Utils.isNullOrUndefined(value.unit) && !Utils.isNullOrUndefined(value.value);
   }
 
-  private get yPixels(): number | undefined {
-    let y;
-    if (typeof this._y === 'number') {
-      y = this._y;
+  private static toDips(value: CoreTypes.LengthType | number): number | undefined {
+    if (typeof value === 'number') {
+      return value;
     }
-
-    if (Toasty.isLength(this._y)) {
-      if ((this._y as any).unit === 'px') {
-        y = (this._y as any).value / Screen.mainScreen.scale;
+    if (Toasty.isLength(value)) {
+      const length = value as CoreTypes.LengthDipUnit | CoreTypes.LengthPxUnit;
+      if (length.unit === 'px') {
+        return length.value / Screen.mainScreen.scale;
       }
-      if ((this._y as any).unit === 'dip') {
-        y = (this._y as any).value;
-      }
-    }
-
-    if (typeof this._y === 'string') {
-      if (this._y.includes('px')) {
-        y = parseInt(this._y.replace('px', ''), 0) / Screen.mainScreen.scale;
-      }
-      if (this._y.includes('dip')) {
-        y = parseInt(this._y.replace('dip', ''), 0);
+      if (length.unit === 'dip') {
+        return length.value;
       }
     }
-
-    return y;
+    if (typeof value === 'string') {
+      if (value.includes('px')) {
+        return parseInt(value.replace('px', ''), 10) / Screen.mainScreen.scale;
+      }
+      if (value.includes('dip')) {
+        return parseInt(value.replace('dip', ''), 10);
+      }
+    }
+    return undefined;
   }
 
-  private get xPixels(): number | undefined {
-    let x;
-    if (typeof this._x === 'number') {
-      x = this._x;
+  private getOffset(offset: number | undefined) {
+    if (offset === undefined) {
+      return undefined;
     }
-
-    if (Toasty.isLength(this._x)) {
-      if ((this._x as any).unit === 'px') {
-        x = (this._x as any).value / Screen.mainScreen.scale;
-      }
-      if ((this._x as any).unit === 'dip') {
-        x = (this._x as any).value;
-      }
-    }
-
-    if (typeof this._x === 'string') {
-      if (this._x.includes('px')) {
-        x = parseInt(this._x.replace('px', ''), 0) / Screen.mainScreen.scale;
-      }
-      if (this._x.includes('dip')) {
-        x = parseInt(this._x.replace('dip', ''), 0);
-      }
-    }
-
-    return x;
-  }
-
-  // Reverse value
-  private getOffset(offset) {
     let symbol: string;
     switch (this._position) {
       case ToastPosition.TOP_LEFT:
@@ -215,158 +157,154 @@ export class Toasty {
         symbol = '+';
         break;
       default:
-        const value = `${offset}`;
-        if (value.includes('-')) {
-          symbol = '';
-        } else {
-          symbol = '-';
-        }
+        symbol = `${offset}`.includes('-') ? '' : '-';
         break;
     }
     const result = Number(`${symbol}${offset}`);
     return Number.isNaN(result) ? undefined : result;
   }
 
+  private _createToastView(container: UIView): UIView | null {
+    try {
+      return container.toastViewForMessageTitleImageStyleError(this._text, null, null, this._toastStyle);
+    } catch (e) {
+      return null;
+    }
+  }
+
   show() {
     if (!this._text) {
       throw new Error('Text is not set');
-    } else {
-      this._getView()?.makeToastWithOffset(
-        this._text,
-        CGPointMake(
-          this.getOffset(this.xPixels) ?? 0,
-          this.getOffset(this.yPixels) ?? 0
-        )
-      );
+    }
+    const container = this._getView();
+    if (!container) {
+      return;
+    }
+    const toast = this._createToastView(container);
+    if (!toast) {
+      return;
+    }
+    this._container = container;
+    ToastManager.shared.isTapToDismissEnabled = this._tapToDismiss;
+    container.showToastDurationPositionCompletionOffset(toast, this._durationSeconds, this._nativePosition, null, CGPointMake(this.getOffset(Toasty.toDips(this._x)) ?? 0, this.getOffset(Toasty.toDips(this._y)) ?? 0));
+  }
+
+  private _measure(): CGSize | null {
+    if (!this._text) {
+      return null;
+    }
+    try {
+      const container = this._getView();
+      const toast = container ? this._createToastView(container) : null;
+      return toast ? toast.bounds.size : null;
+    } catch (e) {
+      return null;
     }
   }
 
   get width() {
-    return 0; // this._getView()?.toastViewForMessage()
+    return this._measure()?.width ?? 0;
   }
 
   get height() {
-    return 0;
+    return this._measure()?.height ?? 0;
   }
 
   cancel() {
-    this._getView()?.hideAllToastsWithIncludeActivityClearQueue(true, true);
+    const container = this._container ?? this._getView();
+    container?.hideAllToastsWithIncludeActivityClearQueue(true, true);
   }
 
   setTextColor(value: Color | string) {
     if (value) {
       this._textColor = value;
-      // set the text color
-      if (typeof value === 'string') {
-        this._toastStyle.messageColor = new Color(value).ios;
-      } else {
-        this._toastStyle.messageColor = value.ios;
-      }
-
-      // setting the shared style so the colors apply properly
-      ToastManager.shared.style = this._toastStyle;
+      this._toastStyle.messageColor = toUIColor(value);
     }
-
     return this;
   }
 
   setBackgroundColor(value: Color | string) {
     if (value) {
       this._backgroundColor = value;
-      // set the text color
-      if (typeof value === 'string') {
-        this._toastStyle.backgroundColor = new Color(value).ios;
-      } else {
-        this._toastStyle.backgroundColor = value.ios;
-      }
-
-      // setting the shared style so the colors apply properly
-      ToastManager.shared.style = this._toastStyle;
+      this._toastStyle.backgroundColor = toUIColor(value);
     }
-
     return this;
   }
 
-  private _updateToastPosition() {
-    switch (this._position) {
+  setToastPosition(value: ToastPosition) {
+    this._position = value;
+    switch (value) {
       case ToastPosition.TOP:
-        ToastManager.shared.position = 0;
+        this._nativePosition = 0;
         break;
       case ToastPosition.TOP_LEFT:
-        ToastManager.shared.position = 3;
+        this._nativePosition = 3;
         break;
       case ToastPosition.TOP_RIGHT:
-        ToastManager.shared.position = 4;
+        this._nativePosition = 4;
         break;
       case ToastPosition.CENTER:
-        ToastManager.shared.position = 1;
+        this._nativePosition = 1;
         break;
       case ToastPosition.CENTER_LEFT:
-        ToastManager.shared.position = 5;
+        this._nativePosition = 5;
         break;
       case ToastPosition.CENTER_RIGHT:
-        ToastManager.shared.position = 6;
-        break;
-      case ToastPosition.BOTTOM:
-        ToastManager.shared.position = 2;
+        this._nativePosition = 6;
         break;
       case ToastPosition.BOTTOM_LEFT:
-        ToastManager.shared.position = 7;
+        this._nativePosition = 7;
         break;
       case ToastPosition.BOTTOM_RIGHT:
-        ToastManager.shared.position = 8;
+        this._nativePosition = 8;
         break;
       default:
-        break;
-    }
-  }
-
-  setToastPosition(value: ToastPosition | number) {
-    this._position = value;
-    this._updateToastPosition();
-    return this;
-  }
-
-  setToastDuration(value: ToastDuration | number) {
-    switch (value) {
-      case ToastDuration.SHORT:
-        ToastManager.shared.duration = 2.0;
-        break;
-      case ToastDuration.LONG:
-        ToastManager.shared.duration = 4.0;
-        break;
-      default:
-        ToastManager.shared.duration = 2.0;
+        this._nativePosition = 2;
         break;
     }
     return this;
+  }
+
+  setToastDuration(value: ToastDuration) {
+    this._duration = value;
+    this._durationSeconds = value === ToastDuration.LONG ? 4.0 : 2.0;
+    return this;
+  }
+
+  private _resolveAnchor(): UIView | null {
+    const anchor = this._anchorView;
+    if (!anchor) {
+      return null;
+    }
+    if (anchor instanceof View) {
+      return anchor.nativeViewProtected ?? null;
+    }
+    return anchor instanceof UIView ? anchor : null;
   }
 
   private _getView(): any {
-    if (!Frame.topmost()) {
+    const anchor = this._resolveAnchor();
+    if (anchor) {
+      return anchor;
+    }
+    const frame = Frame.topmost();
+    if (!frame) {
       const root = this.topViewController;
       if (!root) {
         throw new Error('There is no topmost');
       }
       return root.view.window;
-    } else {
-      // if the user provided an iOSOpts.anchorView then we're going to use it as the anchor when making the toast
-      if (this._iOSOpts && this._anchorView) {
-        return this._anchorView;
-      } else {
-        // if no anchorView requested we'll use the viewController view (might look into using the .window of the main VC later)
-        let viewController = Frame.topmost().viewController as UIViewController;
-        if (viewController.presentedViewController) {
-          // on iPad, we don't want to show the toast in the modal, but on iPhone we do
-          if (Device.deviceType !== CoreTypes.DeviceType.Tablet) {
-            while (viewController.presentedViewController) {
-              viewController = viewController.presentedViewController;
-            }
-          }
+    }
+    let viewController = frame.viewController as UIViewController;
+    if (viewController.presentedViewController) {
+      // On iPad the toast stays on the presenting controller; on iPhone it shows over the modal.
+      if (Device.deviceType !== CoreTypes.DeviceType.Tablet) {
+        while (viewController.presentedViewController) {
+          viewController = viewController.presentedViewController;
         }
-        return viewController.view;
       }
     }
+    return viewController.view;
   }
 
   private static get rootViewController(): UIViewController | undefined {
@@ -382,9 +320,7 @@ export class Toasty {
     return this.findTopViewController(root);
   }
 
-  private findTopViewController(
-    root: UIViewController
-  ): UIViewController | undefined {
+  private findTopViewController(root: UIViewController): UIViewController | undefined {
     const presented = root.presentedViewController;
     if (presented != null) {
       return this.findTopViewController(presented);

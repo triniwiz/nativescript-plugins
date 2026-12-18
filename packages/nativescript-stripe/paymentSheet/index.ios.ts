@@ -5,73 +5,60 @@ export class PaymentSheet {
 
     static _init(context) { }
 
-    static #getConfig(config?: Configuration) {
-        let cfg = config || null;
-
-        if (cfg.primaryButtonColor) {
-            if (cfg.primaryButtonColor instanceof Color) {
-                cfg.primaryButtonColor = cfg.primaryButtonColor.ios;
-            } else if (typeof config.primaryButtonColor === 'string') {
-                cfg.primaryButtonColor = new Color(config.primaryButtonColor).ios;
-            }
+    static #getConfig(config?: Configuration): NSDictionary<string, any> {
+        if (!config) {
+            return NSDictionary.new();
         }
-
+        const cfg: any = { ...config };
+        if (cfg.primaryButtonColor instanceof Color) {
+            cfg.primaryButtonColor = cfg.primaryButtonColor.ios;
+        } else if (typeof cfg.primaryButtonColor === 'string') {
+            cfg.primaryButtonColor = new Color(cfg.primaryButtonColor).ios;
+        }
         return cfg;
+    }
+
+    static #handleResult(status: string, error: NSError, resolve: () => void, reject: (reason?: any) => void) {
+        switch (status) {
+            case 'completed':
+                resolve();
+                break;
+            case 'canceled':
+            case 'cancelled':
+                reject(new Error('cancelled'));
+                break;
+            case 'failed':
+            case 'error': {
+                const err = new Error(error?.localizedDescription ?? 'failed');
+                (err as any).native = error;
+                reject(err);
+                break;
+            }
+            default:
+                reject(new Error(`unknown error: ${JSON.stringify(status)}`));
+                break;
+        }
+    }
+
+    static #presentingViewController(): UIViewController {
+        const page = Frame.topmost()?.currentPage?.ios;
+        return (page && this.findTopViewController(page)) || this._rootViewController;
     }
 
     static presentWithSetupIntent(setupIntent: string, config?: Configuration) {
         return new Promise<void>((resolve, reject) => {
-            const rootVC = this.findTopViewController(Frame.topmost().currentPage.ios) || this._rootViewController;
-
-            TNSStripe.presentWithSetupIntent(setupIntent, this.#getConfig(config), rootVC, (status, error) => {
-                switch (status) {
-                    case "completed":
-                        resolve();
-                        break;
-                    case "cancelled":
-                    case "canceled": // Stripe seems to return this misspelled variant
-                        reject(new Error('cancelled'))
-                        break;
-                    case "error":
-                        const err = new Error(error.localizedDescription);
-                        (err as any).native = error;
-                        reject(err)
-                        break;
-                    default:
-                        /** 
-                         * Note: previously this was returning just "unknown" - this has proven difficult to debug
-                         * for developers implementing this in their app. So better to return something that includes
-                         * original message.
-                         */
-                        reject(new Error(`unknown error: ${JSON.stringify(status)}`));
-                        break;
-                }
+            TNSStripe.presentWithSetupIntent(setupIntent, this.#getConfig(config), this.#presentingViewController(), (status, error) => {
+                this.#handleResult(status, error, resolve, reject);
             });
-        })
+        });
     }
 
     static presentWithPaymentIntent(paymentIntent: string, config?: Configuration) {
         return new Promise<void>((resolve, reject) => {
-            const rootVC = this.findTopViewController(Frame.topmost().currentPage.ios) || this._rootViewController;
-            TNSStripe.presentWithPaymentIntent(paymentIntent, this.#getConfig(config), rootVC, (status, error) => {
-                switch (status) {
-                    case "completed":
-                        resolve();
-                        break;
-                    case "cancelled":
-                        reject(new Error('cancelled'))
-                        break;
-                    case "error":
-                        const err = new Error(error.localizedDescription);
-                        (err as any).native = error;
-                        reject(err)
-                        break;
-                    default:
-                        reject(new Error('unknown'));
-                        break;
-                }
+            TNSStripe.presentWithPaymentIntent(paymentIntent, this.#getConfig(config), this.#presentingViewController(), (status, error) => {
+                this.#handleResult(status, error, resolve, reject);
             });
-        })
+        });
     }
 
 

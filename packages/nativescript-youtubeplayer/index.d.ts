@@ -4,7 +4,9 @@ import { EventData } from '@nativescript/core';
 export { YoutubePlayerErrors, YoutubePlayerState, YoutubePlayerInternalErrors };
 
 export interface YoutubePlayerErrorEvent extends EventData {
+	/** Undefined for codes without a known message. */
 	error: YoutubePlayerErrors;
+	code: YoutubePlayerInternalErrors | number;
 }
 
 export interface YoutubePlayerStateChangeEvent extends EventData {
@@ -65,6 +67,8 @@ export declare class YoutubePlayer extends YoutubePlayerBase {
 	toggleFullScreen(): void;
 
 	get state(): YoutubePlayerState;
+
+	get isFullScreen(): boolean;
 
 	on(eventNames: string, callback: (args: EventData) => void, thisArg?: any);
 

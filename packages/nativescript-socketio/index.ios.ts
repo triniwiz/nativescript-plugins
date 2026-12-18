@@ -63,7 +63,7 @@ export class SocketIO extends Common {
 					} else if (key === 'debug' && obj[key]) {
 						config.log = true;
 					} else if (key === 'cookie') {
-						const cookie = obj[key] as string;
+						const cookie = (Array.isArray(obj[key]) ? obj[key].join(';') : obj[key]) as string;
 						const properties = {};
 						properties[NSHTTPCookiePath] = '/';
 						properties[NSHTTPCookieDomain] = (urlComponent.scheme || '') + '://' + (urlComponent.host || '');
@@ -118,7 +118,16 @@ export class SocketIO extends Common {
 								config.forcePolling = true;
 							}
 						}
-					} else {
+					} else if (key === 'extraHeaders') {
+						const extraHeaders = obj[key];
+						if (extraHeaders && typeof extraHeaders === 'object') {
+							const headers = {};
+							Object.keys(extraHeaders).forEach((header) => {
+								headers[header] = String(extraHeaders[header]);
+							});
+							config.extraHeaders = headers as never;
+						}
+					} else if (!applyOption(config, key, obj[key])) {
 						opts[key] = serialize(obj[key]);
 					}
 				});
@@ -171,18 +180,7 @@ export class SocketIO extends Common {
 
 	on(event: string, callback: (...payload) => void): () => void {
 		const off = this.socket.onCallback(event, (data, ack) => {
-			const d = deserialize(data);
-			if (Array.isArray(d)) {
-				data = d[0];
-			} else {
-				data = d;
-			}
-
-			if (ack) {
-				callback(data, ack);
-			} else {
-				callback(data);
-			}
+			dispatch(callback, data, ack);
 		});
 
 		return () => {
@@ -192,18 +190,7 @@ export class SocketIO extends Common {
 
 	once(event: string, callback: (...payload) => void): () => void {
 		const off = this.socket.onceCallback(event, (data, ack) => {
-			const d = deserialize(data);
-			if (Array.isArray(d)) {
-				data = d[0];
-			} else {
-				data = d;
-			}
-
-			if (ack) {
-				callback(data, ack);
-			} else {
-				callback(data);
-			}
+			dispatch(callback, data, ack);
 		});
 
 		return () => {
@@ -250,6 +237,79 @@ export class SocketIO extends Common {
 
 	leaveNamespace(): void {
 		this.socket.leaveNamespace();
+	}
+}
+
+function dispatch(callback: (...payload) => void, data: NSArray<any>, ack: (p1: NSArray<any> | any[]) => void) {
+	const count = data ? data.count : 0;
+	const args = new Array(ack ? count + 1 : count);
+	for (let i = 0; i < count; i++) {
+		args[i] = deserialize(data.objectAtIndex(i));
+	}
+	if (ack) {
+		args[count] = function (...values) {
+			const items = new Array(values.length);
+			for (let i = 0; i < values.length; i++) {
+				items[i] = serialize(values[i]);
+			}
+			ack(items);
+		};
+	}
+	callback.apply(null, args);
+}
+
+function toSeconds(ms: any): number {
+	const value = Number(ms);
+	if (!isFinite(value) || value < 0) {
+		return -1;
+	}
+	return Math.ceil(value / 1000);
+}
+
+function applyOption(config: NSCSocketIOConfiguration, key: string, value: any): boolean {
+	switch (key) {
+		case 'path':
+			config.path = String(value);
+			return true;
+		case 'secure':
+			config.secure = !!value;
+			return true;
+		case 'forceNew':
+			config.forceNew = !!value;
+			return true;
+		case 'compress':
+			config.compress = !!value;
+			return true;
+		case 'log':
+			config.log = !!value;
+			return true;
+		case 'forceWebsockets':
+			config.forceWebsockets = !!value;
+			return true;
+		case 'forcePolling':
+			config.forcePolling = !!value;
+			return true;
+		case 'reconnection':
+		case 'reconnects':
+			config.reconnects = !!value;
+			return true;
+		case 'reconnectionAttempts':
+		case 'reconnectAttempts':
+			config.reconnectAttempts = value === Infinity ? -1 : Number(value);
+			return true;
+		case 'reconnectionDelay':
+		case 'reconnectWait':
+			(config as any).reconnectWait = toSeconds(value);
+			return true;
+		case 'reconnectionDelayMax':
+		case 'reconnectWaitMax':
+			(config as any).reconnectWaitMax = toSeconds(value);
+			return true;
+		case 'randomizationFactor':
+			(config as any).randomizationFactor = Number(value);
+			return true;
+		default:
+			return false;
 	}
 }
 

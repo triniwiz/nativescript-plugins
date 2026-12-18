@@ -1,4 +1,4 @@
-import { DownloaderBase, DownloadOptions, DownloadEventData, StatusCode, ProgressEventData, generateId } from './common';
+import { DownloaderBase, DownloadOptions, DownloadEventData, StatusCode, ProgressEventData, generateId, buildUrl } from './common';
 
 export class Downloader extends DownloaderBase {
 	constructor() {
@@ -12,22 +12,7 @@ export class Downloader extends DownloaderBase {
 
 	public createDownload(options: DownloadOptions): string {
 		if (options && !options.url) throw new Error('Url missing');
-		let url;
-		let query;
-		if (options.query) {
-			if (typeof options.query === 'object') {
-				const keysArray = Object.keys(options.query);
-				query = '';
-				for (const key of keysArray) {
-					query += key + '=' + options.query[key] + '&';
-				}
-			} else if (typeof options.query === 'string') {
-				query = options.query;
-			}
-			url = encodeURI(options.url + query);
-		} else {
-			url = options.url;
-		}
+		const url = buildUrl(options.url, options.query);
 
 		const ref = new WeakRef(this);
 

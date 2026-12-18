@@ -5,6 +5,7 @@ export class Popup {
 	private _popupController: UIViewController;
 	private _options: PopupOptions;
 	private resolveData;
+	private _view: View;
 	resolve;
 	reject;
 
@@ -20,10 +21,11 @@ export class Popup {
 		this._popupController.modalPresentationStyle = UIModalPresentationStyle.Popover;
 	}
 
-	public showPopup(source: any, view: any): Promise<boolean> {
-		return new Promise((resolve, reject) => {
+	public showPopup<T = any>(source: any, view: any): Promise<T> {
+		return new Promise<T>((resolve, reject) => {
 			this.reject = reject;
 			this.resolve = resolve;
+			this.resolveData = undefined;
 			const isTablet = Device.deviceType === 'Tablet';
 			let nativeView;
 			if (!this._popupController.popoverPresentationController.delegate) {
@@ -38,6 +40,7 @@ export class Popup {
 			// check the view argument
 			if (view instanceof View) {
 				Frame.topmost()._addView(view);
+				this._view = view;
 				this._stylePopup(view, isTablet);
 				this._popupController.preferredContentSize = view.nativeView.bounds.size;
 				nativeView = view.nativeView;
@@ -55,6 +58,7 @@ export class Popup {
 					component = Builder.load(<any>view) as View;
 				}
 				Frame.topmost()._addView(component);
+				this._view = component;
 				this._stylePopup(component, isTablet);
 				this._popupController.preferredContentSize = component.nativeView.bounds.size;
 				nativeView = component.ios;
@@ -76,11 +80,16 @@ export class Popup {
 	}
 
 	didDismiss = () => {
-		if (this.resolve) {
-			this.resolve(this.resolveData);
-		}
+		const resolve = this.resolve;
+		const data = this.resolveData;
 		this.resolve = null;
 		this.reject = null;
+		this.resolveData = undefined;
+		if (this._view) {
+			this._view.parent?._removeView(this._view);
+			this._view = null;
+		}
+		resolve?.(data);
 	};
 
 	getOptions = () => {
@@ -89,7 +98,14 @@ export class Popup {
 
 	public hidePopup(data?: any) {
 		this.resolveData = data;
-		this._popupController.dismissModalViewControllerAnimated(true);
+		if (!this._popupController.presentingViewController) {
+			this.didDismiss();
+			return;
+		}
+		// UIKit doesn't notify the popover delegate about programmatic dismissals.
+		this._popupController.dismissViewControllerAnimatedCompletion(true, () => {
+			this.didDismiss();
+		});
 	}
 
 	private _stylePopup(view, isTablet) {
@@ -187,15 +203,19 @@ class UIPopoverPresentationControllerDelegateImpl extends NSObject implements UI
 		return UIModalPresentationStyle.None;
 	}
 
-	popoverPresentationControllerDidDismissPopover(popoverPresentationController: UIPopoverPresentationController): void {
-		if (this._owner.deref()) {
-			this._owner.deref().didDismiss();
-		}
+	presentationControllerDidDismiss(presentationController: UIPresentationController): void {
+		this._owner.deref()?.didDismiss();
 	}
 
-	popoverPresentationControllerShouldDismissPopover(popoverPresentationController: UIPopoverPresentationController): any {
-		if (this._owner.deref()) {
-			return this._owner.deref().getOptions().outsideTouchble;
-		}
+	presentationControllerShouldDismiss(presentationController: UIPresentationController): boolean {
+		return this._owner.deref()?.getOptions().outsideTouchble ?? true;
+	}
+
+	popoverPresentationControllerDidDismissPopover(popoverPresentationController: UIPopoverPresentationController): void {
+		this._owner.deref()?.didDismiss();
+	}
+
+	popoverPresentationControllerShouldDismissPopover(popoverPresentationController: UIPopoverPresentationController): boolean {
+		return this._owner.deref()?.getOptions().outsideTouchble ?? true;
 	}
 }

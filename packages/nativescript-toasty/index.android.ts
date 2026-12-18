@@ -1,4 +1,4 @@
-import { Application, Color, CoreTypes, Screen, Utils } from '@nativescript/core';
+import { Application, Color, CoreTypes, Screen, Utils, View } from '@nativescript/core';
 import { ToastDuration, ToastPosition, ToastyOptions } from './common';
 
 export { ToastDuration, ToastPosition, ToastyOptions } from './common';
@@ -34,11 +34,11 @@ export class Toasty {
 	private _textColor;
 	_androidOpts: {
 		/**
-		 *   Called when the toast is shown available on API 30+
+		 *   Called when the toast is shown.
 		 */
 		onShown?: () => void;
 		/**
-		 *   Called when the toast is hidden available on API 30+
+		 *   Called when the toast is hidden.
 		 */
 		onHidden?: () => void;
 	};
@@ -51,6 +51,7 @@ export class Toasty {
 	private _y: CoreTypes.LengthType | number;
 	private _tapToDismiss: boolean;
 	private _anchorView: any;
+	private _anchored = false;
 	private static _SNACKBAR_TEXT_ID: number;
 
 	constructor(opts?: ToastyOptions) {
@@ -95,6 +96,13 @@ export class Toasty {
 		}
 
 		this._toast.getView().setPadding(10, 0, 10, 10);
+
+		const anchor = this._anchorView instanceof View ? this._anchorView.nativeViewProtected : this._anchorView;
+		if (anchor instanceof android.view.View) {
+			// Snackbar positions itself above the anchor, so gravity and offsets are not applied.
+			this._toast.setAnchorView(anchor);
+			this._anchored = true;
+		}
 
 		// set the values
 		this.setToastDuration(this._duration).setToastPosition(this._position).setTextColor(this._textColor).setBackgroundColor(this._backgroundColor);
@@ -279,7 +287,6 @@ export class Toasty {
 		if (value) {
 			this._backgroundColor = value;
 			const view = this._toastView;
-			console.log(this._toastView);
 			this._toast.getView().setBackgroundColor(new Color('transparent').android);
 			if (typeof value === 'string') {
 				const nativeColor = new Color(value).android;
@@ -318,10 +325,16 @@ export class Toasty {
 	}
 
 	private _updateToastPosition() {
+		if (this._anchored) {
+			return;
+		}
 		const yOffset = this.yPixels ?? 0;
 		const xOffset = this.xPixels ?? 0;
 		const view = this._toast?.getView?.();
 		const params = view?.getLayoutParams?.() as android.widget.FrameLayout.LayoutParams;
+		if (!params) {
+			return;
+		}
 		switch (this._position) {
 			case ToastPosition.TOP:
 				params.gravity = android.view.Gravity.TOP;

@@ -105,6 +105,54 @@ autoPlayProperty.register(YoutubePlayerBase);
 showFullScreenToggleProperty.register(YoutubePlayerBase);
 controlsProperty.register(YoutubePlayerBase);
 playsInLineProperty.register(YoutubePlayerBase);
+export function getPlayerVars(owner: YoutubePlayerBase, origin: string): string {
+	const vars: Record<string, string | number> = {
+		loop: owner.loop ? 1 : 0,
+		fs: owner.showFullScreenToggle ? 1 : 0,
+		playsinline: owner.playsInLine ? 1 : 0,
+		origin,
+		enablejsapi: 1,
+		widget_referrer: origin,
+		autoplay: owner.autoPlay ? 1 : 0,
+		controls: owner.controls ? 1 : 0,
+		modestbranding: owner.showYoutubeLogo ? 0 : 1,
+		rel: owner.showRelatedVideos ? 1 : 0,
+	};
+	if (owner.loop && owner.videoId) {
+		// A single video only loops when it is also its own playlist.
+		vars.playlist = owner.videoId;
+	}
+	return JSON.stringify(vars);
+}
+
+export function getVideoArgs(key: 'videoId' | 'mediaContentUrl', value: string, start?: number, end?: number): string {
+	const args: Record<string, string | number> = { [key]: value };
+	if (typeof start === 'number') {
+		args.startSeconds = start;
+	}
+	if (typeof end === 'number') {
+		args.endSeconds = end;
+	}
+	return JSON.stringify(args);
+}
+
+export function toYoutubePlayerError(code: number): YoutubePlayerErrors {
+	switch (code) {
+		case YoutubePlayerInternalErrors.InvalidParamErrorCode:
+			return YoutubePlayerErrors.InvalidParam;
+		case YoutubePlayerInternalErrors.HTML5ErrorCode:
+			return YoutubePlayerErrors.HTML5Error;
+		case YoutubePlayerInternalErrors.VideoNotFoundErrorCode:
+		case YoutubePlayerInternalErrors.CannotFindVideoErrorCode:
+			return YoutubePlayerErrors.VideoNotFound;
+		case YoutubePlayerInternalErrors.NotEmbeddableErrorCode:
+		case YoutubePlayerInternalErrors.SameAsNotEmbeddableErrorCode:
+			return YoutubePlayerErrors.NotEmbeddable;
+		default:
+			return undefined;
+	}
+}
+
 export const getPlayerData = (playerVars, videoId) => {
 	return `<!DOCTYPE html>
     <html>

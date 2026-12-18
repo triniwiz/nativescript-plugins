@@ -1,6 +1,11 @@
+import { Utils } from '@nativescript/core';
 import { LogLevel, TNSLogBase, TNSLogRedirectionStrategy, TNSMediaInformationBase, TNSMediaStreamBase, TNSReturnCodeBase, TNSSessionBase, TNSSessionState, TNSStatisticsBase } from './common';
 
 export { LogLevel };
+
+function toDate(date: java.util.Date): Date {
+	return date ? new Date(date.getTime()) : null;
+}
 
 export class TNSSession extends TNSSessionBase {
 	native: com.arthenica.ffmpegkit.Session;
@@ -56,13 +61,13 @@ export class TNSSession extends TNSSessionBase {
         return this.native.getCommand();
     }
     get createTime(): Date {
-        return this.native.getCreateTime() as any;
+        return toDate(this.native.getCreateTime());
     }
     get duration(): number {
         return this.native.getDuration();
     }
     get endTime(): Date {
-        return this.native.getEndTime() as any;
+        return toDate(this.native.getEndTime());
     }
 
     get failStackTrace(): string {
@@ -70,7 +75,7 @@ export class TNSSession extends TNSSessionBase {
     }
 
     get logRedirectionStrategy(): TNSLogRedirectionStrategy {
-      return this.native.getLogRedirectionStrategy().valueOf() as any;
+      return (this.native.getLogRedirectionStrategy() as unknown as java.lang.Enum<any>).ordinal();
     }
     get logs(): TNSLog[] {
         const logs = [];
@@ -81,7 +86,7 @@ export class TNSSession extends TNSSessionBase {
         return logs;
     }
     get logsAsString(): string {
-        return this.native.getAllLogsAsString();
+        return this.native.getLogsAsString();
     }
     get output(): string {
         return this.native.getOutput();
@@ -93,7 +98,7 @@ export class TNSSession extends TNSSessionBase {
         return this.native.getSessionId();
     }
     get startTime(): Date {
-        return this.native.getStartTime() as any;
+        return toDate(this.native.getStartTime());
     }
     public get state(){
         switch(this.native.getState()){
@@ -220,7 +225,7 @@ export class TNSMediaStream extends TNSMediaStreamBase {
 		return this.native.getCodec();
 	}
 	get fullCodec(): string {
-		return this.native.getFullCodec();
+		return this.native.getCodecLong();
 	}
 	get format(): string {
 		return this.native.getFormat();
@@ -307,83 +312,117 @@ export class TNSMediaInformation extends TNSMediaInformationBase {
 }
 
 
+type StatisticsCallback = (statistics: TNSStatistics) => void;
+type LogCallback = (log: TNSLog) => void;
+
+function toLogCallback(callback: LogCallback | null | undefined) {
+	if (typeof callback !== 'function') {
+		return null;
+	}
+	return new com.arthenica.ffmpegkit.LogCallback({
+		apply(log: com.arthenica.ffmpegkit.Log) {
+			callback(new TNSLog(log));
+		},
+	});
+}
+
+function toStatisticsCallback(callback: StatisticsCallback | null | undefined) {
+	if (typeof callback !== 'function') {
+		return null;
+	}
+	return new com.arthenica.ffmpegkit.StatisticsCallback({
+		apply(statistics: com.arthenica.ffmpegkit.Statistics) {
+			callback(new TNSStatistics(statistics));
+		},
+	});
+}
+
 export class FFmpeg {
 	private static _logCallback: Function;
 	private static _statisticsCallback: Function;
-	public static execute(cmd: string, statisticsCallback: (session: TNSStatistics) => void = null, logCallback: (session: TNSLog) => void = null): Promise<TNSSession> {
-        return new Promise((resolve, reject) => {
-            com.arthenica.ffmpegkit.FFmpegKit.executeAsync(cmd, new com.arthenica.ffmpegkit.ExecuteCallback({
-                apply(session: com.arthenica.ffmpegkit.Session){
-                    resolve(new TNSSession(session));
-                }
-            }),new com.arthenica.ffmpegkit.LogCallback({
-                apply(log: com.arthenica.ffmpegkit.Log){
-                    if (typeof logCallback === 'function') {
-						logCallback(new TNSLog(log));
-					}
-                }
-            }), new com.arthenica.ffmpegkit.StatisticsCallback({
-                apply(statistics: com.arthenica.ffmpegkit.Statistics){
-                    if (typeof statisticsCallback === 'function') {
-						statisticsCallback(new TNSStatistics(statistics));
-					}
-                }
-            }));
-		});
-	}
 
-	public static executeWithArguments(args: string[], statisticsCallback: (session: TNSStatistics) => void = null, logCallback: (session: TNSLog) => void = null): Promise<TNSSession> {
+	public static execute(cmd: string, statisticsCallback: StatisticsCallback = null, logCallback: LogCallback = null): Promise<TNSSession> {
 		return new Promise((resolve, reject) => {
-            com.arthenica.ffmpegkit.FFmpegKit.executeAsync(args, new com.arthenica.ffmpegkit.ExecuteCallback({
-                apply(session: com.arthenica.ffmpegkit.Session){
-                    resolve(new TNSSession(session));
-                }
-            }),new com.arthenica.ffmpegkit.LogCallback({
-                apply(log: com.arthenica.ffmpegkit.Log){
-                    if (typeof logCallback === 'function') {
-						logCallback(new TNSLog(log));
-					}
-                }
-            }), new com.arthenica.ffmpegkit.StatisticsCallback({
-                apply(statistics: com.arthenica.ffmpegkit.Statistics){
-                    if (typeof statisticsCallback === 'function') {
-						statisticsCallback(new TNSStatistics(statistics));
-					}
-                }
-            }));
+			try {
+				com.arthenica.ffmpegkit.FFmpegKit.executeAsync(
+					cmd,
+					new com.arthenica.ffmpegkit.FFmpegSessionCompleteCallback({
+						apply(session: com.arthenica.ffmpegkit.FFmpegSession) {
+							resolve(new TNSSession(session));
+						},
+					}),
+					toLogCallback(logCallback),
+					toStatisticsCallback(statisticsCallback)
+				);
+			} catch (e) {
+				reject(e);
+			}
 		});
 	}
 
-	public static getFFmpegVersion() {
+	public static executeWithArguments(args: string[], statisticsCallback: StatisticsCallback = null, logCallback: LogCallback = null): Promise<TNSSession> {
+		return new Promise((resolve, reject) => {
+			try {
+				const nativeArgs = Array.create(java.lang.String, args.length);
+				for (let i = 0; i < args.length; i++) {
+					nativeArgs[i] = String(args[i]);
+				}
+				com.arthenica.ffmpegkit.FFmpegKit.executeWithArgumentsAsync(
+					nativeArgs,
+					new com.arthenica.ffmpegkit.FFmpegSessionCompleteCallback({
+						apply(session: com.arthenica.ffmpegkit.FFmpegSession) {
+							resolve(new TNSSession(session));
+						},
+					}),
+					toLogCallback(logCallback),
+					toStatisticsCallback(statisticsCallback)
+				);
+			} catch (e) {
+				reject(e);
+			}
+		});
+	}
+
+	public static getFFmpegVersion(): string {
 		return com.arthenica.ffmpegkit.FFmpegKitConfig.getFFmpegVersion();
 	}
 
-	public static getPlatform(): string{
-        return `android-${com.arthenica.ffmpegkit.AbiDetect.getAbi()}`;
+	public static getPlatform(): string {
+		return `android-${com.arthenica.ffmpegkit.AbiDetect.getAbi()}`;
 	}
 
-	public static cancel(){
+	public static cancel() {
 		com.arthenica.ffmpegkit.FFmpegKit.cancel();
-    }
+	}
 
-	public static getMediaInformation(file: string, sessionCallback: (session: TNSSession) => void = null, logCallback: (session: TNSLog) => void = null, timeOut = 10000): Promise<any> {
-        return new Promise((resolve,reject)=>{
-            com.arthenica.ffmpegkit.FFprobeKit.getMediaInformationAsync(file,new com.arthenica.ffmpegkit.ExecuteCallback({
-                apply(session: com.arthenica.ffmpegkit.Session){
-                    resolve(new TNSMediaInformation(session));
-                }
-            }),new com.arthenica.ffmpegkit.LogCallback({
-                apply(log: com.arthenica.ffmpegkit.Log){
-                    if (typeof logCallback === 'function') {
-						logCallback(new TNSLog(log));
-					}
-                }
-            }), timeOut);
-        })
+	public static getMediaInformation(file: string, sessionCallback: (session: TNSSession) => void = null, logCallback: LogCallback = null, timeOut = 10000): Promise<TNSMediaInformation> {
+		return new Promise((resolve, reject) => {
+			try {
+				com.arthenica.ffmpegkit.FFprobeKit.getMediaInformationAsync(
+					file,
+					new com.arthenica.ffmpegkit.MediaInformationSessionCompleteCallback({
+						apply(session: com.arthenica.ffmpegkit.MediaInformationSession) {
+							if (typeof sessionCallback === 'function') {
+								sessionCallback(new TNSSession(session));
+							}
+							if (!session || !session.getMediaInformation()) {
+								reject(new Error(session?.getFailStackTrace?.() || session?.getOutput?.() || 'Failed to get media information'));
+								return;
+							}
+							resolve(new TNSMediaInformation(session));
+						},
+					}),
+					toLogCallback(logCallback),
+					timeOut
+				);
+			} catch (e) {
+				reject(e);
+			}
+		});
 	}
 
 	public static disableRedirection() {
-        com.arthenica.ffmpegkit.FFmpegKitConfig.disableRedirection();
+		com.arthenica.ffmpegkit.FFmpegKitConfig.disableRedirection();
 	}
 
 	public static enableRedirection() {
@@ -391,7 +430,7 @@ export class FFmpeg {
 	}
 
 	public static getLogLevel(): LogLevel {
-        return com.arthenica.ffmpegkit.FFmpegKitConfig.getLogLevel().getValue();
+		return com.arthenica.ffmpegkit.FFmpegKitConfig.getLogLevel().getValue();
 	}
 
 	public static setLogLevel(level: LogLevel) {
@@ -403,69 +442,66 @@ export class FFmpeg {
 	}
 
 	public static disableStatistics() {
-        com.arthenica.ffmpegkit.FFmpegKitConfig.enableStatisticsCallback(null);
+		this._statisticsCallback = undefined;
+		com.arthenica.ffmpegkit.FFmpegKitConfig.enableStatisticsCallback(null);
 	}
 
-	public static enableLogCallback(callback?: Function) {
-        if(typeof callback === 'function'){
-            this._logCallback = callback;
-            com.arthenica.ffmpegkit.FFmpegKitConfig.enableLogCallback(new com.arthenica.ffmpegkit.LogCallback({
-                apply(log: com.arthenica.ffmpegkit.Log){
-                    callback(new TNSLog(log));
-                }
-            }))
-        }else {
-            com.arthenica.ffmpegkit.FFmpegKitConfig.enableLogCallback(null);
-        }
+	public static enableLogCallback(callback?: LogCallback) {
+		this._logCallback = typeof callback === 'function' ? callback : undefined;
+		com.arthenica.ffmpegkit.FFmpegKitConfig.enableLogCallback(toLogCallback(callback));
 	}
 
-	public static enableStatisticsCallback(callback?: Function) {
-		if(typeof callback === 'function'){
-            this._statisticsCallback = callback;
-            com.arthenica.ffmpegkit.FFmpegKitConfig.enableStatisticsCallback(new com.arthenica.ffmpegkit.StatisticsCallback({
-                apply(statistics: com.arthenica.ffmpegkit.Statistics){
-                    callback(new TNSStatistics(statistics));
-                }
-            }))
-        }else {
-            com.arthenica.ffmpegkit.FFmpegKitConfig.enableStatisticsCallback(null);
-        }
+	public static enableStatisticsCallback(callback?: StatisticsCallback) {
+		this._statisticsCallback = typeof callback === 'function' ? callback : undefined;
+		com.arthenica.ffmpegkit.FFmpegKitConfig.enableStatisticsCallback(toStatisticsCallback(callback));
 	}
 
-	public static resetStatistics() {
-
-	}
+	public static resetStatistics() {}
 
 	public static getExternalLibraries(): string[] {
-        const nl = com.arthenica.ffmpegkit.Packages.getExternalLibraries().toArray();
-        const libs = [];
-        for(let i = 0; i < nl.length;i++){
-            libs.push(nl[i]);
-        }
-        return libs;
+		const nl = com.arthenica.ffmpegkit.Packages.getExternalLibraries().toArray();
+		const libs = [];
+		for (let i = 0; i < nl.length; i++) {
+			libs.push(nl[i]);
+		}
+		return libs;
 	}
 
 	public static getLastReceivedStatistics(): TNSStatistics | undefined {
-        const session = com.arthenica.ffmpegkit.FFmpegKitConfig.getLastSession();
-		if (session && session.isFFmpeg()) {
-			const statistics = (session as com.arthenica.ffmpegkit.FFmpegSession).getLastReceivedStatistics();
+		const sessions = com.arthenica.ffmpegkit.FFmpegKitConfig.getFFmpegSessions();
+		const size = sessions?.size?.() ?? 0;
+		if (size > 0) {
+			const statistics = (sessions.get(size - 1) as com.arthenica.ffmpegkit.FFmpegSession).getLastReceivedStatistics();
 			if (statistics) {
 				return new TNSStatistics(statistics);
 			}
 		}
-		return;
+		return undefined;
 	}
 
-	public static getLastReturnCode(): TNSReturnCode {
-        return TNSReturnCode.fromNative(com.arthenica.ffmpegkit.FFmpegKitConfig.getLastSession()?.getReturnCode?.());
+	public static getLastReturnCode(): TNSReturnCode | undefined {
+		return TNSReturnCode.fromNative(com.arthenica.ffmpegkit.FFmpegKitConfig.getLastSession()?.getReturnCode?.());
 	}
 
 	public static getLastCommandOutput(): string {
-		return com.arthenica.ffmpegkit.FFmpegKitConfig.getLastSession()?.getCommand?.() ?? '';
+		return com.arthenica.ffmpegkit.FFmpegKitConfig.getLastSession()?.getOutput?.() ?? '';
 	}
 
-	public static setFontDirectory() {}
+	public static setFontDirectory(path: string, mapping?: Record<string, string>) {
+		com.arthenica.ffmpegkit.FFmpegKitConfig.setFontDirectory(Utils.android.getApplicationContext(), path, toJavaMap(mapping));
+	}
 
-	public static setFontconfigConfigurationPath() {}
+	public static setFontconfigConfigurationPath(path: string): number {
+		return com.arthenica.ffmpegkit.FFmpegKitConfig.setFontconfigConfigurationPath(path);
+	}
+}
 
+function toJavaMap(mapping?: Record<string, string>) {
+	const map = new java.util.HashMap<string, string>();
+	if (mapping) {
+		for (const key of Object.keys(mapping)) {
+			map.put(key, mapping[key]);
+		}
+	}
+	return map;
 }

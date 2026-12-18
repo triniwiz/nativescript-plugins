@@ -1,4 +1,4 @@
-import { AndroidActivityResultEventData, Page } from "@nativescript/core";
+import { Page } from "@nativescript/core";
 import {
   IStripeStandardBackendAPI,
   IStripeStandardConfig,
@@ -36,24 +36,31 @@ export declare class StripeStandardConfig implements IStripeStandardConfig {
   requiredShippingAddressFields: StripeStandardShippingAddressField[];
   createCardSources: any;
   allowedPaymentMethodTypes: StripeStandardPaymentMethodType[];
+  /** iOS only. */
+  enableCardScanning: boolean;
+  stripeAccountId: string;
   private static _instance;
   private _paymentConfigurationInitiated;
 
-  get native(): com.stripe.android.PaymentSessionConfig;
+  /** iOS: `STPPaymentConfiguration`. Android: `PaymentSessionConfig`. */
+  get native(): any;
 
+  /** Android only. */
   get nativeBuilder(): com.stripe.android.PaymentSessionConfig.Builder;
 
+  /** Android only. */
   initPaymentConfiguration(): void;
 
   static get shared(): StripeStandardConfig;
 }
 
 export declare class StripeStandardCustomerSession {
-  private native: com.stripe.android.CustomerSession;
+  native: any;
 
   constructor();
 
-  public getInstance(shouldPrefetchEphemeralKey: boolean = false): void;
+  /** Android only. */
+  public getInstance(shouldPrefetchEphemeralKey?: boolean): Promise<void>;
 
   private static get context();
 }
@@ -62,19 +69,16 @@ export declare class StripeStandardPaymentSession {
   customerSession: StripeStandardCustomerSession;
   currency: string;
   listener: StripeStandardPaymentListener;
-  native: com.stripe.android.PaymentSession;
+  native: any;
   selectedPaymentMethod: StripeStandardPaymentMethod;
   selectedShippingMethod: StripeStandardShippingMethod;
   shippingAddress: StripeStandardAddress;
   loading: boolean;
   paymentInProgress: boolean;
-  _data: com.stripe.android.PaymentSessionData;
   private receiver;
   private _activityResultListener;
 
-  constructor(_page: Page, amount: number, currency: string, listener: StripeStandardPaymentListener, prefilledAddress?: Address);
-
-  _resultListener(args: AndroidActivityResultEventData): void;
+  constructor(_page: Page, amount: number, currency: string, listener: StripeStandardPaymentListener, prefilledAddress?: Address | StripeStandardAddress);
 
   get amount(): number;
 

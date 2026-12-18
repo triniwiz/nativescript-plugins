@@ -1,9 +1,13 @@
-import { Observable, Application, fromObject } from '@nativescript/core';
+import { Observable, Application } from '@nativescript/core';
 import { TNSSessionSettings, TNSStreamVideoType } from '../common';
 import { TNSPublisher } from '../publisher';
 import { TNSSubscriber } from '../subscriber';
 
 export * from '../common';
+
+function toDate(date: java.util.Date): Date {
+	return date ? new Date(date.getTime()) : null;
+}
 
 let TNSOTSessionListener;
 function ensureClass() {
@@ -20,32 +24,32 @@ function ensureClass() {
 			return global.__native(this);
 		}
 		public onStreamReceived(param0: com.opentok.android.Session, param1: com.opentok.android.Stream): void {
-			this._owner?.get?.().notify({
+			this._owner?.get?.()?.notify({
 				eventName: 'streamReceived',
-				object: fromObject({}),
+				object: this._owner?.get?.(),
 				session: this._owner?.get?.(),
 				stream: TNSStream.fromNativeObject(param1),
 			});
 		}
 		public onDisconnected(param0: com.opentok.android.Session): void {
-			this._owner?.get?.().notify({
+			this._owner?.get?.()?.notify({
 				eventName: 'disconnected',
-				object: fromObject({}),
+				object: this._owner?.get?.(),
 				session: this._owner?.get?.(),
 			});
 		}
 		public onStreamDropped(param0: com.opentok.android.Session, param1: com.opentok.android.Stream): void {
-			this._owner?.get?.().notify({
+			this._owner?.get?.()?.notify({
 				eventName: 'streamDropped',
-				object: fromObject({}),
+				object: this._owner?.get?.(),
 				session: this._owner?.get?.(),
 				stream: TNSStream.fromNativeObject(param1),
 			});
 		}
 		public onError(param0: com.opentok.android.Session, param1: com.opentok.android.OpentokError): void {
-			this._owner?.get?.().notify({
+			this._owner?.get?.()?.notify({
 				eventName: 'error',
-				object: fromObject({}),
+				object: this._owner?.get?.(),
 				session: this._owner?.get?.(),
 				error: {
 					message: param1.errorMessage,
@@ -54,77 +58,82 @@ function ensureClass() {
 			});
 		}
 		public onConnected(param0: com.opentok.android.Session): void {
-			this._owner?.get?.().notify({
+			this._owner?.get?.()?.notify({
 				eventName: 'connected',
-				object: fromObject({}),
+				object: this._owner?.get?.(),
 				session: this._owner?.get?.(),
 			});
 		}
 		public onConnectionDestroyed(param0: com.opentok.android.Session, param1: com.opentok.android.Connection): void {
-			this._owner?.get?.().notify({
+			this._owner?.get?.()?.notify({
 				eventName: 'connectionDestroyed',
-				object: fromObject({}),
+				object: this._owner?.get?.(),
 				session: this._owner?.get?.(),
 				connection: TNSConnection.fromNativeObject(param1),
 			});
 		}
 		public onConnectionCreated(param0: com.opentok.android.Session, param1: com.opentok.android.Connection): void {
-			this._owner?.get?.().notify({
+			this._owner?.get?.()?.notify({
 				eventName: 'connectionCreated',
-				object: fromObject({}),
+				object: this._owner?.get?.(),
 				session: this._owner?.get?.(),
 				connection: TNSConnection.fromNativeObject(param1),
 			});
 		}
 		public onReconnected(param0: com.opentok.android.Session): void {
-			this._owner?.get?.().notify({
+			this._owner?.get?.()?.notify({
 				eventName: 'reconnected',
-				object: fromObject({}),
+				object: this._owner?.get?.(),
 				session: this._owner?.get?.(),
 			});
 		}
 		public onReconnecting(param0: com.opentok.android.Session): void {
-			this._owner?.get?.().notify({
+			this._owner?.get?.()?.notify({
 				eventName: 'reconnecting',
-				object: fromObject({}),
+				object: this._owner?.get?.(),
 				session: this._owner?.get?.(),
 			});
 		}
 		public onArchiveStopped(param0: com.opentok.android.Session, param1: string): void {
-			this._owner?.get?.().notify({
+			this._owner?.get?.()?.notify({
 				eventName: 'archiveStopped',
-				object: fromObject({}),
+				object: this._owner?.get?.(),
 				session: this._owner?.get?.(),
 				archiveId: param1,
 			});
 		}
 		public onArchiveStarted(param0: com.opentok.android.Session, param1: string, param2: string): void {
-			this._owner?.get?.().notify({
+			this._owner?.get?.()?.notify({
 				eventName: 'archiveStarted',
-				object: fromObject({}),
+				object: this._owner?.get?.(),
 				session: this._owner?.get?.(),
 				archiveId: param1,
 				name: param2,
 			});
 		}
 		public onSignalReceived(param0: com.opentok.android.Session, param1: string, param2: string, param3: com.opentok.android.Connection): void {
-			this._owner?.get?.().notify({
-				eventName: 'signalReceived',
-				object: fromObject({}),
-				session: this._owner?.get?.(),
+			const owner = this._owner?.get?.();
+			if (!owner) {
+				return;
+			}
+			const data = {
+				object: owner,
+				session: owner,
 				type: param1,
 				string: param2,
 				connection: TNSConnection.fromNativeObject(param3),
-			});
+			};
+			owner.notify({ eventName: 'signalReceived', ...data });
+			owner.notify({ eventName: 'receivedSignal', ...data });
 		}
 		public onStreamVideoTypeChanged(param0: com.opentok.android.Session, param1: com.opentok.android.Stream, param2: com.opentok.android.Stream.StreamVideoType): void {}
 		public onStreamVideoDimensionsChanged(param0: com.opentok.android.Session, param1: com.opentok.android.Stream, param2: number, param3: number): void {}
 		public onStreamHasVideoChanged(param0: com.opentok.android.Session, param1: com.opentok.android.Stream, param2: boolean): void {}
 		public onStreamHasAudioChanged(param0: com.opentok.android.Session, param1: com.opentok.android.Stream, param2: boolean): void {}
 		public onMuteForced(param0: com.opentok.android.Session, param1: com.opentok.android.MuteForcedInfo): void {
-			this._owner?.get?.().notify({
+			this._owner?.get?.()?.notify({
 				eventName: 'muteForced',
-				object: fromObject({}),
+				object: this._owner?.get?.(),
 				session: this._owner?.get?.(),
 			});
 		}
@@ -149,7 +158,7 @@ export class TNSConnection {
 	}
 
 	get creationTime(): Date {
-		return this._native.getCreationTime() as any;
+		return toDate(this._native.getCreationTime());
 	}
 
 	get data(): string {
@@ -187,7 +196,7 @@ export class TNSStream {
 	}
 
 	get creationTime(): Date {
-		return this._native.getCreationTime() as any;
+		return toDate(this._native.getCreationTime());
 	}
 
 	get hasAudio(): boolean {
@@ -286,6 +295,10 @@ export class TNSSession extends Observable {
 			if (settings?.proxyURL) {
 				builder.setProxyUrl(settings.proxyURL);
 			}
+
+			if (typeof settings?.ipWhitelist === 'boolean') {
+				builder.setIpWhitelist(settings.ipWhitelist);
+			}
 		}
 
 		const nativeSession = new TNSSession();
@@ -331,7 +344,6 @@ export class TNSSession extends Observable {
 	publish(publisher: TNSPublisher) {
 		if (publisher?.android) {
 			this.android.publish(publisher.android);
-			this.android.unpublish;
 		}
 	}
 

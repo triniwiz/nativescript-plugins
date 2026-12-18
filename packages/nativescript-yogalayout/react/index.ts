@@ -6,8 +6,6 @@ import { CoreTypes } from '@nativescript/core';
 export function registerYogaLayout(): void {
 	// eslint-disable-next-line @typescript-eslint/no-var-requires
 	registerElement('yoga', () => require('../').View);
-	// eslint-disable-next-line @typescript-eslint/no-var-requires
-	registerElement('yogaText', () => require('../text').Text);
 }
 
 export interface YogaDistinctAttributes {
@@ -149,7 +147,6 @@ declare global {
 	module JSX {
 		interface IntrinsicElements {
 			yoga: YogaProps;
-			yogaText: import('./Text').RNTextProps;
 		}
 	}
 }

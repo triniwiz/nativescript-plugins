@@ -1,230 +1,155 @@
+---
+title: Toasty
+description: Customizable toast messages built on Toast-Swift on iOS and Material Snackbar on Android.
+---
+
 # Toasty
 
-<p>
-<a href="https://www.npmjs.com/package/@triniwiz/nativescript-toasty">
-<img src="https://img.shields.io/npm/v/@triniwiz/nativescript-toasty.svg?style=for-the-badge"
-            alt="NativeScript Toasty on NPM"/></a>
+<PluginHeader />
 
-<a href="https://www.npmjs.com/package/@triniwiz/nativescript-toasty">
-<img src="https://img.shields.io/npm/dt/@triniwiz/nativescript-toasty.svg?style=for-the-badge&label=npm%20downloads&" alt="NativeScript Toasty on NPM"></a>
+Short, non-blocking messages with configurable position, duration, colors and offsets. On iOS it uses [Toast-Swift](https://github.com/triniwiz/Toast-Swift) (a fork installed from Git via CocoaPods). On Android it uses a Material Components `Snackbar` attached to the current activity's content view, styled to look like a toast.
 
-<a href="https://twitter.com/intent/follow?screen_name=triniwiz">
-<img src="https://img.shields.io/twitter/follow/triniwiz?style=style=for-the-badge&logo=twitter" alt="follow on Twitter"></a>
-</p>
-
-|   Android Device   |  Android Emulator  |     iOS Device     |   iOS Simulator    |
-| :----------------: | :----------------: | :----------------: | :----------------: |
-| :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
-
-A toast :bread: provides simple feedback about an operation in a small popup
-
-:::warning Android Note
-In Android 11 (API 30) toast behaviour was changed e.g `.getView()` returns so things like `tapToDismiss`, `width`, `height`, `setTextColor` & `setBackgroundColor` does not work for now, we will be adding something in the future to help with this. However we did add [two callbacks](toasty.md#toastyandroidoptions) `onHidden` & `onShown` hopefully that can be helpful
-:::
-
-## Installing
+## Installation
 
 ```bash
-    ns plugin add @triniwiz/nativescript-toasty
+npm install @triniwiz/nativescript-toasty
 ```
 
-- [Toasty(...)](toasty.md#toasty-2)
-- [show()](toasty.md#show)
-- [cancel()](toasty.md#cancel)
-- [setToastPosition(...)](toasty.md#showtoastposition)
-- [setToastDuration(...)](toasty.md#settoastduration)
-- [setTextColor(...)](toasty.md#settextcolor)
-- [setBackgroundColor(...)](toasty.md#setbackgroundcolor)
-- [Props](toasty.md#props)
-- [Interfaces](toasty.md#interfaces)
+The Android side depends on `com.google.android.material:material`, defaulting to `1.3.0`. To align it with other plugins, set `androidXMaterial` in `App_Resources/Android/before-plugins.gradle`:
+
+```groovy
+ext {
+  androidXMaterial = "1.12.0"
+}
+```
 
 ## Usage
 
-### TypeScript
+```ts
+import { Color } from '@nativescript/core';
+import { ToastDuration, ToastPosition, Toasty } from '@triniwiz/nativescript-toasty';
 
-```js
-import { Toasty } from '@triniwiz/nativescript-toasty';
-import { isIOS } from '@nativescript/core';
-// Toasty accepts an object for customizing its behavior/appearance. The only REQUIRED value is `text` which is the message for the toast.
-const toast = new Toasty({ text: 'Toast message' });
-toast.show();
+new Toasty({ text: 'Saved' }).show();
 
-// you can also chain the methods together and there's no need to create a reference to the Toasty instance with this approach
-new Toasty({ text: 'Some Message' }).setToastDuration(ToastDuration.LONG).setToastPosition(ToastPosition.BOTTOM).setTextColor(new Color('white')).setBackgroundColor('#ff9999').show();
-
-// or you can set the properties of the Toasty instance
-const toasty = new Toasty({
-	text: 'Somethign something...',
-	position: ToastPosition.TOP,
-	yAxisOffset: 100,
-	xAxisOffset: 10,
-	ios: {
-		displayShadow: true,
-		shadowColor: '#fff000',
-		cornerRadius: 24,
-	},
-	anchorView: someButton.nativeView, // must be the native iOS/Android view instance (button, page, action bar, tabbar, etc.)
-});
-
-toasty.duration = ToastDuration.SHORT;
-toasty.textColor = '#fff';
-toasty.backgroundColor = new Color('purple');
-toasty.show();
+new Toasty({ text: 'Upload failed' })
+  .setToastDuration(ToastDuration.LONG)
+  .setToastPosition(ToastPosition.TOP)
+  .setTextColor(new Color('white'))
+  .setBackgroundColor('#d32f2f')
+  .show();
 ```
 
-### JavaScript
+Configure everything through the constructor, or set properties before calling `show()`:
 
-```js
-var toasty = require('@triniwiz/nativescript-toasty').Toasty;
-var toast = new toasty({ text: 'Toast message' });
+```ts
+import { ToastDuration, ToastPosition, Toasty } from '@triniwiz/nativescript-toasty';
+
+const toast = new Toasty({
+  text: 'You are offline',
+  position: ToastPosition.BOTTOM,
+  duration: ToastDuration.LONG,
+  yAxisOffset: 40,
+  tapToDismiss: true,
+  ios: {
+    cornerRadius: 20,
+    displayShadow: true,
+    shadowColor: '#000000',
+    messageNumberOfLines: 2,
+  },
+  android: {
+    onShown: () => console.log('shown'),
+    onHidden: () => console.log('hidden'),
+  },
+});
+
+toast.textColor = '#ffffff';
+toast.backgroundColor = '#323232';
 toast.show();
+
+setTimeout(() => toast.cancel(), 1000);
 ```
 
 ## API
 
-### Methods
-
-#### Toasty(...)
+### Toasty
 
 ```ts
-new Toasty({ text: 'Some Message' });
+new Toasty(opts: ToastyOptions)
 ```
 
-Creates a toast instance that you can show later on.
+`show()` throws if `text` was not provided. The text cannot be changed after construction.
 
-**Return**: [Toasty](toasty.md#toasty-2)
+#### Properties
 
----
+| Property | Type | Description |
+| --- | --- | --- |
+| `position` | `ToastPosition` | Where the toast appears. Default `BOTTOM`. |
+| `duration` | `ToastDuration` | How long it stays visible. Default `SHORT`. |
+| `textColor` | `Color \| string` | Message color. Default `white`. |
+| `backgroundColor` | `Color \| string` | Background color. Default `black`. |
+| `xAxisOffset` | `CoreTypes.LengthType \| number` | Horizontal offset. Numbers are DIPs; strings like `'10px'` / `'10dip'` and `{ value, unit }` lengths are accepted. |
+| `yAxisOffset` | `CoreTypes.LengthType \| number` | Vertical offset, same units as `xAxisOffset`. |
+| `width` | `number` (read-only) | Measured width of the toast in DIPs. |
+| `height` | `number` (read-only) | Measured height of the toast in DIPs. |
 
-#### show()
+Setting `position`, `duration`, `textColor` or `backgroundColor` to a falsy value is ignored.
 
-```ts
-show(): void;
-```
+#### Methods
 
-Show the Toasty
-
----
-
-#### cancel()
-
-```ts
-cancel(): void;
-```
-
-Cancels the Toasty
-
----
-
-#### setToastPosition(...)
-
-```ts
-setToastPosition(value: ToastPosition): Toasty;
-```
-
-Sets the Toast position.
-
-**Returns**: [Toasty](toasty.md#toasty-2)
-
----
-
-#### setToastDuration(...)
-
-```ts
-setToastDuration(value: ToastDuration): Toasty;
-```
-
-Sets the Toast duration.
-
-**Returns**: [Toasty](toasty.md#toasty-2)
-
----
-
-#### setTextColor(...)
-
-```ts
-setTextColor(value: Color | string): Toasty;
-```
-
-Set the text color of the toast.
-
-**Returns**: [Toasty](toasty.md#toasty-2)
-
----
-
-#### setBackgroundColor(...)
-
-```ts
-setBackgroundColor(value: Color | string): Toasty;
-```
-
-:::tip
-On Android this currently removes the default Toast rounded borders.
-:::
-Set the background color of the toast.
-
-**Returns**: [Toasty](toasty.md#toasty-2)
-
-## Props
-
-| Prop | Type |
-| position | [ToastPosition](toasty.md#toastposition) |
-| duration | [ToastDuration](toasty.md#toastduration) |
-| textColor | `Color | string` |
-| backgroundColor | `Color | string` |
-| xAxisOffset? | `Length | number` |
-| yAxisOffset? | `Length | number` |
-| width | number |
-| width | number |
-
-## Interfaces
-
-### ToastDuration
-
-| Prop  | Type  |
-| :---: | :---: |
-| SHORT | SHORT |
-| LONG  | LONG  |
-
-### ToastPosition
-
-|     Prop     |     Type     |
-| :----------: | :----------: |
-|    BOTTOM    |    BOTTOM    |
-| BOTTOM_LEFT  | BOTTOM_LEFT  |
-| BOTTOM_RIGHT | BOTTOM_RIGHT |
-|    CENTER    |    CENTER    |
-| CENTER_LEFT  | CENTER_LEFT  |
-| CENTER_RIGHT | CENTER_RIGHT |
-|     TOP      |     TOP      |
-|   TOP_LEFT   |   TOP_LEFT   |
-|  TOP_RIGHT   |  TOP_RIGHT   |
+| Method | Returns | Description |
+| --- | --- | --- |
+| `show()` | `void` | Shows the toast. |
+| `cancel()` | `void` | Hides the toast. On iOS this hides every visible toast in the same container and clears the queue. |
+| `setToastPosition(value: ToastPosition)` | `this` | Sets the position. Chainable. |
+| `setToastDuration(value: ToastDuration)` | `this` | Sets the duration. Chainable. |
+| `setTextColor(value: Color \| string)` | `this` | Sets the message color. Chainable. |
+| `setBackgroundColor(value: Color \| string)` | `this` | Sets the background color. Chainable. On Android this replaces the Snackbar's rounded background with a flat one. |
 
 ### ToastyOptions
 
-|      Prop       |                          Type                          |               Description               |
-| :-------------: | :----------------------------------------------------: | :-------------------------------------: |
-|      text       |                         string                         |       Message text of the Toast.        |
-|    duration     |        [ToastDuration](toasty.md#toastduration)        |       Duration to show the Toast.       |
-|    position     |        [ToastPosition](toasty.md#toastposition)        |         Position of the Toast.          |
-|    textColor    |                         `Color                         |                 string`                 | Text color of the Toast message. |
-| backgroundColor |                         `Color                         |                 string`                 | Background Color of the Toast. |
-|     android     | [ToastyAndroidOptions](toasty.md#toastyandroidoptions) | Android specific configuration options. |
-|       ios       |     [ToastyIOSOptions](toasty.md#toastyiosoptions)     |   iOS Specific configuration options.   |
+| Option | Type | Description |
+| --- | --- | --- |
+| `text` | `string` | Message text. Required. |
+| `duration` | `ToastDuration` | Display duration. |
+| `position` | `ToastPosition` | Screen position. |
+| `textColor` | `Color \| string` | Message color. |
+| `backgroundColor` | `Color \| string` | Background color. |
+| `xAxisOffset` | `CoreTypes.LengthType \| number` | Horizontal offset. |
+| `yAxisOffset` | `CoreTypes.LengthType \| number` | Vertical offset. |
+| `tapToDismiss` | `boolean` | Dismiss the toast when it is tapped. Default `false`. |
+| `anchorView` | `View \| UIView \| android.view.View` | View to anchor the toast to. On iOS the toast is shown inside this view; on Android it is shown above it, and `position` and the offsets are ignored. |
+| `ios.cornerRadius` | `number` | Corner radius. iOS only. |
+| `ios.displayShadow` | `boolean` | Draws a shadow under the toast. iOS only. |
+| `ios.shadowColor` | `Color \| string` | Shadow color, used when `displayShadow` is `true`. iOS only. |
+| `ios.messageNumberOfLines` | `number` | Maximum number of lines for the message. iOS only. |
+| `android.onShown` | `() => void` | Called when the toast becomes visible. Android only. |
+| `android.onHidden` | `() => void` | Called when the toast is dismissed. Android only. |
 
-### ToastyAndroidOptions
+### ToastDuration
 
-|   Prop   |   Type   |                     Description                     |
-| :------: | :------: | :-------------------------------------------------: |
-| onShown  | Function | Called when the toast is shown avaiable on API 30+  |
-| onHidden | Function | Called when the toast is hidden avaiable on API 30+ |
+| Member | Value | iOS | Android |
+| --- | --- | --- | --- |
+| `ToastDuration.SHORT` | `'short'` | 2 s | 2 s |
+| `ToastDuration.LONG` | `'long'` | 4 s | 3 s |
 
-### ToastyIOSOptions
+### ToastPosition
 
-|         Prop         |  Type   |                     Description                     |
-| :------------------: | :-----: | :-------------------------------------------------: |
-|      anchorView      |   any   |     The native iOS view to anchor the Toast to.     |
-| messageNumberOfLines | number  | The number of lines to allow for the toast message. |
-|     cornerRadius     | number  |          The corner radius of the Toast..           |
-|    displayShadow     | boolean |      True to display a shadow for the Toast..       |
-|     shadowColor      | `Color  |                       string`                       | The color of the shadow. Only visible if `displayShadow` is true.. |
+| Member | Value |
+| --- | --- |
+| `ToastPosition.TOP` | `'top'` |
+| `ToastPosition.TOP_LEFT` | `'topLeft'` |
+| `ToastPosition.TOP_RIGHT` | `'topRight'` |
+| `ToastPosition.CENTER` | `'center'` |
+| `ToastPosition.CENTER_LEFT` | `'centerLeft'` |
+| `ToastPosition.CENTER_RIGHT` | `'centerRight'` |
+| `ToastPosition.BOTTOM` | `'bottom'` |
+| `ToastPosition.BOTTOM_LEFT` | `'bottomLeft'` |
+| `ToastPosition.BOTTOM_RIGHT` | `'bottomRight'` |
+
+## Platform notes
+
+- **iOS**: each `Toasty` keeps its own style, position and duration, so several instances can be configured up front without affecting each other.
+- **iOS**: without `anchorView`, the toast is shown in the topmost frame's view controller. On iPhone it is shown over a presented modal; on iPad it stays on the presenting controller. If there is no frame yet, the key window is used.
+- **iOS**: toasts are queued; `cancel()` clears the queue as well.
+- **Android**: the Snackbar is created in the constructor against the foreground activity, so construct the `Toasty` after the activity exists (not at module load time).
+- **Android**: the `ios` options have no effect. `onShown` / `onHidden` work on all API levels because they come from the Snackbar callback.

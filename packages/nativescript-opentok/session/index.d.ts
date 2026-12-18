@@ -1,4 +1,8 @@
-import { TNSStreamVideoType } from '../common';
+import { TNSSessionSettings, TNSStreamVideoType } from '../common';
+import { TNSPublisher } from '../publisher';
+import { TNSSubscriber } from '../subscriber';
+
+export * from '../common';
 import { Observable } from '@nativescript/core';
 export declare class TNSConnection {
 	readonly connectionId: string;
@@ -40,22 +44,22 @@ export declare class TNSSession extends Observable {
 	static initSession(apiKey: string, sessionId: string, settings?: TNSSessionSettings): TNSSession;
 
 	readonly sessionId: string;
-	connect(token: string);
-	disconnect();
+	connect(token: string): void;
+	disconnect(): void;
 
-	forceMuteAll(excludedStreams: TNSStream[]);
+	forceMuteAll(excludedStreams: TNSStream[]): void;
 
-	forceMuteStream(stream: TNSStream);
+	forceMuteStream(stream: TNSStream): void;
 
 	readonly capabilities: TNSSessionCapabilities;
 
-	publish(publisher: TNSPublisher);
+	publish(publisher: TNSPublisher): void;
 
-	unpublish(publisher: TNSPublisher);
+	unpublish(publisher: TNSPublisher): void;
 
-	subscribe(subscriber: TNSSubscriber);
+	subscribe(subscriber: TNSSubscriber): void;
 
-	unsubscribe(subscriber: TNSSubscriber);
+	unsubscribe(subscriber: TNSSubscriber): void;
 
 	readonly android: any;
 	readonly ios: any;

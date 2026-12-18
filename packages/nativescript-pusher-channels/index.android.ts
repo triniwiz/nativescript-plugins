@@ -34,6 +34,8 @@ export class TNSPusher extends TNSPusherBase {
   channelEvents = new Map<Function,
     { event: string; listener: any; channelName: string }>();
   globalEvents = [];
+  private _globalListener: com.pusher.client.channel.SubscriptionEventListener;
+  private _globalChannels = new Set<string>();
 
   constructor(apiKey: string, options?: Options) {
     super();
@@ -74,12 +76,15 @@ export class TNSPusher extends TNSPusherBase {
         options.authorizer._callbackHandler = new io.github.triniwiz.pusher.TNSPusherAuthorizer.Callback({
           owner: ref,
           onAuthorize(channelName: string, socketID: string, authorizer: any) {
+            authorizer.lock = new java.util.concurrent.CountDownLatch(1);
+            authorizer.error = null;
+            authorizer.authToken = null;
             const owner = this.owner.get();
             if (owner) {
               owner.callback(channelName, socketID);
             } else {
               authorizer.error = "Failed to return a token";
-              authorizer.countDown();
+              authorizer.lock.countDown();
             }
           }
         });
@@ -339,17 +344,62 @@ export class TNSPusher extends TNSPusherBase {
         []
       );
     }
+    this._attachGlobal(subscription);
     return new TNSPusherChannel(this.android, subscription, this);
   }
 
+  private _attachGlobal(channel: com.pusher.client.channel.Channel) {
+    if (!channel) {
+      return;
+    }
+    const name = channel.getName();
+    if (this._globalChannels.has(name)) {
+      return;
+    }
+    if (!this._globalListener) {
+      const ref = new WeakRef<TNSPusher>(this);
+      this._globalListener = new com.pusher.client.channel.SubscriptionEventListener({
+        onEvent(ev: com.pusher.client.channel.PusherEvent) {
+          const owner = ref.get();
+          if (!owner || owner.globalEvents.length === 0) {
+            return;
+          }
+          let data: any = ev.getData();
+          try {
+            data = JSON.parse(data);
+          } catch (e) {}
+          const event = {
+            channelName: ev.getChannelName(),
+            eventName: ev.getEventName(),
+            data,
+            userId: ev.getUserId()
+          };
+          const callbacks = owner.globalEvents.slice();
+          for (let i = 0; i < callbacks.length; i++) {
+            callbacks[i](event);
+          }
+        },
+        onError(param0: string, param1: java.lang.Exception) {}
+      });
+    }
+    (channel as any).bindGlobal(this._globalListener);
+    this._globalChannels.add(name);
+  }
+
   unsubscribeAll(): void {
-    this._subscriptions.forEach(channelName => {
+    const names = new Set<string>(this._subscriptions);
+    this._globalChannels.forEach((name) => names.add(name));
+    names.forEach((channelName) => {
       this.android.unsubscribe(channelName);
     });
+    this._subscriptions = [];
+    this._globalChannels.clear();
   }
 
   unsubscribe(channelName: string): void {
     this.android.unsubscribe(channelName);
+    this._subscriptions = this._subscriptions.filter((name) => name !== channelName);
+    this._globalChannels.delete(channelName);
   }
 
   bind(callback: Function) {
@@ -473,10 +523,20 @@ export class TNSPusherChannel extends TNSPusherChannelBase {
     });
   }
 
-  unbind(event: string, callback: Function) {
+  unbind(event: string, callback?: Function) {
+    if (!callback) {
+      const name = this.name;
+      this.ref.channelEvents.forEach((data, cb) => {
+        if (data.channelName === name && data.event === event) {
+          this.channel.unbind(event, data.listener);
+          this.ref.channelEvents.delete(cb);
+        }
+      });
+      return;
+    }
     const data = this.ref.channelEvents.get(callback);
     if (data) {
-      this.channel.unbind(event, data.listener);
+      this.channel.unbind(data.event, data.listener);
       this.ref.channelEvents.delete(callback);
     }
   }
@@ -529,7 +589,9 @@ export class TNSPusherConnection extends TNSPusherConnectionBase {
             if (event === 'error') {
               callback({
                 event,
-                msg: error
+                msg: error,
+                channelName: null,
+                data: { code, message: error }
               });
             }
           }

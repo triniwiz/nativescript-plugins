@@ -515,6 +515,7 @@ declare module io {
 						public getConnection(): org.webrtc.PeerConnection;
 						public getStats(param0: io.github.triniwiz.plugins.webrtc.NSCRTCPeerConnection.StatsListener): void;
 						public setOnIceCandidateListener(param0: io.github.triniwiz.plugins.webrtc.NSCRTCPeerConnection.NSCOnIceCandidateListener): void;
+						public setOnIceCandidateErrorListener(param0: io.github.triniwiz.plugins.webrtc.NSCRTCPeerConnection.NSCOnIceCandidateErrorListener): void;
 						public setLocalDescription(param0: io.github.triniwiz.plugins.webrtc.NSCRTCSessionDescription, param1: io.github.triniwiz.plugins.webrtc.NSCRTCPeerConnection.SdpSetListener): void;
 						public getDefaultIceServers(): java.util.List<io.github.triniwiz.plugins.webrtc.NSCRTCIceServer>;
 						public constructor(param0: globalAndroid.content.Context, param1: io.github.triniwiz.plugins.webrtc.NSCRTCConfiguration);
@@ -580,6 +581,12 @@ declare module io {
 							public constructor(implementation: { onIceCandidate(param0: io.github.triniwiz.plugins.webrtc.NSCRTCIceCandidate): void });
 							public constructor();
 							public onIceCandidate(param0: io.github.triniwiz.plugins.webrtc.NSCRTCIceCandidate): void;
+						}
+						export class NSCOnIceCandidateErrorListener {
+							public static class: java.lang.Class<io.github.triniwiz.plugins.webrtc.NSCRTCPeerConnection.NSCOnIceCandidateErrorListener>;
+							public constructor(implementation: { onIceCandidateError(address: string, port: number, url: string, errorCode: number, errorText: string): void });
+							public constructor();
+							public onIceCandidateError(address: string, port: number, url: string, errorCode: number, errorText: string): void;
 						}
 						export class NSCOnIceConnectionChangeListener {
 							public static class: java.lang.Class<io.github.triniwiz.plugins.webrtc.NSCRTCPeerConnection.NSCOnIceConnectionChangeListener>;

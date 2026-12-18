@@ -39,6 +39,10 @@ export declare class WebRTCView extends View {
     videoTrack: any;
     stream: any;
     srcObject: any;
+    /** Linux, Windows and Xbox only. */
+    readonly videoWidth: number;
+    /** Linux, Windows and Xbox only. */
+    readonly videoHeight: number;
 }
 
 export * from './src';

@@ -21,6 +21,9 @@ public class TNSPusherAuthorizer implements Authorizer {
 
   @Override
   public String authorize(final String channelName, final String socketID) throws AuthorizationFailureException {
+    lock = new CountDownLatch(1);
+    error = null;
+    authToken = null;
     callback.onAuthorize(channelName, socketID, this);
     if(error != null){
       throw new AuthorizationFailureException(error);

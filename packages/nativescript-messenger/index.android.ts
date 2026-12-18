@@ -32,6 +32,7 @@ export function send(numbers?: Array<string>, message?: string, subject?: string
 			separator = ',';
 		}
 		let to;
+		const hasMedia = Array.isArray(media) && media.length > 0;
 
 		if (Array.isArray(numbers)) {
 			const last = numbers.length - 1;
@@ -60,9 +61,9 @@ export function send(numbers?: Array<string>, message?: string, subject?: string
 			}
 
 			if (to) {
-				intent.setData(media ? android.net.Uri.parse(`mmsto:${to}`) : android.net.Uri.parse(`smsto:${to}`));
+				intent.setData(android.net.Uri.parse(`${hasMedia ? 'mmsto' : 'smsto'}:${to}`));
 			} else {
-				intent.setData(media ? android.net.Uri.parse('mmsto:') : android.net.Uri.parse('smsto:'));
+				intent.setData(android.net.Uri.parse(hasMedia ? 'mmsto:' : 'smsto:'));
 			}
 
 			if (message) {
@@ -75,16 +76,20 @@ export function send(numbers?: Array<string>, message?: string, subject?: string
 
 			intent.putExtra('exit_on_sent', true);
 
-			if (media) {
+			if (hasMedia) {
 				const length = media.length;
-				const items = new java.util.ArrayList(length);
+				const items = new java.util.ArrayList<android.net.Uri>(length);
 
-				media.forEach((attachment) => {
-					let path = attachment.path;
+				for (const attachment of media) {
+					let path = attachment?.path;
+					if (!path) {
+						reject(new Error('File has no path!'));
+						return;
+					}
 					if (path.startsWith('~/')) {
 						path = nsPath.join(knownFolders.currentApp().path, path.replace('~', ''));
 					}
-					const fileName = attachment.fileName;
+					const fileName = attachment.fileName || path.substring(path.lastIndexOf('/') + 1);
 					const uri = com.github.triniwiz.plugins.messenger.Utils.getContentUri(path, fileName, ctx);
 
 					if (!uri) {
@@ -92,18 +97,22 @@ export function send(numbers?: Array<string>, message?: string, subject?: string
 						return;
 					}
 					items.add(uri);
-					com.github.triniwiz.plugins.messenger.Utils.grantUriPermission(uri, intent, ctx);
-				});
+				}
 
 				if (length === 1) {
 					intent.putExtra(android.content.Intent.EXTRA_STREAM, items.get(0));
-				} else if (length > 0) {
+				} else {
 					intent.setAction(android.content.Intent.ACTION_SEND_MULTIPLE);
 					intent.setType('*/*');
 					intent.putParcelableArrayListExtra(android.content.Intent.EXTRA_STREAM, items);
 					if (to) {
 						intent.putExtra('address', to);
 					}
+				}
+
+				intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+				for (let i = 0; i < length; i++) {
+					com.github.triniwiz.plugins.messenger.Utils.grantUriPermission(items.get(i), intent, ctx);
 				}
 			}
 

@@ -4,7 +4,6 @@ export { SensorDelay };
 
 let accManager;
 let isListeningForUpdates = false;
-const main_queue = dispatch_get_current_queue();
 
 function getNativeDelay(options?: AccelerometerOptions): number {
 	if (!options || !options.sensorDelay) {
@@ -20,6 +19,8 @@ function getNativeDelay(options?: AccelerometerOptions): number {
 			return 0.02;
 		case SensorDelay.Fastest:
 			return 0.001;
+		default:
+			return 0.2;
 	}
 }
 
@@ -37,14 +38,15 @@ export function startAccelerometerUpdates(callback: (data: AccelerometerData) =>
 	accManager.accelerometerUpdateInterval = getNativeDelay(options);
 
 	if (accManager.accelerometerAvailable) {
-		const queue = NSOperationQueue.alloc().init();
-		accManager.startAccelerometerUpdatesToQueueWithHandler(queue, (data, error) => {
-			dispatch_async(main_queue, () => {
-				wrappedCallback({
-					x: data.acceleration.x,
-					y: data.acceleration.y,
-					z: data.acceleration.z,
-				});
+		accManager.startAccelerometerUpdatesToQueueWithHandler(NSOperationQueue.mainQueue, (data, error) => {
+			if (!data) {
+				return;
+			}
+			const acceleration = data.acceleration;
+			wrappedCallback({
+				x: acceleration.x,
+				y: acceleration.y,
+				z: acceleration.z,
 			});
 		});
 

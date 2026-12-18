@@ -2,42 +2,47 @@ import { AndroidActivityResultEventData, AndroidApplication, Application, Device
 import * as permissions from '@nativescript-community/perms';
 
 import { CameraPosition, CameraPositionType, Options, RecordResult, VideoFormat, VideoFormatType, VideoRecorderBase } from './common';
-import { parse } from '@nativescript/core/css';
 
 export { CameraPosition, CameraPositionType, Options, RecordResult, VideoFormat, VideoFormatType };
 const RESULT_CANCELED = 0;
 const RESULT_OK = -1;
 const REQUEST_VIDEO_CAPTURE = 999;
 
+function hasPermission(permission: string): boolean {
+	return androidx.core.content.ContextCompat.checkSelfPermission(Utils.android.getApplicationContext(), permission) === android.content.pm.PackageManager.PERMISSION_GRANTED;
+}
+
 export class VideoRecorder extends VideoRecorderBase {
-	public requestPermissions(explanation?: string) {
-		return permissions.request({
-		'camera': {},
-		'microphone': {}
-		});
+	public async requestPermissions(explanation?: string): Promise<void> {
+		const result = await permissions.request({ camera: {}, microphone: {} });
+		if (result?.camera !== 'authorized' || result?.microphone !== 'authorized') {
+			throw new Error('Camera or microphone permission denied');
+		}
 	}
 
 	public hasCameraPermission(): boolean {
-		return androidx.core.content.ContextCompat.checkSelfPermission(Application.android.foregroundActivity, android.Manifest.permission.CAMERA) === android.content.pm.PackageManager.PERMISSION_GRANTED;
+		return hasPermission(android.Manifest.permission.CAMERA);
 	}
 
 	public hasAudioPermission(): boolean {
-		return androidx.core.content.ContextCompat.checkSelfPermission(Application.android.foregroundActivity, android.Manifest.permission.RECORD_AUDIO) === android.content.pm.PackageManager.PERMISSION_GRANTED;
+		return hasPermission(android.Manifest.permission.RECORD_AUDIO);
 	}
 
 	public hasStoragePermission(): boolean {
-		if(parseInt(Device.sdkVersion, 10) >= 32) {
+		if (parseInt(Device.sdkVersion, 10) >= 29) {
 			return true;
 		}
-		return androidx.core.content.ContextCompat.checkSelfPermission(Application.android.foregroundActivity, android.Manifest.permission.WRITE_EXTERNAL_STORAGE) === android.content.pm.PackageManager.PERMISSION_GRANTED
-		&& androidx.core.content.ContextCompat.checkSelfPermission(Application.android.foregroundActivity, android.Manifest.permission.READ_EXTERNAL_STORAGE) === android.content.pm.PackageManager.PERMISSION_GRANTED
+		return hasPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) && hasPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE);
 	}
 
-	public requestStoragePermission(explanation?: string): Promise<any> {
-		if(parseInt(Device.sdkVersion, 10) >= 32) {
-			return Promise.resolve();
+	public async requestStoragePermission(explanation?: string): Promise<void> {
+		if (parseInt(Device.sdkVersion, 10) >= 29) {
+			return;
 		}
-		return permissions.request({storage: {}});
+		const result = await permissions.request({ storage: {} });
+		if (result?.storage !== 'authorized') {
+			throw new Error('Storage permission denied');
+		}
 	}
 
 	public static isAvailable() {
@@ -80,13 +85,12 @@ export class VideoRecorder extends VideoRecorderBase {
 				let nativeFile: java.io.File;
 				let tempPictureUri;
 
-				if (saveToGallery) {
-					if(parseInt(Device.sdkVersion, 10) <= 32) {
-						await permissions.request({storage: {}});
+				if (saveToGallery && !this.hasStoragePermission()) {
+					try {
+						await this.requestStoragePermission();
+					} catch (e) {
+						saveToGallery = false;
 					}
-				}
-				if (!this.hasStoragePermission()) {
-					saveToGallery = false;
 				}
 				const createTmpFile = () => {
 					videoPath = Utils.android.getApplicationContext().getExternalFilesDir(null).getAbsolutePath() + '/' + fileName;
@@ -114,7 +118,7 @@ export class VideoRecorder extends VideoRecorderBase {
 				}
 
 				if (sdkVersionInt >= 21) {
-					tempPictureUri = androidx.core.content.FileProvider.getUriForFile(Application.android.foregroundActivity || Application.android.startActivity, `${pkgName}.provider`, nativeFile);
+					tempPictureUri = androidx.core.content.FileProvider.getUriForFile(Application.android.foregroundActivity || Application.android.startActivity, `${pkgName}.nsc.videorecorder.provider`, nativeFile);
 				} else {
 					tempPictureUri = android.net.Uri.fromFile(nativeFile);
 				}
@@ -126,38 +130,46 @@ export class VideoRecorder extends VideoRecorderBase {
 				}
 
 				const callBack = (args: AndroidActivityResultEventData) => {
-					if (args.requestCode === REQUEST_VIDEO_CAPTURE && args.resultCode === RESULT_OK) {
+					if (args.requestCode !== REQUEST_VIDEO_CAPTURE) {
+						return;
+					}
+					Application.android.off(AndroidApplication.activityResultEvent, callBack);
+					if (args.resultCode === RESULT_OK) {
 						if (saveToGallery) {
-							const currentTimeMillis = java.lang.Integer.valueOf(java.lang.System.currentTimeMillis());
+							const now = Date.now();
 							const values = new android.content.ContentValues();
 							values.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, fileName);
-							values.put(android.provider.MediaStore.MediaColumns.DATE_ADDED, currentTimeMillis);
-							values.put(android.provider.MediaStore.MediaColumns.DATE_MODIFIED, currentTimeMillis);
-							values.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, 'video/*');
+							values.put(android.provider.MediaStore.MediaColumns.DATE_ADDED, java.lang.Long.valueOf(Math.floor(now / 1000)));
+							values.put(android.provider.MediaStore.MediaColumns.DATE_MODIFIED, java.lang.Long.valueOf(Math.floor(now / 1000)));
+							values.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, 'video/mp4');
 
 							if (sdkVersionInt >= 29) {
 								values.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DCIM);
 								values.put(android.provider.MediaStore.MediaColumns.IS_PENDING, java.lang.Integer.valueOf(1));
-								values.put(android.provider.MediaStore.MediaColumns.DATE_TAKEN, currentTimeMillis);
+								values.put(android.provider.MediaStore.MediaColumns.DATE_TAKEN, java.lang.Long.valueOf(now));
 							}
 
-							const uri = Utils.android.getApplicationContext().getContentResolver().insert(android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values);
-
-							const fos = Utils.android.getApplicationContext().getContentResolver().openOutputStream(uri);
-
-							const fis = new java.io.FileInputStream(nativeFile);
+							const resolver = Utils.android.getApplicationContext().getContentResolver();
+							let fos: java.io.OutputStream = null;
+							let fis: java.io.FileInputStream = null;
 							try {
+								const uri = resolver.insert(android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values);
+								fos = resolver.openOutputStream(uri);
+								fis = new java.io.FileInputStream(nativeFile);
 								(com as any).github.triniwiz.videorecorder.Utils.copy(fis, fos);
 								if (sdkVersionInt >= 29) {
 									values.clear();
-									// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-									// @ts-ignore
-									values.put(android.provider.MediaStore.Video.Media.IS_PENDING, java.lang.Integer.valueOf(0));
-									Utils.android.getApplicationContext().getContentResolver().update(uri, values, null, null);
+									values.put(android.provider.MediaStore.MediaColumns.IS_PENDING, java.lang.Integer.valueOf(0));
+									resolver.update(uri, values, null, null);
 								}
 								resolve({ file: videoPath });
 							} catch (e) {
-								reject(e);
+								reject({ event: 'failed', message: e });
+							} finally {
+								try {
+									fis?.close();
+									fos?.close();
+								} catch (e) {}
 							}
 						} else {
 							resolve({ file: videoPath });
@@ -167,8 +179,6 @@ export class VideoRecorder extends VideoRecorderBase {
 					} else {
 						reject({ event: 'failed' });
 					}
-
-					Application.android.off(AndroidApplication.activityResultEvent, callBack);
 				};
 				Application.android.on(AndroidApplication.activityResultEvent, callBack);
 

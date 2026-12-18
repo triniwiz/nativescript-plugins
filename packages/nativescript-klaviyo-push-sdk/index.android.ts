@@ -90,15 +90,18 @@ export class KlaviyoPush {
 
 			return new Promise((resolve, reject) => {
 				const requestPermission = (activity: androidx.appcompat.app.AppCompatActivity) => {
-					Application.android.on('activityRequestPermissions', (event) => {
-						if (event.requestCode === 1001) {
-							if (event.grantResults && event.grantResults.length > 0 && event.grantResults[0] === android.content.pm.PackageManager.PERMISSION_GRANTED) {
-								resolve(0);
-							} else {
-								reject(1);
-							}
+					const onResult = (event) => {
+						if (event.requestCode !== 1001) {
+							return;
 						}
-					});
+						Application.android.off('activityRequestPermissions', onResult);
+						if (event.grantResults && event.grantResults.length > 0 && event.grantResults[0] === android.content.pm.PackageManager.PERMISSION_GRANTED) {
+							resolve(AuthorizationStatus.AUTHORIZED);
+						} else {
+							resolve(AuthorizationStatus.DENIED);
+						}
+					};
+					Application.android.on('activityRequestPermissions', onResult);
 					const perms = Array.create('java.lang.String', 1);
 					perms[0] = (android as any).Manifest.permission.POST_NOTIFICATIONS;
 					activity.requestPermissions(perms, 1001);

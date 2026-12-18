@@ -543,6 +543,7 @@ extension PdfNative.NSCPdfPageView {
   case left
   case center
   case right
+  case justify
   public typealias RawValue = Swift.Int32
   public init?(rawValue: Swift.Int32)
   public var rawValue: Swift.Int32 {

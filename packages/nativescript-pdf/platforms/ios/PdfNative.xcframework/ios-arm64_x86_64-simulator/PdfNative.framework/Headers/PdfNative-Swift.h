@@ -892,6 +892,7 @@ typedef SWIFT_ENUM_NAMED(NSInteger, NSCPdfTextAlignment, "NSCPdfTextAlignment", 
   NSCPdfTextAlignmentLeft = 0,
   NSCPdfTextAlignmentCenter = 1,
   NSCPdfTextAlignmentRight = 2,
+  NSCPdfTextAlignmentJustify = 3,
 };
 
 typedef SWIFT_ENUM_NAMED(NSInteger, NSCPdfTextBaseline, "NSCPdfTextBaseline", open) {
@@ -1866,6 +1867,7 @@ typedef SWIFT_ENUM_NAMED(NSInteger, NSCPdfTextAlignment, "NSCPdfTextAlignment", 
   NSCPdfTextAlignmentLeft = 0,
   NSCPdfTextAlignmentCenter = 1,
   NSCPdfTextAlignmentRight = 2,
+  NSCPdfTextAlignmentJustify = 3,
 };
 
 typedef SWIFT_ENUM_NAMED(NSInteger, NSCPdfTextBaseline, "NSCPdfTextBaseline", open) {

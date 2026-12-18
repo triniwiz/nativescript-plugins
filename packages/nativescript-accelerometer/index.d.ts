@@ -1,3 +1,5 @@
+import { AccelerometerData, AccelerometerOptions } from './common';
+
 
 export {
     AccelerometerData,

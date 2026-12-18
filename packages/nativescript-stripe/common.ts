@@ -785,7 +785,9 @@ export enum SourceType {
 
 	SEPADebit = 'sepaDebit',
 
-	Sofort = 'sofor',
+	Sofort = 'sofort',
+	/** @deprecated Use `Sofort`. */
+	Sofor = 'sofor',
 
 	ThreeDSecure = 'threeDSecure',
 
@@ -807,7 +809,9 @@ export enum SourceType {
 export enum SourceUsage {
 	Reusable = 'reusable',
 
-	SingleUse = 'singleUser',
+	SingleUse = 'singleUse',
+	/** @deprecated Use `SingleUse`. */
+	SingleUser = 'singleUser',
 
 	Unknown = 'unknown',
 }
@@ -893,7 +897,7 @@ export interface IStripePaymentIntent {
 	status: StripePaymentIntentStatus;
 }
 
-export const enum StripePaymentIntentStatus {
+export enum StripePaymentIntentStatus {
 	RequiresPaymentMethod = 'requires_payment_method',
 	RequiresConfirmation = 'requires_confirmation',
 	RequiresAction = 'requires_action',
@@ -903,7 +907,7 @@ export const enum StripePaymentIntentStatus {
 	Canceled = 'canceled',
 }
 
-export const enum StripeRedirectState {
+export enum StripeRedirectState {
 	NotStarted = 0,
 	InProgress = 1,
 	Cancelled = 2,

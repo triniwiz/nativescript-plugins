@@ -1,5 +1,5 @@
 import { ImageZoomBase, maxZoomScaleProperty, minZoomScaleProperty, srcProperty, stretchProperty, zoomScaleProperty } from './common';
-import { ImageSource, knownFolders, Utils, path, CoreTypes } from '@nativescript/core';
+import { ImageAsset, ImageSource, knownFolders, Utils, path, CoreTypes } from '@nativescript/core';
 
 export class ImageZoom extends ImageZoomBase {
 	_image: any;
@@ -22,7 +22,9 @@ export class ImageZoom extends ImageZoomBase {
 	}
 
 	public disposeNativeView() {
+		this.nativeView.delegate = null;
 		this.delegate = null;
+		super.disposeNativeView();
 	}
 
 	public onLayout(left: number, top: number, right: number, bottom: number): void {
@@ -40,27 +42,25 @@ export class ImageZoom extends ImageZoomBase {
 	}
 
 	public initNativeView() {
+		super.initNativeView();
 		this.delegate = UIScrollViewDelegateImpl.initWithOwner(new WeakRef<ImageZoom>(this));
 		this.nativeView.delegate = this.delegate;
 	}
 
-	[stretchProperty.setNative](value: 'none' | 'aspectFill' | 'aspectFit' | 'fill') {
+	[stretchProperty.setNative](value: CoreTypes.ImageStretchType) {
 		switch (value) {
-			case 'aspectFit':
-				this.nativeViewProtected.contentMode = UIViewContentMode.ScaleAspectFit;
-				break;
-
 			case 'aspectFill':
-				this.nativeViewProtected.contentMode = UIViewContentMode.ScaleAspectFill;
+				this._image.contentMode = UIViewContentMode.ScaleAspectFill;
 				break;
-
 			case 'fill':
-				this.nativeViewProtected.contentMode = UIViewContentMode.ScaleToFill;
+				this._image.contentMode = UIViewContentMode.ScaleToFill;
 				break;
-
 			case 'none':
+				this._image.contentMode = UIViewContentMode.Center;
+				break;
+			case 'aspectFit':
 			default:
-				this.nativeViewProtected.contentMode = UIViewContentMode.TopLeft;
+				this._image.contentMode = UIViewContentMode.ScaleAspectFit;
 				break;
 		}
 	}
@@ -68,21 +68,29 @@ export class ImageZoom extends ImageZoomBase {
 	[srcProperty.setNative](src: any) {
 		if (typeof src === 'string' && src.startsWith('res://')) {
 			this._image.image = UIImage.imageNamed(src.replace('res://', ''));
-		} else if (typeof src === 'object') {
+		} else if (src instanceof ImageAsset) {
+			ImageSource.fromAsset(src).then((source) => {
+				if (this.src === src) {
+					this._image.image = source.ios;
+				}
+			});
+		} else if (src instanceof ImageSource) {
 			this._image.image = src.ios;
+		} else if (src instanceof UIImage) {
+			this._image.image = src;
+		} else if (!src) {
+			this._image.image = null;
 		} else if (typeof src === 'string' && src.startsWith('http')) {
 			ImageSource.fromUrl(src).then((source) => {
-				this._image.image = source.ios;
+				if (this.src === src) {
+					this._image.image = source.ios;
+				}
 			});
 		} else if (typeof src === 'string' && src.startsWith('~')) {
 			this._image.image = UIImage.imageWithContentsOfFile(path.join(knownFolders.currentApp().path, src.replace('~', '')));
 		} else {
 			this._image.image = UIImage.imageWithContentsOfFile(src);
 		}
-	}
-
-	[stretchProperty.setNative](stretch: CoreTypes.ImageStretchType) {
-		this._image.stretch = stretch;
 	}
 
 	// @ts-ignore

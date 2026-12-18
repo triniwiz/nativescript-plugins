@@ -8,6 +8,7 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Build
 import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.nio.FloatBuffer
 
 @TargetApi(Build.VERSION_CODES.CUPCAKE)
@@ -17,7 +18,7 @@ class Accelerometer(context: Context) {
   private val sensorManager: SensorManager?
   private val accelerometerSensor: Sensor?
   private var callback: Callback? = null
-  var data = ByteBuffer.allocateDirect(12)
+  var data: ByteBuffer = ByteBuffer.allocateDirect(12).order(ByteOrder.nativeOrder())
     private set
   
   interface Callback {

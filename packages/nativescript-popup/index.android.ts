@@ -16,14 +16,16 @@ export class Popup {
         );
         this._popup.setOnDismissListener(new android.widget.PopupWindow.OnDismissListener({
             onDismiss: () => {
-                if (this.resolve) {
-                    this.resolve(this.resolveData);
-                }
+                const resolve = this.resolve;
+                const data = this.resolveData;
                 this.resolve = null;
                 this.reject = null;
+                this.resolveData = undefined;
                 if (this._view) {
-                    Frame.topmost()._removeView(this._view);
+                    this._view.parent?._removeView(this._view);
+                    this._view = null;
                 }
+                resolve?.(data);
             }
         }));
         if (options) {
@@ -33,13 +35,14 @@ export class Popup {
         }
     }
 
-    public showPopup(source: any, view: any): Promise<boolean> {
-        return new Promise((resolve, reject) => {
+    public showPopup<T = any>(source: any, view: any): Promise<T> {
+        return new Promise<T>((resolve, reject) => {
             this._popup.setOutsideTouchable(this._options.outsideTouchble);
             this.reject = reject;
             this.resolve = resolve;
-            // check the view argument
+            this.resolveData = undefined;
             if (view instanceof android.view.View) {
+                this._stylePopup();
                 this._popup.setContentView(view);
             } else if (view instanceof View) {
                 Frame.topmost()._addView(view);
@@ -57,9 +60,7 @@ export class Popup {
                 if (view.startsWith('~')) {
                     view = view.replace('~', '');
                     filePath = knownFolders.currentApp().path;
-                    console.log(path.join(filePath, view));
                     component = Builder.load(path.join(filePath, view));
-                    console.log(component);
                 } else {
                     component = Builder.load(<any>view);
                 }
@@ -101,6 +102,9 @@ export class Popup {
                     width = this._options.width;
                     height = this._options.height;
                 }
+                // Values are in pixels; convert to DIPs so the shared conversion below doesn't scale them again.
+                width = width ? Utils.layout.toDeviceIndependentPixels(width) : 400;
+                height = height ? Utils.layout.toDeviceIndependentPixels(height) : 320;
                 break;
             case '%':
                 if (this._options.height && !this._options.width) {

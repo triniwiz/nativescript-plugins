@@ -1,21 +1,8 @@
 import { InjectionToken, ModuleWithProviders, NgModule } from '@angular/core';
-import { SocketIO } from '@triniwiz/nativescript-socketio';
+import { SocketIO, SocketOptions } from '@triniwiz/nativescript-socketio';
 
-export interface IOOptions {
-    compress?: boolean;
-    debug?: boolean;
-    query?: { [key: string]: any };
-    cookie?: string[];
-    extraHeaders?: { [key: string]: any };
-    forceNew?: boolean;
-    forcePolling?: boolean;
-    forceWebsockets?: boolean;
-    log?: boolean;
-    path?: string;
-    reconnects?: boolean;
-    reconnectAttempts?: number;
-    reconnectWait?: number; // Time in milli seconds
-    secure?: boolean;
+export interface IOOptions extends Omit<SocketOptions, 'cookie'> {
+    cookie?: string | string[];
 }
 
 export type SocketIOOptions = Partial<IOOptions>;

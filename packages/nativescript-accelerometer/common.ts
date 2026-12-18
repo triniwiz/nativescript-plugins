@@ -14,5 +14,5 @@ export enum SensorDelay {
     Fastest = "fastest"
 }
 export interface AccelerometerOptions {
-    sensorDelay?: SensorDelay;
+    sensorDelay?: SensorDelay | 'normal' | 'game' | 'ui' | 'fastest';
 }

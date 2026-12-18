@@ -1,4 +1,4 @@
-import { View, Application, Observable, fromObject } from '@nativescript/core';
+import { View, Application, Observable } from '@nativescript/core';
 import { TNSScaleStyle, TNSSubscriberVideoEventReason } from '../common';
 import { TNSStream } from '../session';
 
@@ -37,69 +37,73 @@ function ensureClass() {
 			
 		}
 		public onReconnected(param0: com.opentok.android.SubscriberKit): void {
-			this._owner?.get?.().notify({
+			this._owner?.get?.()?.notify({
 				eventName: 'reconnected',
-				object: fromObject({}),
+				object: this._owner?.get?.(),
 				subscriber: this._owner?.get?.()
 			});
 		}
 		public onVideoEnabled(param0: com.opentok.android.SubscriberKit, param1: string): void {
-			this._owner?.get?.().notify({
+			this._owner?.get?.()?.notify({
 				eventName: 'videoEnabled',
-				object: fromObject({}),
+				object: this._owner?.get?.(),
 				subscriber: this._owner?.get?.(),
 				reason: toTNSSubscriberVideoEventReason(param1)
 			});
 		}
 
 		public onVideoDisabled(param0: com.opentok.android.SubscriberKit, param1: string): void {
-			this._owner?.get?.().notify({
+			this._owner?.get?.()?.notify({
 				eventName: 'videoDisabled',
-				object: fromObject({}),
+				object: this._owner?.get?.(),
 				subscriber: this._owner?.get?.(),
 				reason: toTNSSubscriberVideoEventReason(param1)
 			});
 		}
 
 		public onVideoDisableWarning(param0: com.opentok.android.SubscriberKit): void {
-			this._owner?.get?.().notify({
+			this._owner?.get?.()?.notify({
 				eventName: 'videoDisableWarning',
-				object: fromObject({}),
+				object: this._owner?.get?.(),
 				subscriber: this._owner?.get?.()
 			});
 		}
 		public onVideoDisableWarningLifted(param0: com.opentok.android.SubscriberKit): void {
-			this._owner?.get?.().notify({
+			this._owner?.get?.()?.notify({
 				eventName: 'videoDisableWarningLifted',
-				object: fromObject({}),
+				object: this._owner?.get?.(),
 				subscriber: this._owner?.get?.()
 			});
 		}
 		public onVideoDataReceived(param0: com.opentok.android.SubscriberKit): void {
-			this._owner?.get?.().notify({
+			this._owner?.get?.()?.notify({
 				eventName: 'videoDataReceived',
-				object: fromObject({}),
+				object: this._owner?.get?.(),
 				subscriber: this._owner?.get?.()
 			});
 		}
 		public onError(param0: com.opentok.android.SubscriberKit, param1: com.opentok.android.OpentokError): void {
-			this._owner?.get?.().notify({
+			this._owner?.get?.()?.notify({
 				eventName: 'error',
-				object: fromObject({}),
-				subscriber: this._owner?.get?.()
+				object: this._owner?.get?.(),
+				subscriber: this._owner?.get?.(),
+				error: {
+					message: param1?.getMessage(),
+					native: param1,
+				},
 			});
 		}
 		public onConnected(param0: com.opentok.android.SubscriberKit): void {
-			this._owner?.get?.().notify({
+			this._owner?.get?.()?.notify({
 				eventName: 'connected',
-				object: fromObject({}),
+				object: this._owner?.get?.(),
 				subscriber: this._owner?.get?.()
 			});
 		}
 		public onDisconnected(param0: com.opentok.android.SubscriberKit): void {
-			this._owner?.get?.().notify({
+			this._owner?.get?.()?.notify({
 				eventName: 'disconnected',
-				object: fromObject({}),
+				object: this._owner?.get?.(),
 				subscriber: this._owner?.get?.()
 			});
 		}
@@ -133,7 +137,14 @@ export class TNSSubscriber extends Observable {
 		return subscriber;
 	}
 
+	private _scale: TNSScaleStyle;
+
+	get scale(): TNSScaleStyle {
+		return this._scale;
+	}
+
 	set scale(value: TNSScaleStyle) {
+		this._scale = value;
 		switch (value) {
 			case TNSScaleStyle.Fill:
 				this.android.setStyle(com.opentok.android.BaseVideoRenderer.STYLE_VIDEO_SCALE, com.opentok.android.BaseVideoRenderer.STYLE_VIDEO_FILL);

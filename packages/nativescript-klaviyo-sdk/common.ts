@@ -1,4 +1,4 @@
-export const enum ProfileAttributeKey {
+export enum ProfileAttributeKey {
 	ADDRESS1 = 'address1',
 	ADDRESS2 = 'address2',
 	ANONYMOUS_ID = 'anonymousId',
@@ -22,7 +22,7 @@ export const enum ProfileAttributeKey {
 	ZIP = 'zip',
 }
 
-export const enum EventName {
+export enum EventName {
 	OPENED_APP = 'Opened App',
 	VIEWED_PRODUCT = 'Viewed Product',
 	ADDED_TO_CART = 'Added to Cart',

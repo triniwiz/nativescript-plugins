@@ -1,9 +1,16 @@
 import { Image, ImageSource, knownFolders, Utils, View, File } from '@nativescript/core';
-import { PageBreak, PDFViewBase, srcProperty, TextAlignment, TextBaseline } from './common';
+import { parseBox, parsePageBreak, parseTablePosition, PDFViewBase, srcProperty, TextAlignment, TextBaseline } from './common';
 import { IPDFDocument, PageSize, StyleDef, TableCell, TableCellOrString, TableOptions, TextOptions } from '.';
+
+export { PageBreak, RotationDirection, TextAlignment, TextBaseline } from './common';
+
 const native_ = Symbol('[[native]]');
 
 export class PDFView extends PDFViewBase {
+	static documentLoadedEvent = 'documentLoaded';
+	static documentErrorEvent = 'documentError';
+	static pageChangedEvent = 'pageChanged';
+
 	createNativeView(): Object {
 		return NSCPdfView.new();
 	}
@@ -11,7 +18,7 @@ export class PDFView extends PDFViewBase {
 	_currentPage: number;
 
 	get currentPage(): number {
-		return this._currentPage;
+		return (this.nativeViewProtected as NSCPdfView)?.currentPage ?? this._currentPage ?? 0;
 	}
 
 	initNativeView(): void {
@@ -214,8 +221,7 @@ function parseTextAlignment(value: TextAlignment | 'left' | 'center' | 'right' |
 		case 'right':
 			return NSCPdfTextAlignment.Right;
 		case 'justify':
-			// todo
-			return NSCPdfTextAlignment.Left;
+			return NSCPdfTextAlignment.Justify;
 		default:
 			return NSCPdfTextAlignment.Left;
 	}
@@ -281,6 +287,9 @@ function parseColor(value?: number | [number, number, number] | [number, number,
 
 function parseStyleDef(style: StyleDef) {
 	const styleDef = NSCPdfStyleDef.default();
+	if (!style) {
+		return styleDef;
+	}
 	if (style?.font) {
 		switch (style.font) {
 			case 'helvetica':
@@ -388,16 +397,10 @@ function parseStyleDef(style: StyleDef) {
 		}
 	}
 
-	if (Array.isArray(style?.cellPadding)) {
-		if (style.cellPadding.length === 4) {
-			styleDef.cellPadding = NSCPdfPadding.alloc().init(style.cellPadding[0], style.cellPadding[1], style.cellPadding[2], style.cellPadding[3]);
-		} else if (style.cellPadding.length === 2) {
-			styleDef.cellPadding = NSCPdfPadding.alloc().init(style.cellPadding[0], style.cellPadding[1], style.cellPadding[0], style.cellPadding[1]);
-		} else if (style.cellPadding.length === 1) {
-			styleDef.cellPadding = NSCPdfPadding.alloc().initWithUniform(style.cellPadding[0]);
-		}
-	} else if (typeof style?.cellPadding === 'number') {
-		styleDef.cellPadding = NSCPdfPadding.alloc().initWithUniform(style.cellPadding);
+	const padding = parseBox(style.cellPadding);
+	if (padding) {
+		const [top, right, bottom, left] = padding;
+		styleDef.cellPadding = NSCPdfPadding.alloc().init(top, left, bottom, right);
 	}
 
 	const lineColor = parseColor(style?.lineColor);
@@ -438,7 +441,7 @@ function parseTableCellOrString(value: TableCellOrString[][]) {
 							case 'object':
 								{
 									const style = parseStyleDef((inner as TableCell).style);
-									const cell = NSCPdfTableCell.alloc().init((inner as TableCell).content, (inner as TableCell).rowSpan, (inner as TableCell).colSpan, style);
+									const cell = NSCPdfTableCell.alloc().init((inner as TableCell).content ?? '', (inner as TableCell).rowSpan ?? 1, (inner as TableCell).colSpan ?? 1, style);
 									nativeInnerArray.addObject(NSCPdfTableCellOrString.Cell(cell));
 								}
 								break;
@@ -719,13 +722,16 @@ export class PDFDocument implements IPDFDocument {
 	addImage(bitmap: string, mime: string, x: number, y: number, width?: number, height?: number);
 	addImage(bitmap: any, xorMime: any, xOrY: number, widthOrY?: number, heightOrWidth?: number, height?: number) {
 		if (bitmap instanceof Image) {
-			this[native_].addImageWidthHeight(bitmap.ios, xorMime, xOrY, widthOrY ?? -1, heightOrWidth ?? -1);
+			const image = bitmap.imageSource?.ios ?? (bitmap.ios as UIImageView)?.image;
+			if (image) {
+				this[native_].addImageWidthHeight(image, xorMime, xOrY, widthOrY ?? -1, heightOrWidth ?? -1);
+			}
 		} else if (bitmap instanceof ImageSource) {
 			this[native_].addImageWidthHeight(bitmap.ios, xorMime, xOrY, widthOrY ?? -1, heightOrWidth ?? -1);
 		} else if ((bitmap as any) instanceof UIImage) {
 			this[native_].addImageWidthHeight(bitmap as never, xorMime, xOrY, widthOrY ?? -1, heightOrWidth ?? -1);
 		} else if (bitmap && typeof bitmap === 'string' && xorMime && typeof xorMime === 'string') {
-			this[native_].addImageWithBase64WidthHeight(bitmap, xorMime, xOrY, widthOrY, heightOrWidth ?? -1, height ?? -1);
+			this[native_].addImageWithBase64WidthHeight(bitmap, xorMime.toUpperCase(), xOrY, widthOrY, heightOrWidth ?? -1, height ?? -1);
 		} else if (bitmap && bitmap instanceof NSData) {
 			this[native_].addImageWithDataWidthHeight(bitmap, xorMime, xOrY, widthOrY ?? -1, heightOrWidth ?? -1);
 		} else if (bitmap && (bitmap instanceof Uint8Array || bitmap instanceof Uint8ClampedArray)) {
@@ -863,23 +869,14 @@ export class PDFDocument implements IPDFDocument {
 				opts.footStyles = parseStyleDef(options.footStyles);
 			}
 
-			if (typeof options.margin === 'number') {
-				opts.margin = NSCPdfMargin.alloc().initWithUniform(options.margin);
-			} else if (Array.isArray(options.margin)) {
-				switch (options.margin.length) {
-					case 4:
-						opts.margin = NSCPdfMargin.alloc().init(options.margin[0], options.margin[1], options.margin[2], options.margin[3]);
-						break;
-					case 3:
-						opts.margin = NSCPdfMargin.alloc().init(options.margin[0], options.margin[1], options.margin[2], options.margin[1]);
-						break;
-					case 2:
-						opts.margin = NSCPdfMargin.alloc().init(options.margin[0], options.margin[1], options.margin[0], options.margin[1]);
-						break;
-					case 1:
-						opts.margin = NSCPdfMargin.alloc().initWithUniform(options.margin[0]);
-						break;
-				}
+			const margin = parseBox(options.margin);
+			if (margin) {
+				const [top, right, bottom, left] = margin;
+				opts.margin = NSCPdfMargin.alloc().init(top, left, bottom, right);
+			}
+
+			if (options.pageBreak) {
+				opts.pageBreak = parsePageBreak(options.pageBreak) as NSCPdfPageBreak;
 			}
 
 			opts.head = parseTableCellOrString(options.head) as never;
@@ -952,6 +949,7 @@ export class PDFDocument implements IPDFDocument {
 					case 'grid':
 						opts.theme = NSCPdfTableTheme.Grid;
 						break;
+					case 'plain':
 					case 'Plain':
 						opts.theme = NSCPdfTableTheme.Plain;
 						break;
@@ -959,14 +957,9 @@ export class PDFDocument implements IPDFDocument {
 			}
 		}
 
-		try {
-			let position = JSON.parse(this[native_].table(opts));
-
-			if (position.x !== -1 && position.y !== -1) {
-				return { x: position.x, y: position.y };
-			}
-		} catch (error) {
-			console.error('Error creating table', error);
+		const position = parseTablePosition(this[native_].table(opts));
+		if (position && position.x !== -1 && position.y !== -1) {
+			return position;
 		}
 
 		return { x: 0, y: 0 };

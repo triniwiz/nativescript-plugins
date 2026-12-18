@@ -1,8 +1,11 @@
 import { Utils } from '@nativescript/core';
-import { ProfileAttributeKey } from './common';
+import { EventName, ProfileAttributeKey } from './common';
+
+export { EventName, ProfileAttributeKey } from './common';
 import { Profile } from '.';
 
 const native_ = Symbol('[[native]]');
+const PROFILE_STRING_KEYS = ['email', 'externalId', 'phoneNumber', 'firstName', 'lastName', 'organization', 'title', 'image'] as const;
 export class Klaviyo {
 	private static [native_]: NSCKlaviyo;
 	private static get native() {
@@ -74,39 +77,23 @@ export class Klaviyo {
 	}
 
 	static setProfile(value: Profile) {
-		const profile = NSMutableDictionary.alloc().initWithCapacity(3);
-		profile.setObjectForKey(value.email, 'email');
-		profile.setObjectForKey(value.externalId, 'externalId');
-		profile.setObjectForKey(value.phoneNumber, 'phoneNumber');
-
-		if (value.firstName) {
-			profile.setObjectForKey(value.firstName, 'firstName');
-		}
-
-		if (value.lastName) {
-			profile.setObjectForKey(value.lastName, 'lastName');
-		}
-
-		if (value.organization) {
-			profile.setObjectForKey(value.organization, 'organization');
-		}
-
-		if (value.title) {
-			profile.setObjectForKey(value.title, 'title');
-		}
-
-		if (value.image) {
-			profile.setObjectForKey(value.image, 'image');
+		const profile = NSMutableDictionary.alloc().initWithCapacity(10);
+		const keys = PROFILE_STRING_KEYS;
+		for (let i = 0; i < keys.length; i++) {
+			const item = value[keys[i]];
+			if (item !== undefined && item !== null) {
+				profile.setObjectForKey(item, keys[i]);
+			}
 		}
 
 		if (value.location) {
-			const location = Utils.dataSerialize(value.location, true);
-			profile.setObjectForKey(location, 'location');
+			profile.setObjectForKey(Utils.dataSerialize(value.location, true), 'location');
 		}
 
-		if (value.anonymousId) {
-			//	profile.setAnonymousId(value.anonymousId);
+		if (value.properties) {
+			profile.setObjectForKey(Utils.dataSerialize(value.properties, true), 'properties');
 		}
+
 		this.native.setProfile(profile);
 	}
 
@@ -195,7 +182,7 @@ export class Klaviyo {
 		this.native.setProfileAttribute(nativeKey, data, customKey ?? null);
 	}
 
-	static createEvent(event: { name: 'Opened App' | 'Viewed Product' | 'Added to Cart' | 'Started Checkout' | (string & {}); properties?: { [key: string]: any }; value?: number }) {
-		this.native.createEvent(event.name, (event.properties as never) ?? null, event.value ?? Number.NaN);
+	static createEvent(event: { name: EventName | (string & {}); properties?: { [key: string]: any }; value?: number }) {
+		this.native.createEvent(event.name, event.properties ? Utils.dataSerialize(event.properties, true) : null, typeof event.value === 'number' ? event.value : Number.NaN);
 	}
 }

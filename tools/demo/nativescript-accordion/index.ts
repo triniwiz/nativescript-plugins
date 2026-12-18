@@ -87,6 +87,6 @@ export class DemoSharedNativescriptAccordion extends DemoSharedBase {
   }
 
   onItemHeaderTap(args: any) {
-    console.log('itemHeaderTap', 'index', args.parentIndex);
+    console.log('itemHeaderTap', 'index', args.index);
   }
 }

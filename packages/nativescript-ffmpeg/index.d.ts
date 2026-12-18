@@ -1,5 +1,5 @@
 export * from './common';
-import { TNSSessionBase, TNSLogBase, TNSStatisticsBase, TNSMediaStreamBase, TNSMediaInformationBase } from './common';
+import { TNSSessionBase, TNSLogBase, TNSStatisticsBase, TNSMediaStreamBase, TNSMediaInformationBase, TNSReturnCodeBase, TNSLogRedirectionStrategy, TNSSessionState, LogLevel } from './common';
 export declare class TNSSession extends TNSSessionBase {
 	readonly android;
 	readonly ios: any;
@@ -49,6 +49,8 @@ export declare class TNSSession extends TNSSessionBase {
 	startRunning(): void;
 
 	readonly thereAreAsynchronousMessagesInTransmit: boolean;
+
+	readonly state: TNSSessionState;
 }
 
 export declare class TNSLog extends TNSLogBase {
@@ -112,45 +114,40 @@ export declare class TNSMediaInformation extends TNSMediaInformationBase {
 	readonly format: string;
 	readonly fileName: string;
 	readonly startTime: string;
+	readonly tags: { [key: string]: any };
 	readonly streams: TNSMediaStream[];
 }
 
 export declare class FFmpeg {
-	public static execute(cmd: string): Promise<TNSSession>;
+	public static execute(cmd: string, statisticsCallback?: (statistics: TNSStatistics) => void, logCallback?: (log: TNSLog) => void): Promise<TNSSession>;
 
-	public static executeWithArguments(args: string[]): Promise<TNSSession>;
+	public static executeWithArguments(args: string[], statisticsCallback?: (statistics: TNSStatistics) => void, logCallback?: (log: TNSLog) => void): Promise<TNSSession>;
 
-	public static getFFmpegVersion(): number;
+	public static getFFmpegVersion(): string;
 
 	public static getPlatform(): string;
 
-	public static cancel();
+	public static cancel(): void;
 
-	public static getMediaInformation(file: string): Promise<TNSMediaInformation>;
+	public static getMediaInformation(file: string, sessionCallback?: (session: TNSSession) => void, logCallback?: (log: TNSLog) => void, timeOut?: number): Promise<TNSMediaInformation>;
 
-	public static getMediaInformation(file: string, sessionCallback: (session: TNSSession) => void): Promise<TNSMediaInformation>;
+	public static disableRedirection(): void;
 
-	public static getMediaInformation(file: string, sessionCallback: (session: TNSSession) => void, logCallback: (session: TNSSession) => void): Promise<TNSMediaInformation>;
-
-	public static getMediaInformation(file: string, sessionCallback: (session: TNSSession) => void, logCallback: (session: TNSSession) => void, timeOut = 10000): Promise<TNSMediaInformation>;
-
-	public static disableRedirection();
-
-	public static enableRedirection();
+	public static enableRedirection(): void;
 
 	public static getLogLevel(): LogLevel;
 
-	public static setLogLevel(level: LogLevel);
+	public static setLogLevel(level: LogLevel): void;
 
-	public static disableLogs();
+	public static disableLogs(): void;
 
-	public static disableStatistics();
+	public static disableStatistics(): void;
 
-	public static enableLogCallback(callback?: Function);
+	public static enableLogCallback(callback?: (log: TNSLog) => void): void;
 
-	public static enableStatisticsCallback(callback?: Function);
+	public static enableStatisticsCallback(callback?: (statistics: TNSStatistics) => void): void;
 
-	public static resetStatistics();
+	public static resetStatistics(): void;
 
 	public static getExternalLibraries(): string[];
 
@@ -160,7 +157,7 @@ export declare class FFmpeg {
 
 	public static getLastCommandOutput(): string;
 
-	public static setFontDirectory();
+	public static setFontDirectory(path: string, mapping?: Record<string, string>): void;
 
-	public static setFontconfigConfigurationPath();
+	public static setFontconfigConfigurationPath(path: string): number;
 }

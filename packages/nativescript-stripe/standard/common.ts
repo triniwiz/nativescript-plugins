@@ -84,7 +84,7 @@ export interface StripeStandardAddress {
 	email?: string;
 }
 
-export const enum StripeStandardBillingAddressFields {
+export enum StripeStandardBillingAddressFields {
 	None = 0,
 	Zip = 1,
 	Full = 2,
@@ -92,7 +92,7 @@ export const enum StripeStandardBillingAddressFields {
 }
 
 /** Available shipping address fields. */
-export const enum StripeStandardShippingAddressField {
+export enum StripeStandardShippingAddressField {
 	Name = 'name',
 	PostalAddress = 'address',
 	Phone = 'phone',

@@ -1,11 +1,12 @@
 export class TNSSessionICEConfig {}
 
 export interface TNSSessionSettings {
-	apiURL: string;
-	connectionEventsSuppressed: boolean;
-	iceConfig: TNSSessionICEConfig;
-	ipWhitelist: boolean;
-	proxyURL: string;
+	apiURL?: string;
+	connectionEventsSuppressed?: boolean;
+	proxyURL?: string;
+	ipWhitelist?: boolean;
+	/** @deprecated Not used. */
+	iceConfig?: TNSSessionICEConfig;
 }
 
 export enum TNSStreamVideoType {

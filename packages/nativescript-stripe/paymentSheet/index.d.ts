@@ -1,10 +1,10 @@
 import { Color } from "@nativescript/core";
 
-interface Configuration {
+export interface Configuration {
     merchantDisplayName?: string;
     customerConfig?: CustomerConfiguration;
     applePayConfig?: ApplePayConfiguration;
-    allowsDelayedPaymentMethods: boolean;
+    allowsDelayedPaymentMethods?: boolean;
     googlePayConfig?: GooglePayConfiguration;
     defaultBillingDetails?: DefaultBillingDetails;
     returnURL?: string;
@@ -12,30 +12,30 @@ interface Configuration {
     style?: 'auto' | 'dark' | 'light';
 }
 
-interface CustomerConfiguration {
+export interface CustomerConfiguration {
     id: string;
     ephemeralKey: string;
 }
 
-interface ApplePayConfiguration {
+export interface ApplePayConfiguration {
     merchantId: string;
     merchantCountryCode: string;
 }
 
-interface GooglePayConfiguration {
+export interface GooglePayConfiguration {
     environment: 'prod' | 'test';
     countryCode: string;
     currencyCode?: string;
 }
 
-interface DefaultBillingDetails {
+export interface DefaultBillingDetails {
     email?: string;
     name?: string;
     phone?: string;
     address?: DefaultBillingDetailsAddress;
 }
 
-interface DefaultBillingDetailsAddress {
+export interface DefaultBillingDetailsAddress {
     city?: string;
     country?: string;
     line1?: string;
@@ -46,6 +46,6 @@ interface DefaultBillingDetailsAddress {
 
 export class PaymentSheet {
     static _init(context);
-    static presentWithSetupIntent(setupIntent: string, config: Configuration);
-    static presentWithPaymentIntent(paymentIntent: string, config: Configuration);
+    static presentWithSetupIntent(setupIntent: string, config?: Configuration): Promise<void>;
+    static presentWithPaymentIntent(paymentIntent: string, config?: Configuration): Promise<void>;
 }

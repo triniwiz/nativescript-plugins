@@ -1044,8 +1044,13 @@ export enum TNSRTCScaling {
 }
 
 
+function toBoolean(value: any): boolean {
+	return typeof value === 'string' ? value !== '' && value !== 'false' && value !== '0' : !!value;
+}
+
 export class WebRTCView extends View {
     private _scaling;
+    private _scalingValue: TNSRTCScaling = TNSRTCScaling.FIT;
 
     createNativeView(): Object {
         return NSCWebRTCView.new();
@@ -1053,8 +1058,8 @@ export class WebRTCView extends View {
 
     initNativeView(): void {
         super.initNativeView();
-        if (this.nativeView && this._scaling) {
-            this.nativeView.setScalingWithScale(this._scaling);
+        if (this.nativeView) {
+            this.scaling = this._scalingValue;
         }
         if (this._mirror != null) this.mirror = this._mirror;
         if (this._srcObject) this.srcObject = this._srcObject;
@@ -1067,7 +1072,7 @@ export class WebRTCView extends View {
     }
 
     set mirror(mirror: boolean) {
-        this._mirror = !!mirror;
+        this._mirror = toBoolean(mirror);
         this.nativeView?.setMirrorWithMirror(this._mirror);
     }
 
@@ -1081,7 +1086,12 @@ export class WebRTCView extends View {
         }
     }
 
+    get scaling(): TNSRTCScaling {
+        return this._scalingValue;
+    }
+
     set scaling(scaling: TNSRTCScaling) {
+        this._scalingValue = scaling;
         let nativeScaling = NSCWebRTCViewScaling.None;
         switch (scaling) {
             case TNSRTCScaling.FILL:

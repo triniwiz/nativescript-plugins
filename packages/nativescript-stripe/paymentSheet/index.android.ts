@@ -102,11 +102,11 @@ export class PaymentSheet {
                 }
 
                 if (config.defaultBillingDetails.address.postalCode) {
-                    address.line2(config.defaultBillingDetails.address.postalCode);
+                    address.postalCode(config.defaultBillingDetails.address.postalCode);
                 }
 
                 if (config.defaultBillingDetails.address.state) {
-                    address.line2(config.defaultBillingDetails.address.state);
+                    address.state(config.defaultBillingDetails.address.state);
                 }
 
                 billing.address(address.build());
@@ -121,7 +121,11 @@ export class PaymentSheet {
     }
 
     static presentWithSetupIntent(setupIntent: string, config?: Configuration) {
-        return new Promise((resolve, reject) => {
+        return new Promise<void>((resolve, reject) => {
+            if (!this.#paymentSheet) {
+                reject(new Error('PaymentSheet is not ready. Call init(publishableKey) before Application.run.'));
+                return;
+            }
             this.#resolve = resolve;
             this.#reject = reject;
             if (config) {
@@ -133,7 +137,11 @@ export class PaymentSheet {
     }
 
     static presentWithPaymentIntent(paymentIntent: string, config?: Configuration) {
-        return new Promise((resolve, reject) => {
+        return new Promise<void>((resolve, reject) => {
+            if (!this.#paymentSheet) {
+                reject(new Error('PaymentSheet is not ready. Call init(publishableKey) before Application.run.'));
+                return;
+            }
             this.#resolve = resolve;
             this.#reject = reject;
             if (config) {

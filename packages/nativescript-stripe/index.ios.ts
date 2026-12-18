@@ -1,17 +1,20 @@
 import { Frame, Utils, View, Application } from '@nativescript/core';
-import { BankAccountHolderType, BankAccountStatus, CardBrand, CardFunding, CreditCardViewBase, GetBrand, IAddress, IBankAccount, ICard, ICardParams, IPaymentMethod, IStripePaymentIntent, isUSZipRequiredProperty, IToken, PaymentMethodType, showPostalCodeProperty, StripePaymentIntentStatus } from './common';
+import { BankAccountHolderType, BankAccountStatus, CardBrand, CardFunding, CreditCardViewBase, GetBrand, IAddress, IBankAccount, ICard, ICardParams, IPaymentMethod, IStripePaymentIntent, isUSZipRequiredProperty, IToken, PaymentMethodType, showPostalCodeProperty, StripePaymentIntentStatus, StripeRedirectState } from './common';
 import { PaymentMethodCard } from './paymentMethod';
 import { Source } from './source';
 
+import { toJSON } from './utils';
 export { init } from './utils';
-export { StripePaymentIntentStatus } from './common';
+export { BankAccountHolderType, BankAccountStatus, CaptureMethod, CardBrand, CardFunding, CardFundingType, PaymentMethodCardCheckResult, PaymentMethodCardWalletType, PaymentMethodType, SourceCard3DSecureStatus, SourceFlow, SourceRedirectStatus, SourceStatus, SourceType, SourceUsage, SourceVerificationStatus, StripePaymentIntentStatus, StripeRedirectState } from './common';
+export * from './source';
+export * from './paymentMethod';
 
 export class Address implements IAddress {
 	readonly ios: STPAddress;
 	readonly android: any;
 
-	private constructor(card: STPAddress) {
-		this.ios = card;
+	constructor(address?: STPAddress) {
+		this.ios = address ?? STPAddress.new();
 	}
 
 	public static fromNative(card: STPAddress): Address {
@@ -680,7 +683,6 @@ export class CreditCardView extends CreditCardViewBase {
 }
 
 export class PaymentMethod implements IPaymentMethod {
-	metadata: object;
 	native: STPPaymentMethod;
 
 	static fromNative(native: STPPaymentMethod): PaymentMethod {
@@ -740,6 +742,10 @@ export class PaymentMethod implements IPaymentMethod {
 
 	get card(): PaymentMethodCard {
 		return PaymentMethodCard.fromNative(this.native.card as any);
+	}
+
+	get metadata(): Readonly<{ [key: string]: string }> {
+		return toJSON(this.native.metadata) as any;
 	}
 
 	get customerId(): string {
@@ -919,13 +925,6 @@ export class StripeSetupIntentParams {
 		this.native = STPSetupIntentConfirmParams.alloc().initWithClientSecret(clientSecret);
 		this.native.paymentMethodID = paymentMethodId;
 	}
-}
-
-export enum StripeRedirectState {
-	NotStarted = 0,
-	InProgress = 1,
-	Cancelled = 2,
-	Completed = 3,
 }
 
 export class StripeRedirectSession {

@@ -13,6 +13,7 @@ import org.webrtc.DataChannel;
 import org.webrtc.DefaultVideoDecoderFactory;
 import org.webrtc.DefaultVideoEncoderFactory;
 import org.webrtc.IceCandidate;
+import org.webrtc.IceCandidateErrorEvent;
 import org.webrtc.MediaConstraints;
 import org.webrtc.MediaStream;
 import org.webrtc.MediaStreamTrack;
@@ -62,6 +63,7 @@ public class NSCRTCPeerConnection {
     private NSCOnNegotiationNeededListener onNegotiationNeededListener;
     private NSCOnSignalingStateChangeListener onSignalingStateChangeListener;
     private NSCOnIceCandidateListener onIceCandidateListener;
+    private NSCOnIceCandidateErrorListener onIceCandidateErrorListener;
     private NSCOnDataChannelListener onDataChannelListener;
     private NSCOnAddStreamListener onAddStreamListener;
     private NSCOnRemoveStreamListener onRemoveStreamListener;
@@ -143,6 +145,13 @@ public class NSCRTCPeerConnection {
             public void onIceCandidate(IceCandidate iceCandidate) {
                 MAIN.post(() -> {
                     if (onIceCandidateListener != null) onIceCandidateListener.onIceCandidate(new NSCRTCIceCandidate(iceCandidate));
+                });
+            }
+
+            @Override
+            public void onIceCandidateError(IceCandidateErrorEvent event) {
+                MAIN.post(() -> {
+                    if (onIceCandidateErrorListener != null) onIceCandidateErrorListener.onIceCandidateError(event.address, event.port, event.url, event.errorCode, event.errorText);
                 });
             }
 
@@ -516,6 +525,14 @@ public class NSCRTCPeerConnection {
 
     public void setOnIceCandidateListener(NSCOnIceCandidateListener listener) {
         onIceCandidateListener = listener;
+    }
+
+    public static interface NSCOnIceCandidateErrorListener {
+        public void onIceCandidateError(String address, int port, String url, int errorCode, String errorText);
+    }
+
+    public void setOnIceCandidateErrorListener(NSCOnIceCandidateErrorListener listener) {
+        onIceCandidateErrorListener = listener;
     }
 
     public static interface NSCOnDataChannelListener {

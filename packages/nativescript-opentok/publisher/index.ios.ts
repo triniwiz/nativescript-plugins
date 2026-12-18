@@ -1,4 +1,4 @@
-import { fromObject, Observable, Utils, View } from '@nativescript/core';
+import { Observable, Utils, View } from '@nativescript/core';
 import { TNSCameraCaptureFrameRate, TNSCameraCaptureResolution, TNSScaleStyle } from '../common';
 import { TNSStream } from '../session';
 
@@ -12,9 +12,9 @@ class OTPublisherKitDelegateImpl extends NSObject implements OTPublisherKitDeleg
 		return delegate;
 	}
 	publisherDidFailWithError(publisher: OTPublisherKit, error: OTError): void {
-		this._owner?.get?.().notify({
+		this._owner?.get?.()?.notify({
 			eventName: 'error',
-			object: fromObject({}),
+			object: this._owner?.get?.(),
 			publisher: this._owner?.get?.(),
 			error: {
 				message: error.localizedDescription,
@@ -23,24 +23,24 @@ class OTPublisherKitDelegateImpl extends NSObject implements OTPublisherKitDeleg
 		});
 	}
 	publisherMuteForced(publisher: OTPublisherKit, muteForcedInfo: OTMuteForcedInfo): void {
-		this._owner?.get?.().notify({
+		this._owner?.get?.()?.notify({
 			eventName: 'muteForced',
-			object: fromObject({}),
+			object: this._owner?.get?.(),
 			publisher: this._owner?.get?.(),
 		});
 	}
 	publisherStreamCreated(publisher: OTPublisherKit, stream: OTStream): void {
-		this._owner?.get?.().notify({
+		this._owner?.get?.()?.notify({
 			eventName: 'streamCreated',
-			object: fromObject({}),
+			object: this._owner?.get?.(),
 			publisher: this._owner?.get?.(),
 			stream: (<any>TNSStream).fromNativeObject(stream),
 		});
 	}
 	publisherStreamDestroyed(publisher: OTPublisherKit, stream: OTStream): void {
-		this._owner?.get?.().notify({
+		this._owner?.get?.()?.notify({
 			eventName: 'streamDestroyed',
-			object: fromObject({}),
+			object: this._owner?.get?.(),
 			publisher: this._owner?.get?.(),
 			stream: (<any>TNSStream).fromNativeObject(stream),
 		});
@@ -107,7 +107,14 @@ export class TNSPublisher extends Observable {
 		return publisher;
 	}
 
+	private _scale: TNSScaleStyle;
+
+	get scale(): TNSScaleStyle {
+		return this._scale;
+	}
+
 	set scale(value: TNSScaleStyle) {
+		this._scale = value;
 		switch (value) {
 			case TNSScaleStyle.Fill:
 				this.ios.viewScaleBehavior = OTVideoViewScaleBehavior.Fill;

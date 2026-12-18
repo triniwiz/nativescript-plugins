@@ -248,7 +248,11 @@ export class Pager extends PagerBase {
 	}
 
 	private _setIndicator(value: Indicator) {
+		if (!this.indicatorView) {
+			return;
+		}
 		const AnimationType = (com as any).rd.animation.type.AnimationType;
+		this.indicatorView.setVisibility(value === Indicator.Disabled ? android.view.View.GONE : android.view.View.VISIBLE);
 		switch (value) {
 			case Indicator.None:
 				this.indicatorView.setAnimationType(AnimationType.NONE);
@@ -369,7 +373,7 @@ export class Pager extends PagerBase {
 	}
 
 	set disableAnimation(value: boolean) {
-		this._disableAnimation = value;
+		this._disableAnimation = String(value) === 'true';
 	}
 
 	get pagerAdapter() {

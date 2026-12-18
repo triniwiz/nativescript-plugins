@@ -161,6 +161,32 @@ class ImageCache {
     }
 
     @JvmStatic
+    fun deleteItem(url: String?, callback: Callback?) {
+      val asyncCallback = makeAsync(callback)
+      if (url.isNullOrEmpty()) {
+        asyncCallback?.onSuccess(null)
+        return
+      }
+      val run = Runnable {
+        try {
+          MyAppGlideModule.getDiskCache()?.delete(MyAppGlideModule.Companion.SourceKey(url))
+          Handler(Looper.getMainLooper()).post {
+            glide?.clearMemory()
+            asyncCallback?.onSuccess(null)
+          }
+        } catch (e: Exception) {
+          asyncCallback?.onError(e)
+        }
+      }
+      val executor = executorService
+      if (executor != null) {
+        executor.execute(run)
+      } else {
+        run.run()
+      }
+    }
+
+    @JvmStatic
     fun clear() {
       if (glide != null) {
         glide!!.clearMemory()

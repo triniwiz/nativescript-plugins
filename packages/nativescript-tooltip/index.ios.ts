@@ -1,5 +1,5 @@
 import { Color } from '@nativescript/core';
-import { ToolTipConfig } from './common';
+import { ToolTipConfig, normalizePosition } from './common';
 declare const NSMakeRange;
 @NativeClass()
 @ObjCClass(SexyTooltipDelegate)
@@ -12,6 +12,7 @@ class SexyTooltipDelegateImpl extends NSObject implements SexyTooltipDelegate {
 		return delegate;
 	}
 	tooltipDidDismiss(tooltip: SexyTooltip) {
+		this.owner.get()?._removeOutsideTapHandler();
 		if (currentTip === tooltip) {
 			currentTip = undefined;
 		} else {
@@ -27,6 +28,7 @@ class SexyTooltipDelegateImpl extends NSObject implements SexyTooltipDelegate {
 			currentTip = undefined;
 		}
 		currentTip = tooltip;
+		this.owner.get()?._addOutsideTapHandler();
 		this.owner.get()?._config?.onShow?.();
 	}
 
@@ -36,12 +38,51 @@ class SexyTooltipDelegateImpl extends NSObject implements SexyTooltipDelegate {
 
 	tooltipWillBeTapped(tooltip: SexyTooltip) {}
 }
+@NativeClass()
+class OutsideTapHandlerImpl extends NSObject implements UIGestureRecognizerDelegate {
+	static ObjCProtocols = [UIGestureRecognizerDelegate];
+	static ObjCExposedMethods = {
+		handleTap: { returns: interop.types.void, params: [UITapGestureRecognizer] },
+	};
+	owner: WeakRef<ToolTip>;
+
+	static initWithOwner(owner: WeakRef<ToolTip>): OutsideTapHandlerImpl {
+		const handler = OutsideTapHandlerImpl.new() as OutsideTapHandlerImpl;
+		handler.owner = owner;
+		return handler;
+	}
+
+	gestureRecognizerShouldRecognizeSimultaneouslyWithGestureRecognizer(gestureRecognizer: UIGestureRecognizer, otherGestureRecognizer: UIGestureRecognizer): boolean {
+		return true;
+	}
+
+	gestureRecognizerShouldReceiveTouch(gestureRecognizer: UIGestureRecognizer, touch: UITouch): boolean {
+		const tip = this.owner.get()?.nativeTip;
+		if (!tip || !touch.view) {
+			return true;
+		}
+		return !touch.view.isDescendantOfView(tip);
+	}
+
+	handleTap(recognizer: UITapGestureRecognizer) {
+		this.owner.get()?.hide();
+	}
+}
+
 let currentTip;
 export class ToolTip {
 	private tip: SexyTooltip;
 	_config: ToolTipConfig;
 	private view: any;
 	private delegate: SexyTooltipDelegateImpl;
+	private outsideTapHandler: OutsideTapHandlerImpl;
+	private outsideTapRecognizer: UITapGestureRecognizer;
+	private outsideTapWindow: UIWindow;
+
+	get nativeTip(): SexyTooltip {
+		return this.tip;
+	}
+
 	constructor(view: any, config: ToolTipConfig) {
 		this.delegate = SexyTooltipDelegateImpl.initWithOwner(new WeakRef(this));
 		const text = NSMutableAttributedString.alloc().initWithString(config.text);
@@ -58,7 +99,17 @@ export class ToolTip {
 
 		const isNative = view instanceof UIView;
 
-		this.tip = SexyTooltip.alloc().initWithAttributedStringSizedToView(text, isNative ? view : view.ios);
+		if (typeof config.width === 'number' && config.width > 0) {
+			const label = UILabel.new();
+			label.attributedText = text;
+			label.numberOfLines = 0;
+			const contentWidth = Math.max(config.width - 2 * (typeof config.padding === 'number' ? config.padding : 0), 1);
+			const size = label.sizeThatFits(CGSizeMake(contentWidth, Number.MAX_VALUE));
+			label.frame = CGRectMake(0, 0, contentWidth, Math.ceil(size.height));
+			this.tip = SexyTooltip.alloc().initWithContentView(label);
+		} else {
+			this.tip = SexyTooltip.alloc().initWithAttributedStringSizedToView(text, isNative ? view : view.ios);
+		}
 
 		this.tip.dismissesOnTap = config?.dismissOnTap ?? true;
 		if (config.backgroundColor) {
@@ -80,7 +131,7 @@ export class ToolTip {
 			this.tip.arrowHeight = 0;
 		}
 
-		switch (config.position) {
+		switch (normalizePosition(config.position)) {
 			case 'left':
 				this.tip.permittedArrowDirections = [SexyTooltipArrowDirection.Right] as any;
 				break;
@@ -111,5 +162,31 @@ export class ToolTip {
 
 	hide() {
 		this.tip.dismissAnimated(true);
+	}
+
+	_addOutsideTapHandler() {
+		if (!this._config?.dismissOnTapOutside || this.outsideTapRecognizer) {
+			return;
+		}
+		const window = this.tip.window;
+		if (!window) {
+			return;
+		}
+		this.outsideTapHandler = OutsideTapHandlerImpl.initWithOwner(new WeakRef(this));
+		const recognizer = UITapGestureRecognizer.alloc().initWithTargetAction(this.outsideTapHandler, 'handleTap');
+		recognizer.cancelsTouchesInView = false;
+		recognizer.delegate = this.outsideTapHandler;
+		window.addGestureRecognizer(recognizer);
+		this.outsideTapRecognizer = recognizer;
+		this.outsideTapWindow = window;
+	}
+
+	_removeOutsideTapHandler() {
+		if (this.outsideTapRecognizer) {
+			this.outsideTapWindow?.removeGestureRecognizer(this.outsideTapRecognizer);
+		}
+		this.outsideTapRecognizer = null;
+		this.outsideTapWindow = null;
+		this.outsideTapHandler = null;
 	}
 }

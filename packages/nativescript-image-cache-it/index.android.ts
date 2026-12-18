@@ -484,9 +484,19 @@ export class ImageCacheIt extends ImageCacheItBase {
 	}
 
 	public static deleteItem(src: string): Promise<any> {
+		this._init();
 		return new Promise<any>((resolve, reject) => {
-			// TODO
-			resolve(undefined);
+			com.github.triniwiz.imagecacheit.ImageCache.deleteItem(
+				src,
+				new com.github.triniwiz.imagecacheit.ImageCache.Callback({
+					onSuccess(value) {
+						resolve(undefined);
+					},
+					onError(error) {
+						reject(ImageCacheItError.fromNative(error));
+					},
+				}),
+			);
 		});
 	}
 

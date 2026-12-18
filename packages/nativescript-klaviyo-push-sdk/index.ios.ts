@@ -126,7 +126,7 @@ export class KlaviyoPush {
 					}
 				}
 
-				if (version >= 13 && version <= 15) {
+				if (version >= 13 && version <= 15 && (permissions?.ios?.announcement ?? true)) {
 					options = options | UNAuthorizationOptions.Announcement;
 				}
 
@@ -134,7 +134,6 @@ export class KlaviyoPush {
 					if (error) {
 						const err: any = new Error(error?.localizedDescription);
 						err.native = error;
-						reject(err);
 						reject(err);
 					} else {
 						this._hasPermission(resolve, reject);
@@ -225,7 +224,7 @@ export class KlaviyoPush {
 						owner.onNonKlaviyoMessageListener(Utils.dataDeserialize(message));
 					} catch (error) {}
 				}
-				completion;
+				completion();
 			};
 
 			NSCKlaviyoPush.onNonKlaviyoMessageCallback = KlaviyoPush._onNonKlaviyoMessageListener;

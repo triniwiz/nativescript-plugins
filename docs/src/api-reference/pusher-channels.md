@@ -1,207 +1,233 @@
-# Pusher-Channels
+---
+title: Pusher Channels
+description: Subscribe to public, private and presence Pusher Channels from NativeScript using the native Pusher clients.
+---
 
+# Pusher Channels
+
+<PluginHeader />
+
+A client for [Pusher Channels](https://pusher.com/channels). It wraps [PusherSwift](https://github.com/pusher/pusher-websocket-swift) `~> 10.1.5` on iOS and [pusher-java-client](https://github.com/pusher/pusher-websocket-java) `2.4.1` on Android, behind one API modeled on `pusher-js`.
 
 ## Installation
 
-`ns plugin add @triniwiz/nativescript-pusher-channels'`
-
-### Usage
-```typescript
-import { TNSPusher } from '@triniwiz/nativescript-pusher-channels';
+```bash
+npm install @triniwiz/nativescript-pusher-channels
 ```
 
-## Initialization
+The iOS pod requires a deployment target of iOS 14.0 or higher.
 
-```js
-const socket = new TNSPusher(APP_KEY, {
-  cluster: APP_CLUSTER,
+Pusher connects over WebSockets, so no extra permissions are needed beyond `android.permission.INTERNET`, which NativeScript apps include by default. If you point `authEndpoint` at a plain `http://` URL during development, allow cleartext traffic (`NSAppTransportSecurity` on iOS, `android:usesCleartextTraffic="true"` on Android).
+
+## Usage
+
+### Connect and subscribe
+
+```ts
+import { TNSPusher, ConnectionStatus } from '@triniwiz/nativescript-pusher-channels';
+
+const pusher = new TNSPusher('APP_KEY', {
+  cluster: 'eu',
+});
+
+pusher.connection.bind('state_change', (states) => {
+  console.log(`${states.previous} -> ${states.current}`);
+});
+
+pusher.connection.bind('connected', () => {
+  console.log(pusher.connection.state === ConnectionStatus.CONNECTED);
+});
+
+pusher.connect();
+
+const channel = pusher.subscribe('my-channel');
+
+channel.bind('pusher:subscription_succeeded', () => {
+  console.log('subscribed');
+});
+
+channel.bind('my-event', (event) => {
+  console.log(event.eventName, event.data);
 });
 ```
 
-You can get your `APP_KEY` and `APP_CLUSTER` from the [Pusher Channels dashboard](https://dashboard.pusher.com/).
+Event payloads are passed as `{ channelName, eventName, data, userId }`. `data` is parsed as JSON when possible; otherwise it is the raw string.
 
+### Private and presence channels
 
-## Configuration
+Channels whose names start with `private-` or `presence-` need authorization. Either point the plugin at your auth endpoint:
 
-There are a number of configuration parameters which can be set for the client, which can be passed as an object to the Pusher constructor, i.e.:
-
-```js
-const socket = new TNSPusher(APP_KEY, {
-  cluster: APP_CLUSTER,
-  authEndpoint: 'http://example.com/pusher/auth',
+```ts
+const pusher = new TNSPusher('APP_KEY', {
+  cluster: 'eu',
+  authEndpoint: 'https://example.com/pusher/auth',
+  auth: {
+    headers: { Authorization: 'Bearer YOUR_SESSION_TOKEN' },
+    params: { userId: '42' },
+  },
 });
 ```
 
-For most users, there is little need to change these. See [client API guide](http://pusher.com/docs/client_api_guide/client_connect) for more details.
+The plugin POSTs `socket_id` and `channel_name` as form data to `authEndpoint`, with `auth.params` appended to the URL as a query string and `auth.headers` sent as request headers.
 
-#### `authEndpoint` (String)
+Or use a `TNSAuthorizer` to run the request yourself. Call `completed()` with the JSON body returned by your server (for example `{"auth":"key:signature"}`, plus `channel_data` for presence channels), or with `null` and an error message on failure.
 
-Endpoint on your server that will return the authentication signature needed for private and presence channels. Defaults to `'/pusher/auth'`.
+```ts
+import { Http } from '@nativescript/core';
+import { TNSPusher, TNSAuthorizer } from '@triniwiz/nativescript-pusher-channels';
 
-For more information see [authenticating users](https://pusher.com/docs/authenticating_users).
-
-
-#### `cluster` (String)
-
-Specifies the cluster that pusher-js should connect to. [If you'd like to see a full list of our clusters, click here](https://pusher.com/docs/clusters). If you do not specify a cluster, `mt1` will be used by default.
-
-```js
-const socket = new TNSPusher(APP_KEY, {
-  cluster: APP_CLUSTER,
+const authorizer = new TNSAuthorizer((channelName, socketID) => {
+  Http.request({
+    method: 'POST',
+    url: 'https://example.com/pusher/auth',
+    headers: { 'Content-Type': 'application/json' },
+    content: JSON.stringify({ channel_name: channelName, socket_id: socketID }),
+  })
+    .then((response) => authorizer.completed(response.content.toString()))
+    .catch((error) => authorizer.completed(null, error.message));
 });
-```
 
-#### `activityTimeout` (Integer)
+const pusher = new TNSPusher('APP_KEY', { cluster: 'eu', authorizer });
+pusher.connect();
 
-If there is no activity for this length of time (in milliseconds), the client will ping the server to check if the connection is still working. The default value is set by the server. Setting this value to be too low will result in unnecessary traffic.
+const channel = pusher.subscribe('private-chat');
 
-#### `pongTimeout` (Integer)
-
-Time before the connection is terminated after a ping is sent to the server. Default is 30000 (30s). Low values will cause false disconnections, if latency is high.
-
-## Connection
-
-A connection to Pusher Channels is established by providing your `APP_KEY` and `APP_CLUSTER` to the constructor function:
-
-```js
-const socket = new TNSPusher(APP_KEY, {
-  cluster: APP_CLUSTER,
+channel.bind('pusher:subscription_error', (event) => {
+  console.error('auth failed', event.data);
 });
-```
 
-This returns a socket object which can then be used to subscribe to channels.
-
-One reason this connection might fail is your account being over its' limits. You can detect this in the client by binding to the `error` event on the `pusher.connection` object. For example:
-
-```js
-var pusher = new TNSPusher('app_key');
-pusher.connection.bind( 'error', function( err ) {
-  if( err.error.data.code === 4004 ) {
-    log('Over limit!');
-  }
+channel.bind('client-typing', (event) => {
+  console.log(event.userId, 'is typing');
 });
+
+channel.trigger('typing', { typing: true });
 ```
 
-You may disconnect again by invoking the `disconnect` method:
+A `TNSAuthorizer` can only be attached to one `TNSPusher`. Passing an already attached instance throws `Cannot use previously attached TNSAuthorizer.`
 
-```js
-socket.disconnect();
+## API
+
+### TNSPusher
+
+```ts
+new TNSPusher(apiKey: string, options?: Options)
 ```
 
-### Connection States
-The connection can be in any one of these states.
+| Member | Returns | Description |
+| --- | --- | --- |
+| `connect()` | `void` | Opens the connection. |
+| `disconnect()` | `void` | Closes the connection. |
+| `subscribe(channelName: string)` | `TNSPusherChannel` | Subscribes to a channel. Returns the existing channel if already subscribed. The `private-` and `presence-` prefixes select the channel type. |
+| `unsubscribe(channelName: string)` | `void` | Unsubscribes from a channel. |
+| `unsubscribeAll()` | `void` | Unsubscribes from every channel. |
+| `bind(callback: (event) => void)` | `this` | Receives every event on every subscribed channel. |
+| `unbind(callback: Function)` | `void` | Removes a callback added with `bind`. |
+| `connection` | `TNSPusherConnection` | The connection object. |
+| `ios` | `Pusher` | Native PusherSwift instance (iOS). |
+| `android` | `com.pusher.client.Pusher` | Native Pusher instance (Android). |
 
-**State**|**Note**
---- | ---
-initialized|Initial state. No event is emitted in this state.
-connecting|All dependencies have been loaded and Channels is trying to connect. The connection will also enter this state when it is trying to reconnect after a connection failure.
-connected|The connection to Channels is open and authenticated with your app.
-unavailable|The connection is temporarily unavailable. In most cases this means that there is no internet connection. It could also mean that Channels is down
-failed|Channels is not supported by the browser. This implies that WebSockets are not natively available and an HTTP-based transport could not be found.
-disconnected|The Channels connection was previously connected and has now intentionally been closed.
+### Options
 
-### Socket IDs
+| Option | Type | Description | Platforms |
+| --- | --- | --- | --- |
+| `cluster` | `string` | Pusher cluster, for example `'eu'` or `'us2'`. | iOS, Android |
+| `host` | `string` | Custom host. Takes precedence over `cluster`. | iOS, Android |
+| `forceTLS` | `boolean` | Use `wss://`. Default `true`. | iOS, Android |
+| `activityTimeout` | `number` | Seconds of inactivity before the client pings the server (iOS); milliseconds on Android. | iOS, Android |
+| `authEndpoint` | `string` | URL used to authorize private and presence channels. | iOS, Android |
+| `auth` | `{ headers?: Object; params?: Object }` | Headers and query parameters sent to `authEndpoint`. | iOS, Android |
+| `authorizer` | `TNSAuthorizer` | Custom authorizer. Takes precedence over `authEndpoint`. | iOS, Android |
+| `autoReconnect` | `boolean` | Reconnect automatically after a dropped connection. Default `true`. | iOS |
+| `port` | `number` | Custom port. | iOS |
+| `pongTimeout` | `number` | Milliseconds to wait for a pong before reconnecting. | Android |
+| `wsPort` | `number` | Port for unencrypted connections. | Android |
+| `wssPort` | `number` | Port for TLS connections. | Android |
 
-Making a connection provides the client with a new `socket_id` that is assigned by the server. This can be used to distinguish the client's own events. A change of state might otherwise be duplicated in the client. More information on this pattern is available [here](http://pusherapp.com/docs/duplicates).
+Android always reconnects automatically; `autoReconnect` only applies on iOS.
 
-It is also stored within the socket, and used as a token for generating signatures for private channels.
+### TNSPusherConnection
 
-## Subscribing to channels
+| Member | Returns | Description |
+| --- | --- | --- |
+| `bind(event: string, callback: Function)` | `void` | Listens for a connection event (table below). |
+| `unbind(event: string, callback?: Function)` | `void` | Removes a callback added with `bind`. |
+| `state` | `ConnectionStatus` | Current connection state. `undefined` until the first state change. |
 
-### Public channels
+Connection events:
 
-The default method for subscribing to a channel involves invoking the `subscribe` method of your socket object:
+| Event | Callback argument | Platforms |
+| --- | --- | --- |
+| `state_change` | `ConnectionStatusEvent` (`{ previous, current }`) | iOS, Android |
+| `connected` | none. Fires when the state goes from connecting or reconnecting to connected. | iOS, Android |
+| `error` | `{ event: 'error', msg, channelName, data }`. `msg` is the error message; `data` is the raw error payload. | iOS, Android |
+| `ping` | `'ping'` | iOS |
+| `pong` | `'pong'` | iOS |
 
-```js
-const channel = socket.subscribe('my-channel');
+On Android, `state_change` and `connected` are delivered through the listener registered by `connect()`, so they only fire after you call `connect()`.
+
+### TNSPusherChannel
+
+| Member | Returns | Description |
+| --- | --- | --- |
+| `name` | `string` | Channel name. |
+| `bind(event: string, callback: (event) => void)` | `void` | Listens for an event on this channel. |
+| `unbind(event: string, callback?: Function)` | `void` | Removes a callback added with `bind`, or every callback for `event` when `callback` is omitted. |
+| `trigger(event: string, data: Object)` | `void` | Sends a client event. Only works on `private-` and `presence-` channels; the `client-` prefix is added if missing. Ignored on public channels. |
+
+Besides your own events, a channel can bind:
+
+| Event | Callback argument |
+| --- | --- |
+| `pusher:subscription_succeeded` | none |
+| `pusher:subscription_error` | `{ channelName, data }`. On Android `data` is `{ code: null, message }`. |
+
+Channel event callbacks receive:
+
+| Property | Type | Description |
+| --- | --- | --- |
+| `channelName` | `string` | Channel the event arrived on. |
+| `eventName` | `string` | Event name. |
+| `data` | `any` | Event payload, JSON-parsed when possible. |
+| `userId` | `string` | Sender's user ID for client events on presence channels. |
+
+### TNSAuthorizer
+
+```ts
+new TNSAuthorizer(callback: (channelName: string, socketID: string) => void)
 ```
 
-This returns a Channel object which events can be bound to.
+| Member | Description |
+| --- | --- |
+| `callback` | The function passed to the constructor. Called when a private or presence channel needs authorization. |
+| `completed(value?: string, error?: string)` | Finishes the pending authorization. Pass the JSON auth response as `value`, or `null` and an `error` message. |
 
-### Private channels
+### ConnectionStatus
 
-Private channels are created in exactly the same way as normal channels, except that they reside in the 'private-' namespace. This means prefixing the channel name:
+| Member | Value |
+| --- | --- |
+| `INITIALIZED` | `'initialized'` |
+| `CONNECTING` | `'connecting'` |
+| `CONNECTED` | `'connected'` |
+| `DISCONNECTING` | `'disconnecting'` |
+| `DISCONNECTED` | `'disconnected'` |
+| `RECONNECTING` | `'reconnecting'` |
 
-```js
-const channel = socket.subscribe('private-my-channel');
+### Interfaces
+
+```ts
+interface ConnectionStatusEvent {
+  current: ConnectionStatus;
+  previous: ConnectionStatus;
+}
+
+interface ChannelEventMap {
+  binding: any;
+  callback: Function;
+}
 ```
 
-## Unsubscribing from channels
+## Platform notes
 
-To unsubscribe from a channel, invoke the `unsubscribe` method of your socket object:
-
-```js
-socket.unsubscribe('my-channel');
-```
-
-Unsubscribing from private channels is done in exactly the same way, just with the additional `private-` prefix:
-
-```js
-socket.unsubscribe('private-my-channel');
-```
-
-## Binding to events
-
-Event binding takes a very similar form to the way events are handled in jQuery. You can use the following methods either on a channel object, to bind to events on a particular channel; or on the pusher object, to bind to events on all subscribed channels simultaneously.
-
-### `bind` and `unbind`
-Binding to "new-message" on channel: The following logs message data to the console when "new-message" is received
-```js
-channel.bind('new-message', function (data) {
-  console.log(data.message);
-});
-```
-
-
-For client-events on presence channels, bound callbacks will be called with an additional argument. This argument is an object containing the `user_id` of the user who triggered the event
-
-```js
-presenceChannel.bind('client-message', function (data, metadata) {
-  console.log('received data from', metadata.user_id, ':', data);
-});
-```
-
-Unsubscribe behaviour varies depending on which parameters you provide it with. For example:
-
-```js
-// Remove just `handler` for the `new-comment` event
-channel.unbind('new-comment', handler);
-
-// Remove all handlers for the `new-comment` event
-channel.unbind('new-comment');
-
-// Remove `handler` for all events
-channel.unbind(null, handler);
-
-// Remove all handlers on `channel`
-channel.unbind();
-```
-
-### `unbind_all`
-
-The `unbind_all` method is equivalent to calling `unbind()` and `unbind_global()` together; it removes all bindings, global and event specific.
-
-## Default events
-
-There are a number of events which are used internally, but can also be of use elsewhere, for instance `subscribe`. There is also a `state_change` event - which fires whenever there is a state change. You can use it like this:
-
-```js
-pusher.connection.bind('state_change', function(states) {
-  // states = {previous: 'oldState', current: 'newState'}
-  console.log("Channels current state is " + states.current);
-});
-```
-
-## Connection Events
-
-To listen for when you connect to Pusher Channels:
-
-```js
-socket.connection.bind('connected', callback);
-```
-
-And to bind to disconnections:
-
-```js
-socket.connection.bind('disconnected', callback);
-```
+- **Presence members**: Member added/removed events and the member list are not exposed on either platform. Presence channels otherwise behave like private channels.
+- **Android authorizer**: Authorization runs on Pusher's background thread and blocks until `completed()` is called, for up to 120 seconds.
+- **`trigger()` data**: Android serializes objects with `JSON.stringify`; iOS hands the value to PusherSwift as-is.

@@ -37,6 +37,12 @@ public class NSCSocketIOConfiguration: NSObject {
     var reconnectAttempts: Int = -1
     
     var secure: Bool = false
+
+    var reconnectWait: Int = -1
+
+    var reconnectWaitMax: Int = -1
+
+    var randomizationFactor: Double = -1
     
     var version: SocketIOVersion = .three
     
@@ -61,6 +67,26 @@ public class NSCSocketIOConfiguration: NSObject {
         }
         
         config.insert(.forceNew(forceNew))
+
+        if(forcePolling){
+            config.insert(.forcePolling(true))
+        }
+
+        if(forceWebsockets){
+            config.insert(.forceWebsockets(true))
+        }
+
+        if(reconnectWait >= 0){
+            config.insert(.reconnectWait(reconnectWait))
+        }
+
+        if(reconnectWaitMax >= 0){
+            config.insert(.reconnectWaitMax(reconnectWaitMax))
+        }
+
+        if(randomizationFactor >= 0){
+            config.insert(.randomizationFactor(randomizationFactor))
+        }
         
         config.insert(.enableSOCKSProxy(enableSOCKSProxy))
         

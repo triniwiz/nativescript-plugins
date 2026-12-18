@@ -10,7 +10,9 @@ import com.bumptech.glide.annotation.Excludes
 import com.bumptech.glide.annotation.GlideModule
 import com.bumptech.glide.integration.okhttp3.OkHttpLibraryGlideModule
 import com.bumptech.glide.integration.okhttp3.OkHttpUrlLoader
+import com.bumptech.glide.load.Key
 import com.bumptech.glide.load.engine.bitmap_recycle.LruBitmapPool
+import com.bumptech.glide.load.engine.cache.DiskCache
 import com.bumptech.glide.load.engine.cache.InternalCacheDiskCacheFactory
 import com.bumptech.glide.load.engine.cache.LruResourceCache
 import com.bumptech.glide.load.model.GlideUrl
@@ -20,6 +22,7 @@ import okhttp3.*
 import okio.*
 import java.io.IOException
 import java.io.InputStream
+import java.security.MessageDigest
 import java.util.*
 
 @GlideModule
@@ -51,9 +54,10 @@ class MyAppGlideModule : AppGlideModule() {
   }
 
   override fun applyOptions(context: Context, builder: GlideBuilder) {
-    if (maxDiskCacheSize > 0) {
-      builder.setDiskCache(InternalCacheDiskCacheFactory(context, maxDiskCacheSize))
-    }
+    val size = if (maxDiskCacheSize > 0) maxDiskCacheSize else DiskCache.Factory.DEFAULT_DISK_CACHE_SIZE.toLong()
+    diskCacheFactory = InternalCacheDiskCacheFactory(context, size)
+    sharedDiskCache = null
+    builder.setDiskCache(DiskCache.Factory { getDiskCache() })
     if (maxMemoryCacheSize > 0) {
       builder.setMemoryCache(LruResourceCache(maxMemoryCacheSize))
       builder.setBitmapPool(LruBitmapPool(maxMemoryCacheSize))
@@ -163,6 +167,31 @@ class MyAppGlideModule : AppGlideModule() {
 
     @JvmStatic
     var maxDiskCacheAge: Long = 0
+
+    private var diskCacheFactory: DiskCache.Factory? = null
+    private var sharedDiskCache: DiskCache? = null
+
+    // Glide builds its disk cache lazily; handing it this shared instance lets
+    // single entries be deleted without opening a second cache on the same directory.
+    @JvmStatic
+    @Synchronized
+    internal fun getDiskCache(): DiskCache? {
+      if (sharedDiskCache == null) {
+        sharedDiskCache = diskCacheFactory?.build()
+      }
+      return sharedDiskCache
+    }
+
+    // Hashes to the same disk key as Glide's DataCacheKey(GlideUrl(url), EmptySignature).
+    internal class SourceKey(private val url: String) : Key {
+      override fun updateDiskCacheKey(messageDigest: MessageDigest) {
+        GlideUrl(url).updateDiskCacheKey(messageDigest)
+      }
+
+      override fun equals(other: Any?): Boolean = other is SourceKey && other.url == url
+
+      override fun hashCode(): Int = url.hashCode()
+    }
     private fun createInterceptor(listener: ResponseProgressListener): Interceptor {
       return Interceptor { chain ->
         val request = chain.request()

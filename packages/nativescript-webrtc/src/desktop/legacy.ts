@@ -325,7 +325,7 @@ export abstract class WebRTCViewBase extends View {
 	}
 
 	set mirror(mirror: boolean) {
-		this._renderer.mirror = !!mirror;
+		this._renderer.mirror = typeof mirror === 'string' ? mirror !== '' && mirror !== 'false' && mirror !== '0' : !!mirror;
 	}
 
 	get mirror(): boolean {

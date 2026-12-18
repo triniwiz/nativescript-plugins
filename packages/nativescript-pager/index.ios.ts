@@ -235,30 +235,49 @@ export class Pager extends PagerBase {
 		if (this._indicatorView) {
 			this._indicatorView.removeFromSuperview();
 		}
+		let indicatorView;
 		switch (value) {
 			case Indicator.None:
-				this._indicatorView = CHIPageControlAji.new();
+				indicatorView = CHIPageControlAji.new();
 				break;
 			case Indicator.Worm:
-				this._indicatorView = CHIPageControlAleppo.new();
+				indicatorView = CHIPageControlAleppo.new();
 				break;
 			case Indicator.Fill:
-				this._indicatorView = CHIPageControlChimayo.new();
+				indicatorView = CHIPageControlChimayo.new();
 				break;
 			case Indicator.Swap:
-				this._indicatorView = CHIPageControlPuya.new();
+				indicatorView = CHIPageControlPuya.new();
 				break;
 			case Indicator.THIN_WORM:
-				this._indicatorView = CHIPageControlJalapeno.new();
+				indicatorView = CHIPageControlJalapeno.new();
 				break;
 			case Indicator.Flat:
-				this._indicatorView = CHIPageControlJaloro.new();
+				indicatorView = CHIPageControlJaloro.new();
 				break;
 			default:
+				indicatorView = null;
 				break;
 		}
-		this._indicatorView.tintColor = UIColor.whiteColor;
-		this._indicatorView.currentPageTintColor = UIColor.whiteColor;
+		this._indicatorView = indicatorView;
+		if (!indicatorView) {
+			return;
+		}
+		indicatorView.numberOfPages = this._childrenCount;
+		indicatorView.tintColor = this.indicatorColor ? new Color(this.indicatorColor as any).ios : UIColor.whiteColor;
+		indicatorView.currentPageTintColor = this.indicatorSelectedColor ? new Color(this.indicatorSelectedColor as any).ios : UIColor.whiteColor;
+		if (this.nativeView && this.showIndicator) {
+			this.nativeView.addSubview(indicatorView);
+			this.nativeView.bringSubviewToFront(indicatorView);
+			this._positionIndicator();
+		}
+	}
+
+	private _positionIndicator() {
+		const indicatorView = this._indicatorView;
+		if (this.nativeView && indicatorView && indicatorView.intrinsicContentSize) {
+			indicatorView.center = CGPointMake(this.nativeView.center.x, this.nativeView.bounds.size.height - indicatorView.intrinsicContentSize.height);
+		}
 	}
 
 	public get _childrenCount() {
@@ -356,12 +375,12 @@ export class Pager extends PagerBase {
 	// @ts-ignore
 	[showIndicatorProperty.setNative](value: boolean) {
 		if (!this.indicatorView) {
-			this._setIndicator(this.indicatorView);
+			this._setIndicator(this.indicator);
 		}
-		if (!this.nativeView) {
+		if (!this.nativeView || !this.indicatorView) {
 			return;
 		}
-		this.indicatorView.center = CGPointMake(this.nativeView.center.x, this.nativeView.bounds.size.height - this.indicatorView.intrinsicContentSize.height);
+		this._positionIndicator();
 		const hasParent = this.indicatorView.superview;
 		if (value) {
 			if (!hasParent) {
@@ -542,7 +561,7 @@ export class Pager extends PagerBase {
 	}
 
 	set disableAnimation(value: boolean) {
-		this._disableAnimation = value;
+		this._disableAnimation = String(value) === 'true';
 	}
 
 	public _removeContainer(cell: PagerCell, indexPath?: NSIndexPath): void {
@@ -600,9 +619,7 @@ export class Pager extends PagerBase {
 		// peaking/spacing are percentage-capable, so they can only be resolved
 		// once the pager has a measured size.
 		this._updateLayoutGeometry();
-		if (this.indicatorView && this.indicatorView.intrinsicContentSize) {
-			this.indicatorView.center = CGPointMake(this.nativeView.center.x, this.nativeView.bounds.size.height - this.indicatorView.intrinsicContentSize.height);
-		}
+		this._positionIndicator();
 		const size = this._getSize();
 		this._map.forEach((childView, pagerCell) => {
 			const width = Utils.layout.toDevicePixels(size.width);

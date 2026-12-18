@@ -1,4 +1,4 @@
-import { fallbackProperty, filterProperty, headersProperty, ImageCacheItBase, imageSourceProperty, loadModeProperty, overlayColorProperty, Priority, priorityProperty, srcProperty, stretchProperty, tintColorProperty } from './common';
+import { decodeHeightProperty, decodeWidthProperty, errorHolderProperty, fallbackProperty, filterProperty, headersProperty, ImageCacheItBase, imageSourceProperty, loadModeProperty, overlayColorProperty, placeHolderProperty, Priority, priorityProperty, srcProperty, stretchProperty, tintColorProperty, Transition, transitionProperty } from './common';
 import { Color, knownFolders, path as fsPath, Length, ImageSource, Trace, Application, Screen, Utils } from '@nativescript/core';
 
 export class ImageCacheItError extends Error {
@@ -35,6 +35,21 @@ export class ImageCacheItError extends Error {
 		}
 		return this._native;
 	}
+}
+
+function toNativeHeaders(headers: Map<string, string> | Record<string, string>): NSDictionary<string, string> {
+	if (!headers) {
+		return null;
+	}
+	const dict = NSMutableDictionary.new<string, string>();
+	if (headers instanceof Map) {
+		headers.forEach((value, key) => dict.setObjectForKey(String(value), key));
+	} else {
+		for (const key of Object.keys(headers)) {
+			dict.setObjectForKey(String(headers[key]), key);
+		}
+	}
+	return dict;
 }
 
 export class ImageCacheIt extends ImageCacheItBase {
@@ -81,7 +96,7 @@ export class ImageCacheIt extends ImageCacheItBase {
 		nativeView.onLoadEnd = (src, image) => {
 			this.notify({ eventName: ImageCacheItBase.onLoadEndEvent, object: this, src, image });
 		};
-		nativeView.onError = (src, error) => {
+		nativeView.onError = (error, src) => {
 			this.notify({ eventName: ImageCacheItBase.onErrorEvent, object: this, src, error });
 		};
 		nativeView.onProgress = (current, total, progress, src) => {
@@ -161,8 +176,8 @@ export class ImageCacheIt extends ImageCacheItBase {
 	}
 
 	[headersProperty.setNative](value: Map<string, string>) {
-		if (this.nativeView && value) {
-			this.nativeViewProtected.headers = value as never;
+		if (this.nativeViewProtected) {
+			this.nativeViewProtected.headers = toNativeHeaders(value) ?? NSDictionary.new();
 		}
 	}
 
@@ -175,16 +190,39 @@ export class ImageCacheIt extends ImageCacheItBase {
 		return fileName;
 	}
 
-	[fallbackProperty.setNative](src: any) {
-		if (src === undefined || src === null) {
-		}
+	private _toUIImage(src: any): UIImage {
 		if (src instanceof ImageSource) {
-			this.nativeViewProtected.fallback = src.ios;
+			return src.ios;
 		} else if (src instanceof UIImage) {
-			this.nativeViewProtected.fallback = src;
+			return src;
 		} else if (typeof src === 'string') {
-			this.nativeViewProtected.fallback = ImageSource.fromFileOrResourceSync(this.getFileName(src))?.ios ?? null;
+			return ImageSource.fromFileOrResourceSync(this.getFileName(src))?.ios ?? null;
 		}
+		return null;
+	}
+
+	[fallbackProperty.setNative](src: any) {
+		this.nativeViewProtected.fallback = this._toUIImage(src);
+	}
+
+	[placeHolderProperty.setNative](src: any) {
+		this.nativeViewProtected.placeHolder = this._toUIImage(src);
+	}
+
+	[errorHolderProperty.setNative](src: any) {
+		this.nativeViewProtected.errorHolder = this._toUIImage(src);
+	}
+
+	[decodeWidthProperty.setNative](value: any) {
+		this.nativeViewProtected.decodeWidth = Math.max(0, Number(value) || 0);
+	}
+
+	[decodeHeightProperty.setNative](value: any) {
+		this.nativeViewProtected.decodeHeight = Math.max(0, Number(value) || 0);
+	}
+
+	[transitionProperty.setNative](value: any) {
+		this.nativeViewProtected.transition = value === Transition.Fade ? NSCImageCacheItTransition.Fade : NSCImageCacheItTransition.None;
 	}
 
 	[srcProperty.setNative](src: any) {
@@ -253,7 +291,7 @@ export class ImageCacheIt extends ImageCacheItBase {
 		if (typeof value === 'string') {
 			this.nativeViewProtected.overlayColor = new Color(value).ios;
 		} else {
-			this.nativeViewProtected.imageTint = value?.ios ?? null;
+			this.nativeViewProtected.overlayColor = value?.ios ?? null;
 		}
 	}
 
@@ -306,7 +344,7 @@ export class ImageCacheIt extends ImageCacheItBase {
 
 	public static getItem(src: string, headers: Map<string, string>): Promise<any> {
 		return new Promise<any>((resolve, reject) => {
-			NSCImageCacheItView.getItem(src, (headers as any) ?? {}, (error, data) => {
+			NSCImageCacheItView.getItem(src, toNativeHeaders(headers), (error, data) => {
 				if (error) {
 					reject(ImageCacheItError.fromNative(error));
 				} else {
@@ -325,10 +363,10 @@ export class ImageCacheIt extends ImageCacheItBase {
 	}
 
 	public static enableAutoMM() {
-		ImageCacheIt.enableAutoMM();
+		NSCImageCacheItView.enableAutoMM();
 	}
 
 	public static disableAutoMM() {
-		ImageCacheIt.disableAutoMM();
+		NSCImageCacheItView.disableAutoMM();
 	}
 }
