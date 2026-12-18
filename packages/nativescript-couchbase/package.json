@@ -1,6 +1,6 @@
 {
   "name": "@triniwiz/nativescript-couchbase",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "description": "NativeScript Couchbase Sdk",
   "main": "index",
   "typings": "index.d.ts",
