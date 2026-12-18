@@ -1,6 +1,6 @@
 {
   "name": "@triniwiz/nativescript-downloader",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "description": "Download Manager for NativeScript",
   "main": "index",
   "typings": "index.d.ts",
