@@ -7,7 +7,9 @@
   "nativescript": {
     "platforms": {
       "ios": "7.0.0",
-      "android": "7.0.0"
+      "android": "7.0.0",
+      "windows": "9.1.0",
+      "linux": "0.1.0-alpha.18"
     }
   },
   "repository": {
@@ -20,6 +22,8 @@
     "TypeScript",
     "iOS",
     "Android",
+    "Windows",
+    "Linux",
     "couchbase",
     "couchbase mobile",
     "couchbase lite",

@@ -1,6 +1,6 @@
 android {
   defaultConfig {
-    minSdkVersion 22
+    minSdkVersion 24
   }
   compileOptions {
     targetCompatibility 17
@@ -15,10 +15,7 @@ android {
 repositories {
   google()
   mavenCentral()
-  maven {
-    url "https://mobile.maven.couchbase.com/maven2/dev/"
-  }
 }
 dependencies {
-  implementation 'com.couchbase.lite:couchbase-lite-android:4.0.0'
+  implementation 'com.couchbase.lite:couchbase-lite-android:4.1.3'
 }

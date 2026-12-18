@@ -44,7 +44,7 @@ export const plugins: PluginInfo[] = [
 	{ slug: 'pusher-channels', title: 'Pusher Channels', pkg: '@triniwiz/nativescript-pusher-channels', description: 'Pusher Channels client.', category: 'Networking & Realtime', platforms: mobile, frameworks: core },
 	{ slug: 'downloader', title: 'Downloader', pkg: '@triniwiz/nativescript-downloader', description: 'File downloads with progress, pause and resume.', category: 'Networking & Realtime', platforms: mobile, frameworks: core },
 
-	{ slug: 'couchbase', title: 'Couchbase Lite', pkg: '@triniwiz/nativescript-couchbase', description: 'Couchbase Lite database with queries and replication.', category: 'Data & Backend', platforms: mobile, frameworks: core },
+	{ slug: 'couchbase', title: 'Couchbase Lite', pkg: '@triniwiz/nativescript-couchbase', description: 'Couchbase Lite database with queries and replication.', category: 'Data & Backend', platforms: ['ios', 'android', 'windows', 'linux'], frameworks: core },
 
 	{ slug: 'stripe', title: 'Stripe', pkg: '@triniwiz/nativescript-stripe', description: 'Stripe payments: PaymentSheet, card fields, Apple Pay and Google Pay.', category: 'Payments, Auth & Engagement', platforms: mobile, frameworks: all },
 	{ slug: 'descope', title: 'Descope', pkg: '@triniwiz/nativescript-descope', description: 'Descope authentication flows and sessions.', category: 'Payments, Auth & Engagement', platforms: mobile, frameworks: core },

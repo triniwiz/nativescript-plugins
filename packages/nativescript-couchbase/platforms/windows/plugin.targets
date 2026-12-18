@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+  <PropertyGroup>
+    <_NSCouchbaseArch Condition="'$(NSLibPlatform)' != ''">$(NSLibPlatform)</_NSCouchbaseArch>
+    <_NSCouchbaseArch Condition="'$(_NSCouchbaseArch)' == '' and ('$(Platform)' == 'ARM64' or '$(Platform)' == 'arm64')">arm64</_NSCouchbaseArch>
+    <!-- x64 when $(Platform) is unset/AnyCPU during evaluation. -->
+    <_NSCouchbaseArch Condition="'$(_NSCouchbaseArch)' == '' or '$(_NSCouchbaseArch)' == 'x86_64'">x64</_NSCouchbaseArch>
+    <_NSCouchbaseDir>$(MSBuildThisFileDirectory)$(_NSCouchbaseArch)\</_NSCouchbaseDir>
+  </PropertyGroup>
+
+  <!-- An explicit Copy: with EnableMsixTooling, Content items do not reliably reach $(OutDir). -->
+  <Target Name="CopyNativeScriptCouchbase" AfterTargets="Build">
+    <ItemGroup>
+      <_NSCouchbaseFiles Include="$(_NSCouchbaseDir)*.node;$(_NSCouchbaseDir)*.dll" />
+    </ItemGroup>
+    <Warning Text="[@triniwiz/nativescript-couchbase] No native module for $(_NSCouchbaseArch) in $(_NSCouchbaseDir); build it with `src-native/desktop/build.sh x86_64-pc-windows-msvc` (or aarch64-pc-windows-msvc)." Condition="!Exists('$(_NSCouchbaseDir)couchbase.node')" />
+    <Copy SourceFiles="@(_NSCouchbaseFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

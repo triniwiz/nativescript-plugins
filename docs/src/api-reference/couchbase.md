@@ -7,7 +7,7 @@ description: Embedded Couchbase Lite document database for NativeScript, with co
 
 <PluginHeader />
 
-[Couchbase Lite](https://docs.couchbase.com/couchbase-lite/current/index.html) is an embedded NoSQL document database. It works standalone or syncs with [Sync Gateway](https://docs.couchbase.com/sync-gateway/current/index.html) and Couchbase Server. The plugin bundles Couchbase Lite 4.0.2 (`CouchbaseLite.xcframework`) on iOS and uses `com.couchbase.lite:couchbase-lite-android:4.0.0` on Android.
+[Couchbase Lite](https://docs.couchbase.com/couchbase-lite/current/index.html) is an embedded NoSQL document database. It works standalone or syncs with [Sync Gateway](https://docs.couchbase.com/sync-gateway/current/index.html) and Couchbase Server. The plugin bundles Couchbase Lite 4.1.3 Community Edition (`CouchbaseLite.xcframework`) on iOS and uses `com.couchbase.lite:couchbase-lite-android:4.1.3` from Maven Central on Android. On Windows and Linux it bundles Couchbase Lite C 4.1.3 (see [Windows and Linux](#windows-and-linux)).
 
 ## Installation
 
@@ -15,7 +15,7 @@ description: Embedded Couchbase Lite document database for NativeScript, with co
 npm install @triniwiz/nativescript-couchbase
 ```
 
-**Android**: The plugin sets `minSdkVersion` 22 and Java 17 source/target compatibility, and adds the Couchbase Maven repository. No extra Gradle setup is needed. Couchbase Lite is initialized automatically when you open the first database.
+**Android**: Couchbase Lite 4.1 requires `minSdkVersion` 24, which the plugin sets, along with Java 17 source/target compatibility. The library comes from Maven Central, so no extra repository or Gradle setup is needed. Couchbase Lite is initialized automatically when you open the first database.
 
 **iOS**: The bundled framework requires iOS 15.0 or higher.
 
@@ -77,7 +77,7 @@ collection.setDocumentExpiration('some-id', new Date(Date.now() + 24 * 60 * 60 *
 collection.purge('some-id');
 ```
 
-Omit the ID for a generated one. You can also seed a document from a plain object; nested objects, arrays, dates, numbers, booleans and `null` are converted to their Couchbase types:
+Omit the ID for a generated one. You can also seed a document from a plain object, with or without an ID; nested objects, arrays, dates, numbers, booleans and `null` are converted to their Couchbase types:
 
 ```ts
 const order = new MutableDocument({
@@ -90,9 +90,13 @@ const order = new MutableDocument({
   ],
 });
 collection.save(order);
+
+collection.save(new MutableDocument('order-2', { customer: 'asha', total: 10 }));
 ```
 
-Setters return the document, so they chain. `toJSON()` returns the whole document as a plain object.
+Plain data is handed to Couchbase Lite as JSON in a single native call, so seeding a document, `setValue` with an object or array, and `new MutableArray([...])` / `new MutableDictionary({...})` stay fast for large values. Dates are stored as ISO-8601 strings, integers that fit in 64 bits as integers and other numbers as doubles. Values that JSON can't carry (blobs, `Array` / `Dictionary` instances, `NaN` and `Infinity`) are converted individually.
+
+Setters return the document, so they chain. `toJSON()` returns the whole document as a plain object, with blobs as their metadata (`{ "@type": "blob", content_type, digest, length }`). This works on mutable documents, dictionaries and arrays too.
 
 Nested values are read back as `Dictionary` and `Array` objects. To build them explicitly, use `MutableDictionary` and `MutableArray`:
 
@@ -161,8 +165,10 @@ You can also write the query in SQL++:
 
 ```ts
 const sqlQuery = database.createQuery('SELECT META().id, firstname FROM _default WHERE visits > 2');
-const rows = sqlQuery.execute().allResults().map((r) => r.toJSON());
+const rows = sqlQuery.execute().toJSON();
 ```
+
+`ResultSet.toJSON()` converts every remaining row to a plain object in one native call, which is much faster than calling `toJSON()` on each `Result`.
 
 ### Listening for changes
 
@@ -322,8 +328,10 @@ Read-only. Returned by `Collection.getDocument`.
 Extends `Document`. Every setter returns the document.
 
 ```ts
-new MutableDocument(id?: string | ObjectType)
+new MutableDocument(id?: string | ObjectType, data?: ObjectType)
 ```
+
+Pass an ID, a plain object to seed a document with a generated ID, or both an ID and the data.
 
 | Method | Description |
 | --- | --- |
@@ -337,6 +345,7 @@ new MutableDocument(id?: string | ObjectType)
 | `setDictionary(key, value: Dictionary)` | Takes a `Dictionary` or `MutableDictionary`. |
 | `setBlob(key, value: Blob)` | |
 | `setValue(key, value: ValueType)` | Any supported value: primitives, `null`, `Date`, plain objects and arrays, or `Array` / `Dictionary` / `Blob` instances. |
+| `toJSON()` | The current content as a plain object. |
 
 ### Dictionary
 
@@ -454,6 +463,7 @@ All `set*` methods return the builder.
 | `[Symbol.iterator]` | `Iterator<Result>` | Iterates the rows. A result set can be iterated once. |
 | `[Symbol.asyncIterator]` | `AsyncIterator<Result>` | Iterates the rows, fetching each one on a background queue. |
 | `allResults()` | `Result[]` | Every row. |
+| `toJSON()` | `object[]` | Every remaining row as a plain object, converted in one native call. Consumes the result set like `allResults()`; after `allResults()` it converts those rows instead. |
 | `native` | | Native result set. |
 
 ### Result
@@ -544,6 +554,72 @@ type ValueType = string | number | boolean | null | Blob | Dictionary | Array | 
 
 type ObjectType = { [key: string]: ValueType };
 ```
+
+## Windows and Linux
+
+On Windows and Linux the plugin uses [Couchbase Lite C](https://docs.couchbase.com/couchbase-lite/current/c/quickstart.html) 4.1.3 Community Edition through a bundled Node-API module, `couchbase.node`. The API is the same as on iOS and Android, so the examples above work unchanged.
+
+### Setup
+
+| Platform | What ships | Requirements |
+| --- | --- | --- |
+| Linux | `platforms/linux/lib/{x64,arm64}/couchbase.node` and `libcblite.so.4`. The CLI copies both into the app's `lib` folder, and `couchbase.node` finds the library next to itself. | glibc 2.30 or later, `libstdc++` and `zlib`. Every mainstream desktop distribution has these. |
+| Windows | `platforms/windows/{x64,arm64}/couchbase.node` and `cblite.dll`. The plugin's `plugin.targets` copies them next to the app's executable. | The Microsoft Visual C++ 2015-2022 runtime (`vcruntime140.dll`, `msvcp140.dll`). |
+
+Databases are created in the app's documents folder (`knownFolders.documents()`): `$XDG_DATA_HOME/<app>` (usually `~/.local/share/<app>`) on Linux and the package's `LocalState` folder on Windows. A database named `my-db` is stored in a `my-db.cblite2` folder there.
+
+Couchbase Lite C is licensed under the Couchbase Community Edition License Agreement; the license and third-party notices are shipped next to the binaries (`CBLITE_LICENSE.txt`, `CBLITE_NOTICES.txt`, `THIRD_PARTY_NOTICES.txt`).
+
+### Desktop extras
+
+These members exist only on Windows and Linux:
+
+| Member | Returns | Description |
+| --- | --- | --- |
+| `Replicator.status` | `{ activity, progress: { complete, documentCount }, error }` | The current status. `activity` is `0` stopped, `1` offline, `2` connecting, `3` idle, `4` busy. |
+| `Replicator.addChangeListener(callback: (replicator, status) => void)` | `Listener` | Called whenever the status changes. |
+| `Replicator.addDocumentReplicationListener(callback: (replicator, event) => void)` | `Listener` | Called with `{ push: boolean, documents: { id, flags, scope, collection, error }[] }` as documents are pushed or pulled. |
+| `Query.explain()` | `string` | The query plan, useful for checking that an index is used. |
+| `Stream.read(maxLength = 65536)` | `ArrayBuffer \| null` | Reads the next chunk of a blob's content, or `null` at the end. |
+| `Stream.close()` | `void` | Closes the stream. |
+
+```ts
+const replicator = new Replicator(config);
+const listener = replicator.addChangeListener((_, status) => {
+  if (status.error) console.error(status.error.message);
+  console.log(status.activity, status.progress.documentCount);
+});
+replicator.start();
+```
+
+### Differences from iOS and Android
+
+| Feature | Windows and Linux |
+| --- | --- |
+| `native` | The `couchbase.node` wrapper object (`NSCDatabase`, `NSCCollection`, `NSCQuery`, `NSCReplicator`, `NSCBlob`). `ios` and `android` are `undefined`. Documents, dictionaries and arrays are held in JavaScript, so their `native` is a plain object or array. |
+| Errors | Errors from Couchbase Lite have a `code` of the form `<domain>.<code>`, for example `CouchbaseLite.8` for a conflict or `CouchbaseLite.23` for an invalid query. |
+| `Blob.content` | An `ArrayBuffer`. `Blob.fromBytes` takes an `ArrayBuffer`, a typed array or an array of bytes. |
+| `Blob.fromFile` | Accepts absolute paths, `file://` URLs, `~/` (relative to the app folder) and `res://` (the app folder, adding an extension from `mimeType` when the name has none). Returns `null` if the file doesn't exist. The file is read when the document is saved, in chunks, so large files are never loaded into memory at once. |
+| `Blob.contentStream` | Reads a saved blob from the database in chunks instead of loading it all. |
+| Numbers | Integers are stored as 64-bit integers and numbers with decimals as doubles. Integers outside JavaScript's safe range lose precision when read. |
+| Dates | Stored as ISO 8601 strings, as on iOS and Android. `getDate` parses them. |
+| Listeners | Callbacks run on the JavaScript thread. Active listeners don't keep the app alive, and closing or deleting a database removes its listeners. |
+| `ReplicatorConfiguration.networkInterface` | Ignored. |
+
+### Building the native modules
+
+The package ships prebuilt modules for Windows and Linux (x64 and arm64). Rebuilding for Windows needs a Windows machine with Rust and the MSVC build tools (or `cargo-xwin` on another OS). `build.sh` downloads Couchbase Lite C, verifies its checksum, builds `couchbase.node` and copies it, the Couchbase Lite C library and the license files into `platforms/`:
+
+```bash
+cd packages/nativescript-couchbase/src-native/desktop
+./build.sh x86_64-pc-windows-msvc      # platforms/windows/x64
+./build.sh aarch64-pc-windows-msvc     # platforms/windows/arm64
+./build.sh linux                       # host architecture, on Linux
+NS_LINUX_ARCH=x64 ./build.sh linux-portable    # in Docker or Podman, from any OS
+NS_LINUX_ARCH=arm64 ./build.sh linux-portable
+```
+
+The tests run with Node against a local build: `cargo build && node --test __test__/*.test.mjs`. `node bench/bench.mjs` runs a read/write/query benchmark.
 
 ## Platform notes
 

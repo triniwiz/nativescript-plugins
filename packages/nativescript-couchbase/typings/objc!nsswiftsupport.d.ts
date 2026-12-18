@@ -6,4 +6,8 @@ declare class NSCCouchbase extends NSObject {
 	static createQueue(name: string, concurrent: boolean): NSObject & OS_dispatch_queue;
 
 	static new(): NSCCouchbase; // inherited from NSObject
+
+	static resultsToJSON(results: CBLQueryResultSet): string;
+
+	static toJSONString(value: any): string;
 }

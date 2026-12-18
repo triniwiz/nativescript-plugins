@@ -210,7 +210,11 @@ export class Document {
 }
 
 export class MutableDocument extends Document {
-	constructor(id?: string | ObjectType);
+	/**
+	 * @param id A document id, or the content of a new document with a generated id.
+	 * @param data The content of the document when an id is given.
+	 */
+	constructor(id?: string | ObjectType, data?: ObjectType);
 
 	readonly native;
 
@@ -439,6 +443,12 @@ export class ResultSet {
 	[Symbol.iterator](): Iterator<Result>;
 	[Symbol.asyncIterator](): AsyncIterator<Result>;
 	allResults(): Result[];
+	/**
+	 * Every remaining result as a plain object, converted in a single native call.
+	 * Consumes the result set like allResults(); once allResults() has been read,
+	 * converts those results instead.
+	 */
+	toJSON(): any[];
 }
 
 export class Query {

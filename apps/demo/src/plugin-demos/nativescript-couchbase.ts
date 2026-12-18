@@ -25,6 +25,10 @@ export function addLargeItem(args) {
 	page.bindingContext.addLargeItem();
 }
 
+export function runBenchmark(args) {
+	page.bindingContext.runBenchmark();
+}
+
 export function nukeIt(args) {
 	page.bindingContext.nukeIt();
 }

@@ -1,7 +1,7 @@
-import { getClass } from '@nativescript/core/utils/types';
 import { Utils, knownFolders, path } from '@nativescript/core';
 import { ValueType, ObjectType, QueryWhereItem, QueryOrderItem, QueryComparisonOperator } from '.';
 import { ConcurrencyMode, getExtension, QueryArrayOperator, QueryLogicalOperator, QueryMeta, ReplicatorConfiguration } from './common';
+import { isInt64, JSON_UNSAFE, jsonSafety, lastJSONNodeCount, stringify } from './utils';
 
 export { ConcurrencyMode, QueryMeta, QueryLogicalOperator, QueryArrayOperator, ReplicatorConfiguration } from './common';
 
@@ -9,233 +9,147 @@ function deserialize(value: any) {
 	if (value === null || value === undefined) {
 		return null;
 	}
-
-	switch (getClass(value)) {
-		case 'NSNull':
-			return null;
-		case 'NSMutableDictionary':
-		case 'NSDictionary': {
-			const obj = {};
-			const length = value.count;
-			const keysArray = value.allKeys;
-			for (let i = 0; i < length; i++) {
-				const nativeKey = keysArray.objectAtIndex(i);
-				obj[nativeKey] = deserialize(value.objectForKey(nativeKey));
-			}
-			return obj;
-		}
-		case 'NSMutableArray':
-		case 'NSArray': {
-			const array = [];
-			const len = value.count;
-			for (let i = 0; i < len; i++) {
-				array[i] = deserialize(value.objectAtIndex(i));
-			}
-			return array;
-		}
-		case 'CBLDictionary':
-			return Dictionary.fromNative(value);
-		case 'CBLMutableDictionary':
-			return MutableDictionary.fromNative(value);
-		case 'CBLArray':
-			return Array.fromNative(value);
-		case 'CBLMutableArray':
-			return MutableArray.fromNative(value);
-
-		default:
-			return value;
+	if (typeof value !== 'object') {
+		return value;
 	}
+	if (value instanceof CBLDictionary) {
+		return value instanceof CBLMutableDictionary ? MutableDictionary.fromNative(value) : Dictionary.fromNative(value);
+	}
+	if (value instanceof CBLArray) {
+		return value instanceof CBLMutableArray ? MutableArray.fromNative(value) : Array.fromNative(value);
+	}
+	if (value instanceof NSNull) {
+		return null;
+	}
+	if (value instanceof NSDictionary) {
+		const obj = {};
+		const keys = value.allKeys;
+		const length = keys.count;
+		for (let i = 0; i < length; i++) {
+			const key = keys.objectAtIndex(i);
+			obj[key] = deserialize(value.objectForKey(key));
+		}
+		return obj;
+	}
+	if (value instanceof NSArray) {
+		const length = value.count;
+		const array = new global.Array(length);
+		for (let i = 0; i < length; i++) {
+			array[i] = deserialize(value.objectAtIndex(i));
+		}
+		return array;
+	}
+	return value;
 }
 
-function serializeObject(item: ValueType, object: CBLMutableDictionary, key: string) {
-	if (item === null) {
-		object.setValueForKey(null, key);
-		return;
-	}
+let nsNull: NSNull;
 
-	switch (typeof item) {
-		case 'object': {
-			if (item instanceof Date) {
-				object.setDateForKey(item, key);
-				return;
-			}
+// Bridged calls are cheap on iOS, so small values are faster to set one by one than to round-trip through JSON.
+const MIN_JSON_NODES = 32;
 
-			if (isWrapper(item)) {
-				object.setValueForKey(item.native, key);
-				return;
-			}
-
-			if (global.Array.isArray(item)) {
-				const array = CBLMutableArray.new();
-				item.forEach((data) => {
-					serializeArray(data, array);
-				});
-				object.setArrayForKey(array, key);
-				return;
-			}
-
-			const nativeObject = CBLMutableDictionary.new();
-			Object.keys(item).forEach((itemKey) => {
-				const obj = item[itemKey];
-				serializeObject(obj, nativeObject, itemKey);
-			});
-			object.setDictionaryForKey(nativeObject, key);
-			break;
-		}
-		case 'number':
-			if (numberIs64Bit(item)) {
-				if (numberHasDecimals(item)) {
-					object.setDoubleForKey(item, key);
-				} else {
-					object.setLongLongForKey(item, key);
-				}
-			} else {
-				if (numberHasDecimals(item)) {
-					object.setDoubleForKey(item, key);
-				} else {
-					object.setIntegerForKey(item, key);
-				}
-			}
-			break;
-		case 'boolean':
-			object.setBooleanForKey(item, key);
-			break;
-		default:
-			object.setValueForKey(item, key);
-	}
-}
-
-function serializeArray(item: ValueType, array: CBLMutableArray) {
-	if (item === null) {
-		array.addValue(null);
-		return;
-	}
-
-	switch (typeof item) {
-		case 'object': {
-			if (item instanceof Date) {
-				array.addDate(item);
-				return;
-			}
-
-			if (isWrapper(item)) {
-				array.addValue(item.native);
-				return;
-			}
-
-			if (global.Array.isArray(item)) {
-				const nativeArray = CBLMutableArray.new();
-				item.forEach((data) => {
-					serializeArray(data, nativeArray);
-				});
-				array.addArray(nativeArray);
-				return;
-			}
-
-			const object = CBLMutableDictionary.new();
-			Object.keys(item).forEach((itemKey) => {
-				const obj = item[itemKey];
-				serializeObject(obj, object, itemKey);
-			});
-			array.addDictionary(object);
-			break;
-		}
-		case 'number':
-			if (numberIs64Bit(item)) {
-				if (numberHasDecimals(item)) {
-					array.addDouble(item);
-				} else {
-					array.addLongLong(item);
-				}
-			} else {
-				if (numberHasDecimals(item)) {
-					array.addDouble(item);
-				} else {
-					array.addInteger(item);
-				}
-			}
-			break;
-		case 'boolean':
-			array.addBoolean(item);
-			break;
-		default:
-			array.addValue(item);
-	}
-}
-
-function serialize(item: ValueType, doc: CBLMutableDocument, key: string) {
-	if (item === null) {
-		doc.setValueForKey(null, key);
-		return;
-	}
-
-	switch (typeof item) {
-		case 'object': {
-			if (item instanceof Date) {
-				doc.setDateForKey(item, key);
-				return;
-			}
-
-			if (isWrapper(item)) {
-				doc.setValueForKey(item.native, key);
-				return;
-			}
-
-			if (global.Array.isArray(item)) {
-				const array = CBLMutableArray.new();
-				item.forEach((data) => {
-					serializeArray(data, array);
-				});
-				doc.setArrayForKey(array, key);
-				return;
-			}
-
-			const object = CBLMutableDictionary.new();
-			Object.keys(item).forEach((itemKey) => {
-				const obj = item[itemKey];
-				serializeObject(obj, object, itemKey);
-			});
-			doc.setDictionaryForKey(object, key);
-			break;
-		}
-		case 'number':
-			if (numberIs64Bit(item)) {
-				if (numberHasDecimals(item)) {
-					doc.setDoubleForKey(item, key);
-				} else {
-					doc.setLongLongForKey(item, key);
-				}
-			} else {
-				if (numberHasDecimals(item)) {
-					doc.setDoubleForKey(item, key);
-				} else {
-					doc.setIntegerForKey(item, key);
-				}
-			}
-			break;
-		case 'boolean':
-			doc.setBooleanForKey(item, key);
-			break;
-		default:
-			doc.setValueForKey(item, key);
-	}
-}
-
-function numberHasDecimals(item: number) {
-	return !(item % 1 === 0);
-}
-
-function numberIs64Bit(item: number) {
-	return item < -Math.pow(2, 31) + 1 || item > Math.pow(2, 31) - 1;
+function jsonFor(value: object): string | null {
+	const safety = jsonSafety(value);
+	return safety !== JSON_UNSAFE && lastJSONNodeCount() >= MIN_JSON_NODES ? stringify(value, safety) : null;
 }
 
 function isWrapper(value: any): value is Dictionary | Array | Blob {
 	return value instanceof Dictionary || value instanceof Array || value instanceof Blob;
 }
 
+function toNativeObject(value: object): any {
+	if (value instanceof Date) {
+		return value;
+	}
+	if (isWrapper(value)) {
+		return value.native;
+	}
+	const json = jsonFor(value);
+	if (global.Array.isArray(value)) {
+		if (json !== null) {
+			return CBLMutableArray.alloc().initWithJSONError(json);
+		}
+		const array = CBLMutableArray.new();
+		for (let i = 0, length = value.length; i < length; i++) {
+			if (value[i] !== undefined || i in value) {
+				addArrayValue(array, value[i]);
+			}
+		}
+		return array;
+	}
+	if (json !== null) {
+		return CBLMutableDictionary.alloc().initWithJSONError(json);
+	}
+	const dictionary = CBLMutableDictionary.new();
+	setDocumentContent(dictionary, value);
+	return dictionary;
+}
+
+function setDictionaryValue(target: CBLMutableDictionary | CBLMutableDocument, key: string, value: any) {
+	if (value === null || value === undefined) {
+		target.setValueForKey(null, key);
+		return;
+	}
+	switch (typeof value) {
+		case 'string':
+			target.setStringForKey(value, key);
+			break;
+		case 'number':
+			if (isInt64(value)) {
+				target.setLongLongForKey(value, key);
+			} else {
+				target.setDoubleForKey(value, key);
+			}
+			break;
+		case 'boolean':
+			target.setBooleanForKey(value, key);
+			break;
+		case 'bigint':
+			target.setLongLongForKey(Number(value), key);
+			break;
+		case 'object':
+			target.setValueForKey(toNativeObject(value), key);
+			break;
+	}
+}
+
+function addArrayValue(target: CBLMutableArray, value: any) {
+	if (value === null || value === undefined) {
+		target.addValue(null);
+		return;
+	}
+	switch (typeof value) {
+		case 'string':
+			target.addString(value);
+			break;
+		case 'number':
+			if (isInt64(value)) {
+				target.addLongLong(value);
+			} else {
+				target.addDouble(value);
+			}
+			break;
+		case 'boolean':
+			target.addBoolean(value);
+			break;
+		case 'bigint':
+			target.addLongLong(Number(value));
+			break;
+		case 'object':
+			target.addValue(toNativeObject(value));
+			break;
+	}
+}
+
+function setDocumentContent(target: CBLMutableDictionary | CBLMutableDocument, value: object) {
+	const keys = Object.keys(value);
+	for (let i = 0, length = keys.length; i < length; i++) {
+		setDictionaryValue(target, keys[i], value[keys[i]]);
+	}
+}
+
 function toNative(value: ValueType | Date | undefined): any {
 	if (value === null || value === undefined) {
-		return NSNull.new();
+		return nsNull ?? (nsNull = NSNull.null());
 	}
 	switch (typeof value) {
 		case 'string':
@@ -243,35 +157,30 @@ function toNative(value: ValueType | Date | undefined): any {
 		case 'boolean':
 			return NSNumber.numberWithBool(value);
 		case 'number':
-			if (numberHasDecimals(value) || !Number.isSafeInteger(value)) {
-				return NSNumber.numberWithDouble(value);
-			}
-			return NSNumber.numberWithLongLong(value);
+			return isInt64(value) ? NSNumber.numberWithLongLong(value) : NSNumber.numberWithDouble(value);
 		case 'bigint':
 			return NSNumber.numberWithLongLong(Number(value));
-		case 'object': {
-			if (value instanceof Date) {
-				return value;
-			}
-			if (isWrapper(value)) {
-				return value.native;
-			}
-			if (global.Array.isArray(value)) {
-				const array = CBLMutableArray.new();
-				value.forEach((item) => {
-					serializeArray(item, array);
-				});
-				return array;
-			}
-			const dictionary = CBLMutableDictionary.new();
-			Object.keys(value).forEach((key) => {
-				serializeObject(value[key], dictionary, key);
-			});
-			return dictionary;
-		}
+		case 'object':
+			return toNativeObject(value);
 		default:
 			return undefined;
 	}
+}
+
+function mutableToJSON(owner: Dictionary | Document | Array) {
+	const json = NSCCouchbase.toJSONString(owner.native);
+	if (json != null) {
+		return JSON.parse(json);
+	}
+	return owner instanceof Array ? mutableArrayToJSON(owner) : mutableDictionaryToJSON(owner);
+}
+
+function numberHasDecimals(item: number) {
+	return !(item % 1 === 0);
+}
+
+function numberIs64Bit(item: number) {
+	return item < -2147483647 || item > 2147483647;
 }
 
 function serializeExpression(item) {
@@ -462,8 +371,12 @@ export class Dictionary {
 	public get count(): number {
 		return this.native.count;
 	}
-	public toJSON(): string {
-		return JSON.parse(this.native.toJSON());
+	public toJSON(): any {
+		const native = this.native;
+		if (native instanceof CBLMutableDictionary) {
+			return mutableToJSON(this);
+		}
+		return JSON.parse(native.toJSON());
 	}
 
 	public getInt(key: string): number {
@@ -482,12 +395,14 @@ export class MutableDictionary extends Dictionary {
 		if (value instanceof CBLMutableDictionary) {
 			this._native = value as any;
 		} else {
-			this._native = CBLMutableDictionary.new();
-
-			if (value != null && typeof value === 'object') {
-				Object.keys(value).forEach((key) => {
-					serializeObject(value[key], this._native, key);
-				});
+			const json = value != null && typeof value === 'object' && !global.Array.isArray(value) ? jsonFor(value) : null;
+			if (json !== null) {
+				this._native = CBLMutableDictionary.alloc().initWithJSONError(json);
+			} else {
+				this._native = CBLMutableDictionary.new();
+				if (value != null && typeof value === 'object') {
+					setDocumentContent(this._native, value);
+				}
 			}
 		}
 	}
@@ -536,9 +451,10 @@ export class MutableDictionary extends Dictionary {
 
 	public setData(value: Map<string, ValueType>): this {
 		if (value instanceof Map) {
-			value.forEach((item, key) => {
-				this.setValue(key, item);
-			});
+			const native = this.native;
+			for (const [key, item] of value) {
+				setDictionaryValue(native, key, item);
+			}
 		}
 		return this;
 	}
@@ -553,23 +469,18 @@ export class MutableDictionary extends Dictionary {
 	}
 
 	toJSON() {
-		return JSON.parse(this.native.toJSON());
+		return mutableToJSON(this);
 	}
 
 	public setJSON(value: { [key: string]: ValueType }): this {
 		if (value != null && typeof value === 'object') {
-			Object.keys(value).forEach((key) => {
-				this.setValue(key, value[key]);
-			});
+			setDocumentContent(this.native, value);
 		}
 		return this;
 	}
 
 	public setValue(key: string, value: ValueType): this {
-		const native = toNative(value);
-		if (native !== undefined) {
-			this.native.setValueForKey(native, key);
-		}
+		setDictionaryValue(this.native, key, value);
 		return this;
 	}
 
@@ -638,7 +549,11 @@ export class Array {
 		return this.native.count;
 	}
 	toJSON() {
-		return JSON.parse(this.native.toJSON());
+		const native = this.native;
+		if (native instanceof CBLMutableArray) {
+			return mutableToJSON(this);
+		}
+		return JSON.parse(native.toJSON());
 	}
 	public getArray(index: number): Array {
 		return Array.fromNative(this.native.arrayAtIndex(index) as CBLArray);
@@ -656,12 +571,18 @@ export class MutableArray extends Array {
 		if (value instanceof CBLMutableArray) {
 			this._native = value;
 		} else {
-			this._native = CBLMutableArray.new();
-
-			if (global.Array.isArray(value)) {
-				value.forEach((item) => {
-					serializeArray(item, this._native);
-				});
+			const json = global.Array.isArray(value) ? jsonFor(value) : null;
+			if (json !== null) {
+				this._native = CBLMutableArray.alloc().initWithJSONError(json);
+			} else {
+				this._native = CBLMutableArray.new();
+				if (global.Array.isArray(value)) {
+					for (let i = 0, length = value.length; i < length; i++) {
+						if (value[i] !== undefined || i in value) {
+							addArrayValue(this._native, value[i]);
+						}
+					}
+				}
 			}
 		}
 	}
@@ -802,7 +723,7 @@ export class MutableArray extends Array {
 	}
 
 	public toJSON() {
-		return JSON.parse(this.native.toJSON());
+		return mutableToJSON(this);
 	}
 
 	public addString(value: string): this {
@@ -837,19 +758,23 @@ export class MutableArray extends Array {
 	}
 
 	public addValue(value: ValueType): this {
-		const native = toNative(value);
-		if (native !== undefined) {
-			this.native.addValue(native);
-		}
+		addArrayValue(this.native, value);
 		return this;
 	}
 
 	public setData(value: ValueType[]): this {
+		const json = global.Array.isArray(value) ? jsonFor(value) : null;
+		if (json !== null) {
+			this.native.setJSONError(json);
+			return this;
+		}
 		const array = CBLMutableArray.new();
 		if (global.Array.isArray(value)) {
-			value.forEach((item) => {
-				serializeArray(item, array);
-			});
+			for (let i = 0, length = value.length; i < length; i++) {
+				if (value[i] !== undefined || i in value) {
+					addArrayValue(array, value[i]);
+				}
+			}
 		}
 		this.native.setData(array.toArray());
 		return this;
@@ -944,7 +869,8 @@ export class Document {
 	_json: { [key: string]: any };
 	toJSON() {
 		if (!this._json) {
-			this._json = JSON.parse(this.native.toJSON());
+			const native = this.native;
+			this._json = native instanceof CBLMutableDocument ? mutableToJSON(this) : JSON.parse(native.toJSON());
 		}
 		return this._json;
 	}
@@ -954,22 +880,25 @@ export class MutableDocument extends Document {
 	_native: CBLMutableDocument;
 
 	/** A document id, an object to seed the document with, or a native document. */
-	constructor(id?: string | ObjectType | CBLMutableDocument) {
+	constructor(id?: string | ObjectType | CBLMutableDocument, data?: ObjectType) {
 		super();
 		if (<any>id instanceof CBLMutableDocument) {
 			this._native = id as any;
 			return this;
 		}
-		if (typeof id === 'string') {
-			this._native = CBLMutableDocument.alloc().initWithID(id);
-		} else {
-			this._native = CBLMutableDocument.new();
-			if (id != null && typeof id === 'object') {
-				Object.keys(id).forEach((key) => {
-					serialize(id[key], this._native, key);
-				});
-			}
+		const documentId = typeof id === 'string' ? id : null;
+		const content = documentId === null && id != null && typeof id === 'object' ? id : data;
+		if (content == null || typeof content !== 'object') {
+			this._native = documentId === null ? CBLMutableDocument.new() : CBLMutableDocument.alloc().initWithID(documentId);
+			return this;
 		}
+		const json = global.Array.isArray(content) ? null : jsonFor(content);
+		if (json !== null) {
+			this._native = CBLMutableDocument.alloc().initWithIDJsonError(documentId, json);
+			return this;
+		}
+		this._native = documentId === null ? CBLMutableDocument.new() : CBLMutableDocument.alloc().initWithID(documentId);
+		setDocumentContent(this._native, content);
 	}
 
 	static fromNative(document: CBLMutableDocument): MutableDocument | null {
@@ -1024,10 +953,7 @@ export class MutableDocument extends Document {
 	}
 
 	setValue(key: string, value: ValueType): this {
-		const native = toNative(value);
-		if (native !== undefined) {
-			this.native.setValueForKey(native, key);
-		}
+		setDictionaryValue(this.native, key, value);
 		return this;
 	}
 
@@ -1037,14 +963,39 @@ export class MutableDocument extends Document {
 	}
 
 	toJSON() {
-		const keys = this.getKeys();
-		const ret = {};
-		keys.forEach((key) => {
-			ret[key] = this.getValue(key);
-		});
-
-		return ret;
+		return mutableToJSON(this);
 	}
+}
+
+function plainValue(value: any): any {
+	if (value instanceof Dictionary) {
+		return value.toJSON();
+	}
+	if (value instanceof Array) {
+		return value.toJSON();
+	}
+	if (value instanceof CBLBlob) {
+		return Blob.fromNative(value).toJSON();
+	}
+	return value;
+}
+
+function mutableDictionaryToJSON(owner: Dictionary | Document) {
+	const keys = owner.getKeys();
+	const ret = {};
+	for (let i = 0, length = keys.length; i < length; i++) {
+		ret[keys[i]] = plainValue(owner.getValue(keys[i]));
+	}
+	return ret;
+}
+
+function mutableArrayToJSON(owner: Array) {
+	const length = owner.count;
+	const ret = new global.Array(length);
+	for (let i = 0; i < length; i++) {
+		ret[i] = plainValue(owner.getValue(i));
+	}
+	return ret;
 }
 
 export class Scope {
@@ -1155,10 +1106,12 @@ export class FullTextIndexConfiguration extends Index {
 	}
 }
 
-declare const NSCCouchbase;
 export class Collection {
 	private _native: CBLCollection;
-	private _queue = NSCCouchbase.createQueue(`ns_cb_queue_${Date.now()}`, true);
+	private _queueInstance: NSObject & OS_dispatch_queue;
+	private get _queue() {
+		return this._queueInstance ?? (this._queueInstance = NSCCouchbase.createQueue(`ns_cb_queue_${Date.now()}`, true));
+	}
 
 	static fromNative(value: CBLCollection): Collection {
 		if (value instanceof CBLCollection) {
@@ -1588,7 +1541,10 @@ export class Result {
 }
 export class ResultSet {
 	private _native: CBLQueryResultSet;
-	private _queue = dispatch_queue_create(`ns_cb_result_queue_${Date.now()}`, null);
+	private _queueInstance: NSObject & OS_dispatch_queue;
+	private get _queue() {
+		return this._queueInstance ?? (this._queueInstance = dispatch_queue_create(`ns_cb_result_queue_${Date.now()}`, null));
+	}
 
 	static fromNative(set: CBLQueryResultSet) {
 		if (set instanceof CBLQueryResultSet) {
@@ -1621,16 +1577,29 @@ export class ResultSet {
 		return ret;
 	}
 
-	[Symbol.iterator] = () => {
+	/** Plain objects for the remaining results, or for all of them once allResults() has been read. */
+	toJSON(): any[] {
+		const all = this._allResults;
+		if (all !== undefined) {
+			const length = all.length;
+			const ret = new global.Array(length);
+			for (let i = 0; i < length; i++) {
+				ret[i] = all[i].toJSON();
+			}
+			return ret;
+		}
+		return JSON.parse(NSCCouchbase.resultsToJSON(this.native));
+	}
+
+	[Symbol.iterator](): Iterator<Result> {
+		const native = this.native;
 		return {
-			native: this.native,
 			next() {
-				const next = this.native.nextObject();
-				const done = !next;
-				return { value: Result.fromNative(next), done: done };
+				const next = native.nextObject();
+				return next ? { value: Result.fromNative(next), done: false } : { value: undefined, done: true };
 			},
 		};
-	};
+	}
 
 	async *[Symbol.asyncIterator]() {
 		while (true) {
@@ -1653,7 +1622,10 @@ function asyncNext(queue, result) {
 
 export class Query {
 	private _native: CBLQuery;
-	private _queue = NSCCouchbase.createQueue(`ns_cb_queue_${Date.now()}`, true);
+	private _queueInstance: NSObject & OS_dispatch_queue;
+	private get _queue() {
+		return this._queueInstance ?? (this._queueInstance = NSCCouchbase.createQueue(`ns_cb_queue_${Date.now()}`, true));
+	}
 
 	static fromNative(query: CBLQuery): Query | null {
 		if (query instanceof CBLQuery) {

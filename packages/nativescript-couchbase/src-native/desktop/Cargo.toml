@@ -1,0 +1,34 @@
+[package]
+name = "couchbase-napi"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "couchbase.node (Couchbase Lite C) for @triniwiz/nativescript-couchbase on Linux and Windows."
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+default = ["napi8"]
+napi8 = ["napi/napi8"]
+# Hosts whose Node-API lacks type tags (NativeScript Windows on JavaScriptCore).
+napi7 = ["napi/napi7"]
+
+[dependencies]
+napi = { version = "3.17.0", default-features = false, features = ["dyn-symbols", "napi8"] }
+napi-derive = "3.8.0"
+
+[build-dependencies]
+napi-build = "2.7.0"
+
+[profile.release-napi]
+inherits = "release"
+panic = "unwind"
+opt-level = 3
+lto = "thin"
+debug = "line-tables-only"
+strip = "none"
+
+[patch.crates-io]
+# NativeScript Windows exports Node-API from nativescript.dll.
+napi-sys = { path = "vendor/napi-sys" }
