@@ -25,13 +25,13 @@ impl PageGeometry {
             right: 0.,
             bottom: 0.,
         };
-        if !bindings.is_true(bindings.FPDF_GetPageBoundingBox(page, &mut bbox)) {
-            bbox.right = bindings.FPDF_GetPageWidthF(page);
-            bbox.top = bindings.FPDF_GetPageHeightF(page);
+        if !bindings.is_true(unsafe { bindings.FPDF_GetPageBoundingBox(page, &mut bbox) }) {
+            bbox.right = unsafe { bindings.FPDF_GetPageWidthF(page) };
+            bbox.top = unsafe { bindings.FPDF_GetPageHeightF(page) };
         }
         let (left, right) = (bbox.left.min(bbox.right), bbox.left.max(bbox.right));
         let (bottom, top) = (bbox.bottom.min(bbox.top), bbox.bottom.max(bbox.top));
-        let rotation = bindings.FPDFPage_GetRotation(page).rem_euclid(4);
+        let rotation = unsafe { bindings.FPDFPage_GetRotation(page) }.rem_euclid(4);
         let (w, h) = (right - left, top - bottom);
         let (width, height) = if rotation % 2 == 1 { (h, w) } else { (w, h) };
         Self {
@@ -40,6 +40,20 @@ impl PageGeometry {
             right,
             top,
             rotation,
+            width,
+            height,
+        }
+    }
+
+    pub fn from_box(b: &crate::pagetree::RawPageBox) -> Self {
+        let (w, h) = (b.right - b.left, b.top - b.bottom);
+        let (width, height) = if b.rotation % 2 == 1 { (h, w) } else { (w, h) };
+        Self {
+            left: b.left,
+            bottom: b.bottom,
+            right: b.right,
+            top: b.top,
+            rotation: b.rotation,
             width,
             height,
         }
@@ -104,10 +118,10 @@ impl CachedPage {
         document: FPDF_DOCUMENT,
         index: u32,
     ) -> Result<Self, PdfiumError> {
-        if index >= bindings.FPDF_GetPageCount(document).max(0) as u32 {
+        if index >= unsafe { bindings.FPDF_GetPageCount(document) }.max(0) as u32 {
             return Err(PdfiumError::PageIndexOutOfBounds);
         }
-        let page = bindings.FPDF_LoadPage(document, index as c_int);
+        let page = unsafe { bindings.FPDF_LoadPage(document, index as c_int) };
         if page.is_null() {
             return Err(PdfiumError::PdfiumLibraryInternalError(
                 PdfiumInternalError::PageError,
@@ -126,7 +140,7 @@ impl CachedPage {
         bindings: &dyn PdfiumLibraryBindings,
     ) -> Result<FPDF_TEXTPAGE, PdfiumError> {
         if self.text.is_null() {
-            self.text = bindings.FPDFText_LoadPage(self.page);
+            self.text = unsafe { bindings.FPDFText_LoadPage(self.page) };
             if self.text.is_null() {
                 return Err(PdfiumError::PdfiumLibraryInternalError(
                     PdfiumInternalError::Unknown,
@@ -138,14 +152,23 @@ impl CachedPage {
 
     fn close(&mut self, bindings: &dyn PdfiumLibraryBindings) {
         if !self.text.is_null() {
-            bindings.FPDFText_ClosePage(self.text);
+            unsafe { bindings.FPDFText_ClosePage(self.text) };
             self.text = null_mut();
         }
         if !self.page.is_null() {
-            bindings.FPDF_ClosePage(self.page);
+            unsafe { bindings.FPDF_ClosePage(self.page) };
             self.page = null_mut();
         }
     }
+}
+
+/// Geometry per page index, filled from the file's page tree while the document is unedited and
+/// otherwise from loaded pages.
+#[derive(Debug, Default)]
+pub(crate) struct GeometryCache {
+    pub pages: Vec<Option<PageGeometry>>,
+    /// The page tree was read, or edits mean it no longer describes the document.
+    pub file_done: bool,
 }
 
 /// Bounded LRU of open pages (and their text pages); the most recently used entry is last.

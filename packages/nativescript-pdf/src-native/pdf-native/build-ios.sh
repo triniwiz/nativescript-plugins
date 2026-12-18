@@ -10,6 +10,7 @@ ARCHS_IOS=(
 )
 
 CRATE_NAME=ios
+export IPHONEOS_DEPLOYMENT_TARGET="${IPHONEOS_DEPLOYMENT_TARGET:-13.0}"
 build_arch() {
     local arch=$1
     echo "Building for $arch..."

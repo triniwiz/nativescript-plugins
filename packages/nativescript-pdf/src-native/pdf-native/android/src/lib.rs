@@ -1,4 +1,5 @@
 mod document;
+mod reader;
 
 use android_logger::Config;
 use jni::objects::{
@@ -109,6 +110,7 @@ use pdf_core::{HotCache, TableCache, HOT_THINGS, JVM, TABLE};
 
 #[unsafe(no_mangle)]
 pub extern "system" fn JNI_OnLoad(vm: JavaVM, _reserved: *const c_void) -> jint {
+    let _guard = pdf_core::pdfium_guard();
     android_logger::init_once(Config::default().with_max_level(LevelFilter::Info));
 
     if let Ok(mut env) = vm.get_env() {
@@ -394,6 +396,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_Pdf_nativeInit(
     _: JNIEnv,
     _class: JClass,
 ) -> jlong {
+    let _guard = pdf_core::pdfium_guard();
     Box::into_raw(Box::new(PdfNative::new())) as jlong
 }
 
@@ -403,6 +406,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_Pdf_nativeRelease(
     _class: JClass,
     instance: jlong,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     if instance == 0 {
         return;
     }
@@ -419,6 +423,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_Pdf_nativeLoadFromPat
     path: JString,
     password: JString,
 ) -> jlong {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return 0;
@@ -448,6 +453,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_Pdf_nativeLoadFromBuf
     buffer: JByteBuffer,
     password: JString,
 ) -> jlong {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return 0;
@@ -481,6 +487,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_Pdf_nativeLoadFromByt
     bytes: JByteArray,
     password: JString,
 ) -> jlong {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance == 0 {
             return 0;
@@ -509,6 +516,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfImage_nativeReleas
     _class: JClass,
     instance: jlong,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     if instance == 0 {
         return;
     }
@@ -525,6 +533,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfImage_nativeGetWid
     _class: JClass,
     instance: jlong,
 ) -> jint {
+    let _guard = pdf_core::pdfium_guard();
     if instance == 0 {
         return 0;
     }
@@ -542,6 +551,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfImage_nativeGetHei
     _class: JClass,
     instance: jlong,
 ) -> jint {
+    let _guard = pdf_core::pdfium_guard();
     if instance == 0 {
         return 0;
     }
@@ -560,6 +570,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfImage_nativeImageB
     instance: jlong,
     image: JObject,
 ) -> jlong {
+    let _guard = pdf_core::pdfium_guard();
     let mut ret: Option<PdfImage> = None;
     unsafe {
         if instance == 0 {
@@ -589,6 +600,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfImage_nativeEncode
     instance: jlong,
     bytes: JByteArray,
 ) -> jlong {
+    let _guard = pdf_core::pdfium_guard();
     let mut ret: Option<PdfImage> = None;
     unsafe {
         if instance == 0 {
@@ -620,6 +632,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfImage_nativeEncode
     instance: jlong,
     buffer: JByteBuffer,
 ) -> jlong {
+    let _guard = pdf_core::pdfium_guard();
     let mut ret: Option<PdfImage> = None;
     unsafe {
         if instance == 0 {
@@ -657,6 +670,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfImage_nativeImage(
     width: jint,
     height: jint,
 ) -> jlong {
+    let _guard = pdf_core::pdfium_guard();
     let mut ret: Option<PdfImage> = None;
     unsafe {
         if instance == 0 {
@@ -695,6 +709,7 @@ pub extern "system" fn Java_io_github_triniwiz_plugins_pdf_PdfImage_nativeImageB
     width: jint,
     height: jint,
 ) -> jlong {
+    let _guard = pdf_core::pdfium_guard();
     let mut ret: Option<PdfImage> = None;
     unsafe {
         if instance == 0 {

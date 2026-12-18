@@ -1,8 +1,3 @@
-//
-//  NSCPdfDownloader.swift
-//  PdfNative
-//
-
 import Foundation
 
 /// Streams remote PDFs to a temporary file so documents can be opened from disk instead of memory.

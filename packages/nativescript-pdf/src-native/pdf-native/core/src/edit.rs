@@ -16,7 +16,6 @@ const FPDF_REMOVE_SECURITY: FPDF_DWORD = 3;
 
 pub(crate) const GOTO_MARKER_PREFIX: &str = "nsc-goto-";
 
-static PDFIUM: Pdfium = Pdfium;
 static TEMP_COUNTER: AtomicU32 = AtomicU32::new(0);
 
 #[derive(Debug, Clone)]
@@ -85,9 +84,8 @@ unsafe extern "C" fn write_block(
 }
 
 impl PdfNative {
-    /// A document with no pages, e.g. as a merge target.
     pub fn create_empty_document(&self) -> Result<PdfNativeDocument<'static>, PdfiumError> {
-        let document = PDFIUM.create_new_pdf()?;
+        let document = self.pdf.create_new_pdf()?;
         Ok(PdfNativeDocument::from_document(
             self, document, None, None, false,
         ))
@@ -122,7 +120,7 @@ impl<'a> PdfNativeDocument<'a> {
         let index = self.page_index_checked(index)?;
         self.invalidate_page(index as PdfPageIndex);
         let (bindings, document) = self.raw();
-        let page = bindings.FPDF_LoadPage(document, index);
+        let page = unsafe { bindings.FPDF_LoadPage(document, index) };
         if page.is_null() {
             return Err(PdfiumError::PdfiumLibraryInternalError(
                 PdfiumInternalError::PageError,
@@ -130,7 +128,7 @@ impl<'a> PdfNativeDocument<'a> {
         }
         let geometry = PageGeometry::load(bindings, page);
         let result = f(bindings, page, &geometry);
-        bindings.FPDF_ClosePage(page);
+        unsafe { bindings.FPDF_ClosePage(page) };
         result
     }
 
@@ -143,12 +141,13 @@ impl<'a> PdfNativeDocument<'a> {
         height: f32,
     ) -> Result<(), PdfiumError> {
         let index = index.min(self.page_count());
+        self.close_edit_page();
         let (bindings, document) = self.raw();
-        let page = bindings.FPDFPage_New(document, index as c_int, width as f64, height as f64);
+        let page = unsafe { bindings.FPDFPage_New(document, index as c_int, width as f64, height as f64) };
         if page.is_null() {
             return Err(pdfium_failure());
         }
-        bindings.FPDF_ClosePage(page);
+        unsafe { bindings.FPDF_ClosePage(page) };
         self.after_structure_change();
         self.data.get_mut().current_page = index as PdfPageIndex;
         Ok(())
@@ -156,8 +155,9 @@ impl<'a> PdfNativeDocument<'a> {
 
     pub fn remove_page(&mut self, index: u32) -> Result<(), PdfiumError> {
         let index = self.page_index_checked(index)?;
+        self.close_edit_page();
         let (bindings, document) = self.raw();
-        bindings.FPDFPage_Delete(document, index);
+        unsafe { bindings.FPDFPage_Delete(document, index) };
         self.after_structure_change();
         Ok(())
     }
@@ -166,9 +166,10 @@ impl<'a> PdfNativeDocument<'a> {
     pub fn remove_pages(&mut self, start: u32, count: u32) -> Result<(), PdfiumError> {
         self.page_index_checked(start)?;
         let end = start.saturating_add(count).min(self.page_count());
+        self.close_edit_page();
         let (bindings, document) = self.raw();
         for index in (start..end).rev() {
-            bindings.FPDFPage_Delete(document, index as c_int);
+            unsafe { bindings.FPDFPage_Delete(document, index as c_int) };
         }
         self.after_structure_change();
         Ok(())
@@ -179,8 +180,9 @@ impl<'a> PdfNativeDocument<'a> {
         index: u32,
         rotation: PdfNativePageRotation,
     ) -> Result<(), PdfiumError> {
+        self.invalidate_geometry();
         self.with_raw_page_mut(index, |bindings, page, _| {
-            bindings.FPDFPage_SetRotation(page, rotation as c_int);
+            unsafe { bindings.FPDFPage_SetRotation(page, rotation as c_int) };
             Ok(())
         })
     }
@@ -198,13 +200,14 @@ impl<'a> PdfNativeDocument<'a> {
             return Err(PdfiumError::PageIndexOutOfBounds);
         }
         let raw: Vec<c_int> = indices.iter().map(|&i| i as c_int).collect();
+        self.close_edit_page();
         let (bindings, document) = self.raw();
-        let ok = bindings.is_true(bindings.FPDF_MovePages(
+        let ok = bindings.is_true(unsafe { bindings.FPDF_MovePages(
             document,
             raw.as_ptr(),
             raw.len() as c_ulong,
             destination as c_int,
-        ));
+        ) });
         self.after_structure_change();
         if ok { Ok(()) } else { Err(pdfium_failure()) }
     }
@@ -245,19 +248,21 @@ impl<'a> PdfNativeDocument<'a> {
             None => None,
         };
         let insert_at = insert_at.min(self.page_count());
+        self.close_edit_page();
+        source.commit_edits(None);
         let (bindings, document) = self.raw();
         let (_, source_document) = source.raw();
         let (ptr, len) = match raw.as_ref() {
             Some(raw) => (raw.as_ptr(), raw.len() as c_ulong),
             None => (std::ptr::null(), 0),
         };
-        let ok = bindings.is_true(bindings.FPDF_ImportPagesByIndex(
+        let ok = bindings.is_true(unsafe { bindings.FPDF_ImportPagesByIndex(
             document,
             source_document,
             ptr,
             len,
             insert_at as c_int,
-        ));
+        ) });
         self.after_structure_change();
         if ok { Ok(()) } else { Err(pdfium_failure()) }
     }
@@ -285,10 +290,11 @@ impl<'a> PdfNativeDocument<'a> {
     /// A new document holding copies of `pages`, in that order.
     pub fn extract_pages(&self, pages: &[u32]) -> Result<PdfNativeDocument<'static>, PdfiumError> {
         let mut target = self.pdf_.create_empty_document()?;
+        self.commit_edits(None);
         target.import_pages(self, Some(pages), 0)?;
         let (bindings, document) = self.raw();
         let (_, target_document) = target.raw();
-        bindings.FPDF_CopyViewerPreferences(target_document, document);
+        unsafe { bindings.FPDF_CopyViewerPreferences(target_document, document) };
         Ok(target)
     }
 
@@ -312,16 +318,16 @@ impl<'a> PdfNativeDocument<'a> {
         configure: impl FnOnce(&dyn PdfiumLibraryBindings, FPDF_ANNOTATION) -> bool,
     ) -> Result<(), PdfiumError> {
         self.with_raw_page_mut(index, |bindings, page, geometry| {
-            let annotation = bindings.FPDFPage_CreateAnnot(page, FPDF_ANNOT_LINK);
+            let annotation = unsafe { bindings.FPDFPage_CreateAnnot(page, FPDF_ANNOT_LINK) };
             if annotation.is_null() {
                 return Err(pdfium_failure());
             }
             let page_rect = geometry.rect_to_page(rect);
-            let ok = bindings.is_true(bindings.FPDFAnnot_SetRect(annotation, &page_rect))
-                && bindings.is_true(bindings.FPDFAnnot_SetBorder(annotation, 0., 0., 0.))
-                && bindings.is_true(bindings.FPDFAnnot_SetFlags(annotation, FPDF_ANNOT_FLAG_PRINT))
+            let ok = bindings.is_true(unsafe { bindings.FPDFAnnot_SetRect(annotation, &page_rect) })
+                && bindings.is_true(unsafe { bindings.FPDFAnnot_SetBorder(annotation, 0., 0., 0.) })
+                && bindings.is_true(unsafe { bindings.FPDFAnnot_SetFlags(annotation, FPDF_ANNOT_FLAG_PRINT) })
                 && configure(bindings, annotation);
-            bindings.FPDFPage_CloseAnnot(annotation);
+            unsafe { bindings.FPDFPage_CloseAnnot(annotation) };
             if ok { Ok(()) } else { Err(pdfium_failure()) }
         })
     }
@@ -334,7 +340,7 @@ impl<'a> PdfNativeDocument<'a> {
         uri: &str,
     ) -> Result<(), PdfiumError> {
         self.create_link_annotation(index, rect, |bindings, annotation| {
-            bindings.is_true(bindings.FPDFAnnot_SetURI(annotation, uri))
+            bindings.is_true(unsafe { bindings.FPDFAnnot_SetURI(annotation, uri) })
         })
     }
 
@@ -351,7 +357,7 @@ impl<'a> PdfNativeDocument<'a> {
         }
         let marker = format!("{GOTO_MARKER_PREFIX}{}", self.pending.next_link_id);
         self.create_link_annotation(index, rect, |bindings, annotation| {
-            bindings.is_true(bindings.FPDFAnnot_SetStringValue_str(annotation, "NM", &marker))
+            bindings.is_true(unsafe { bindings.FPDFAnnot_SetStringValue_str(annotation, "NM", &marker) })
         })?;
         self.pending.next_link_id += 1;
         self.pending.goto_links.push(PendingGoTo {
@@ -404,6 +410,7 @@ impl<'a> PdfNativeDocument<'a> {
         writer: &mut dyn Write,
         options: &PdfNativeSaveOptions,
     ) -> Result<(), PdfiumError> {
+        self.commit_edits(None);
         let flags = if options.encryption.is_some() || options.remove_security {
             FPDF_REMOVE_SECURITY
         } else if options.incremental && self.loaded {
@@ -422,8 +429,8 @@ impl<'a> PdfNativeDocument<'a> {
         let (bindings, document) = self.raw();
         let target = &mut file_write as *mut FileWrite as *mut FPDF_FILEWRITE;
         let ok = match options.version {
-            Some(version) => bindings.FPDF_SaveWithVersion(document, target, flags, version),
-            None => bindings.FPDF_SaveAsCopy(document, target, flags),
+            Some(version) => unsafe { bindings.FPDF_SaveWithVersion(document, target, flags, version) },
+            None => unsafe { bindings.FPDF_SaveAsCopy(document, target, flags) },
         };
         if let Some(error) = file_write.error.take() {
             return Err(PdfiumError::IoError(error));

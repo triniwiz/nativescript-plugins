@@ -548,3 +548,65 @@ fn background_search_interleaves_with_rendering() {
     let _g = pdfium_guard();
     drop(doc);
 }
+
+#[test]
+fn streamed_document_searches_renders_and_saves_across_threads() {
+    struct Shared<'a>(pdf_core::document::PdfNativeDocument<'a>);
+    unsafe impl Sync for Shared<'_> {}
+
+    let path = temp_path("streamed-threads.pdf");
+    std::fs::write(&path, large_fixture(300, 64)).unwrap();
+    let doc = Shared({
+        let _g = pdfium_guard();
+        pdf().load_from_path(path.to_str().unwrap(), None).unwrap()
+    });
+    let query = PdfNativeSearchQuery::new("needle", Default::default()).unwrap();
+    let started = std::time::Instant::now();
+
+    std::thread::scope(|scope| {
+        let doc = &doc;
+        let search = scope.spawn(|| doc.0.search(&query, 0, None, |_| true));
+        let saver = scope.spawn(|| {
+            let mut sizes = Vec::new();
+            for _ in 0..3 {
+                let _g = pdfium_guard();
+                sizes.push(doc.0.save(&Default::default()).unwrap().len());
+            }
+            sizes
+        });
+        let mut tile = vec![0u8; 64 * 64 * 4];
+        for page in 0..60 {
+            let _g = pdfium_guard();
+            doc.0
+                .render_tile(page % 300, 1., 0, 0, 64, 64, 256, &Default::default(), &mut tile)
+                .unwrap();
+        }
+        assert_eq!(search.join().unwrap().total_matches, 30);
+        assert!(saver.join().unwrap().iter().all(|&n| n > 10_000));
+    });
+    assert!(started.elapsed() < std::time::Duration::from_secs(30));
+    let _g = pdfium_guard();
+    drop(doc);
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn annotations_and_forms_render_independently() {
+    let _g = pdfium_guard();
+    let doc = pdf().load_from_vec(form_fixture(), None).unwrap();
+    let (width, height) = (612u32, 792u32);
+    let stride = width as usize * 4;
+    let mut buffer = vec![0u8; stride * height as usize];
+    let mut render = |annotations: bool, forms: bool| {
+        let options = PdfNativeRenderOptions { annotations, forms, ..PdfNativeRenderOptions::default() };
+        doc.render_tile(0, 1., 0, 0, width, height, stride, &options, &mut buffer).unwrap();
+        (pixel(&buffer, stride, 200, 167), pixel(&buffer, stride, 150, 342))
+    };
+    let white = [255, 255, 255, 255];
+    let green = [0, 255, 0, 255];
+    let blue = [0, 0, 255, 255];
+    assert_eq!(render(false, false), (white, white));
+    assert_eq!(render(true, false), (white, blue));
+    assert_eq!(render(false, true), (green, white));
+    assert_eq!(render(true, true), (green, blue));
+}

@@ -1,8 +1,3 @@
-//
-//  NSCPdfPreviewRenderer.swift
-//  PdfNative
-//
-
 import UIKit
 
 /// Renders low-resolution whole-page previews shown while full-resolution tiles are pending.
@@ -21,6 +16,8 @@ final class NSCPdfPreviewRenderer {
   private var wanted: Range<Int> = 0..<0
   private var generation = 0
   private var fastScrolling = false
+  private var annotations = true
+  private var forms = true
   private weak var document: NSCPdfDocument?
 
   init() {
@@ -37,6 +34,25 @@ final class NSCPdfPreviewRenderer {
     }
   }
 
+  /// Annotation and form flags for previews and tiles; changing them drops cached previews.
+  var renderFlags: (annotations: Bool, forms: Bool) {
+    lock.lock(); defer { lock.unlock() }
+    return (annotations, forms)
+  }
+
+  func setRenderFlags(annotations: Bool, forms: Bool) {
+    lock.lock()
+    let changed = annotations != self.annotations || forms != self.forms
+    self.annotations = annotations
+    self.forms = forms
+    if changed {
+      generation &+= 1
+      pending.removeAll()
+    }
+    lock.unlock()
+    if changed { cache.removeAllObjects() }
+  }
+
   func reset(document: NSCPdfDocument?) {
     lock.lock()
     generation &+= 1
@@ -45,6 +61,18 @@ final class NSCPdfPreviewRenderer {
     self.document = document
     lock.unlock()
     cache.removeAllObjects()
+  }
+
+  static func render(_ document: NSCPdfDocument, page: Int, size: CGSize, pdfWidth: CGFloat, annotations: Bool, forms: Bool) -> CGImage? {
+    let width = max(1, Int(size.width.rounded()))
+    let height = max(1, Int(size.height.rounded()))
+    let length = width * height * 4
+    guard let buffer = malloc(length) else { return nil }
+    guard document.renderTile(page, scale: size.width / pdfWidth, originX: 0, originY: 0, width: width, height: height, stride: width * 4, buffer: buffer, length: length, annotations: annotations, forms: forms) else {
+      free(buffer)
+      return nil
+    }
+    return NSCPdfDocument.makeImage(buffer, width: width, height: height, release: { free($0) })
   }
 
   func setWanted(_ range: Range<Int>) {
@@ -71,6 +99,8 @@ final class NSCPdfPreviewRenderer {
       guard let self = self else { return }
       self.lock.lock()
       let document = self.document
+      let annotations = self.annotations
+      let forms = self.forms
       let current = gen == self.generation
       if !current || !self.wanted.contains(page) || document == nil {
         if current { self.pending.remove(page) }
@@ -79,15 +109,7 @@ final class NSCPdfPreviewRenderer {
       }
       self.lock.unlock()
 
-      let image = document?.renderTileWithViewportOffset(
-        Int32(page),
-        viewportWidth: size.width,
-        viewportHeight: size.height,
-        scale: size.width / pdfWidth,
-        x: 0, y: 0,
-        width: size.width,
-        height: size.height
-      )
+      let image = document.flatMap { NSCPdfPreviewRenderer.render($0, page: page, size: size, pdfWidth: pdfWidth, annotations: annotations, forms: forms) }
 
       self.lock.lock()
       let valid = gen == self.generation

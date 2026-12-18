@@ -273,3 +273,22 @@ pub fn pixel(buffer: &[u8], stride: usize, x: usize, y: usize) -> [u8; 4] {
     let i = y * stride + x * 4;
     [buffer[i], buffer[i + 1], buffer[i + 2], buffer[i + 3]]
 }
+
+/// One 612x792 page with a text field widget whose appearance fills [100 600 300 650] green and
+/// a square annotation filling [100 400 200 500] blue.
+pub fn form_fixture() -> Vec<u8> {
+    let mut pdf = RawPdf::default();
+    let catalog = pdf.reserve();
+    let pages = pdf.reserve();
+    let page = pdf.reserve();
+    let widget = pdf.reserve();
+    let widget_ap = pdf.add_stream("/Type /XObject /Subtype /Form /BBox [0 0 200 50]", b"0 1 0 rg 0 0 200 50 re f");
+    let square_ap = pdf.add_stream("/Type /XObject /Subtype /Form /BBox [0 0 100 100]", b"0 0 1 rg 0 0 100 100 re f");
+    let square = pdf.add(format!("<< /Type /Annot /Subtype /Square /Rect [100 400 200 500] /F 4 /AP << /N {square_ap} 0 R >> >>"));
+    let contents = pdf.add_stream("", b"");
+    pdf.set(catalog, format!("<< /Type /Catalog /Pages {pages} 0 R /AcroForm << /Fields [{widget} 0 R] >> >>"));
+    pdf.set(pages, format!("<< /Type /Pages /Kids [{page} 0 R] /Count 1 >>"));
+    pdf.set(page, format!("<< /Type /Page /Parent {pages} 0 R /MediaBox [0 0 612 792] /Annots [{widget} 0 R {square} 0 R] /Contents {contents} 0 R >>"));
+    pdf.set(widget, format!("<< /Type /Annot /Subtype /Widget /FT /Tx /T (name) /V (x) /Rect [100 600 300 650] /F 4 /P {page} 0 R /AP << /N {widget_ap} 0 R >> /DA (/Helv 12 Tf 0 g) >>"));
+    pdf.finish(catalog, None)
+}

@@ -25,6 +25,7 @@ pub extern "C" fn pdf_native_document_init(
     instance: *mut CPdfNative,
     config: *const PdfNativeDocumentConfig,
 ) -> *mut CPdfNativeDocument {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() {
             return 0 as _;
@@ -46,6 +47,7 @@ pub extern "C" fn pdf_native_document_init(
 
 #[unsafe(no_mangle)]
 pub extern "C" fn pdf_native_document_release(instance: *mut CPdfNativeDocument) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() {
             return;
@@ -60,6 +62,7 @@ pub extern "C" fn pdf_native_document_save_to_file(
     instance: *mut CPdfNativeDocument,
     file: *const c_char,
 ) -> *const c_char {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() {
             return CString::new("Invalid document").unwrap().into_raw();
@@ -82,6 +85,7 @@ pub extern "C" fn pdf_native_document_save_to_file(
 
 #[unsafe(no_mangle)]
 pub extern "C" fn pdf_native_document_count(instance: *mut CPdfNativeDocument) -> c_int {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() {
             return 0;
@@ -97,6 +101,7 @@ pub extern "C" fn pdf_native_document_page_info(
     buffer: *mut u8,
     size: usize,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() {
             return;
@@ -150,6 +155,7 @@ pub extern "C" fn pdf_native_document_page_info(
 
 #[unsafe(no_mangle)]
 pub extern "C" fn pdf_native_document_width(instance: *mut CPdfNativeDocument) -> f32 {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() {
             return 0.;
@@ -161,6 +167,7 @@ pub extern "C" fn pdf_native_document_width(instance: *mut CPdfNativeDocument) -
 
 #[unsafe(no_mangle)]
 pub extern "C" fn pdf_native_document_height(instance: *mut CPdfNativeDocument) -> f32 {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() {
             return 0.;
@@ -172,6 +179,7 @@ pub extern "C" fn pdf_native_document_height(instance: *mut CPdfNativeDocument) 
 
 #[unsafe(no_mangle)]
 pub extern "C" fn pdf_native_document_current_page(instance: *mut CPdfNativeDocument) -> c_uint {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() {
             return 0;
@@ -187,6 +195,7 @@ pub extern "C" fn pdf_native_document_set_font(
     font_style: *const c_char,
     font_weight: *const c_char,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null()
             || font_name.is_null()
@@ -221,6 +230,7 @@ pub extern "C" fn pdf_native_document_add_font(
     is_ttf: bool,
     is_cid_font: bool,
 ) -> bool {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null()
             || path.is_null()
@@ -262,6 +272,7 @@ pub extern "C" fn pdf_native_document_add_font_with_bytes(
     is_ttf: bool,
     is_cid_font: bool,
 ) -> bool {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null()
             || bytes.is_null()
@@ -297,6 +308,7 @@ pub extern "C" fn pdf_native_document_add_page(
     size: PdfNativePaperSize,
     orientation: PdfNativeOrientation,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() {
             return;
@@ -314,6 +326,7 @@ pub extern "C" fn pdf_native_document_circle(
     r: f32,
     style: PdfNativeStyle,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() {
             return;
@@ -332,6 +345,7 @@ pub extern "C" fn pdf_native_document_ellipse(
     ry: f32,
     style: PdfNativeStyle,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() {
             return;
@@ -350,6 +364,7 @@ pub extern "C" fn pdf_native_document_rect(
     height: f32,
     style: PdfNativeStyle,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() {
             return;
@@ -370,6 +385,7 @@ pub extern "C" fn pdf_native_document_rounded_rect(
     ry: f32,
     style: PdfNativeStyle,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() {
             return;
@@ -384,6 +400,7 @@ pub extern "C" fn pdf_native_document_delete_page(
     instance: *mut CPdfNativeDocument,
     index: c_uint,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() {
             return;
@@ -395,6 +412,7 @@ pub extern "C" fn pdf_native_document_delete_page(
 
 #[unsafe(no_mangle)]
 pub extern "C" fn pdf_native_document_set_page(instance: *mut CPdfNativeDocument, index: c_uint) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() {
             return;
@@ -406,6 +424,7 @@ pub extern "C" fn pdf_native_document_set_page(instance: *mut CPdfNativeDocument
 
 #[unsafe(no_mangle)]
 pub extern "C" fn pdf_native_document_set_font_size(instance: *mut CPdfNativeDocument, size: f32) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() {
             return;
@@ -417,6 +436,7 @@ pub extern "C" fn pdf_native_document_set_font_size(instance: *mut CPdfNativeDoc
 
 #[unsafe(no_mangle)]
 pub extern "C" fn pdf_native_document_get_font_size(instance: *mut CPdfNativeDocument) -> f32 {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() {
             return 0.;
@@ -434,6 +454,7 @@ pub extern "C" fn pdf_native_document_set_font_color(
     b: i32,
     a: i32,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() {
             return;
@@ -453,6 +474,7 @@ pub extern "C" fn pdf_native_document_set_draw_color(
     b: i32,
     a: i32,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() {
             return;
@@ -472,6 +494,7 @@ pub extern "C" fn pdf_native_document_set_fill_color(
     b: i32,
     a: i32,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() {
             return;
@@ -488,6 +511,7 @@ pub extern "C" fn pdf_native_document_set_line_width(
     instance: *mut CPdfNativeDocument,
     width: f32,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() {
             return;
@@ -499,6 +523,7 @@ pub extern "C" fn pdf_native_document_set_line_width(
 
 #[unsafe(no_mangle)]
 pub extern "C" fn pdf_native_document_get_line_width(instance: *mut CPdfNativeDocument) -> f32 {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() {
             return 0.;
@@ -516,6 +541,7 @@ pub extern "C" fn pdf_native_document_add_text(
     y: f32,
     options: *const PdfNativeTextOptions,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() || text.is_null() {
             return;
@@ -547,6 +573,7 @@ pub extern "C" fn pdf_native_document_add_text_matrix(
     e: f32,
     f: f32,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() || text.is_null() {
             return;
@@ -576,6 +603,7 @@ pub extern "C" fn pdf_native_document_add_image(
     width: i32,
     height: i32,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() || image_data.is_null() {
             return;
@@ -597,6 +625,7 @@ pub extern "C" fn pdf_native_document_add_image_pdf(
     width: i32,
     height: i32,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() || image.is_null() {
             return;
@@ -621,6 +650,7 @@ pub extern "C" fn pdf_native_document_add_raw_image(
     width: i32,
     height: i32,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() || image_data.is_null() {
             return;
@@ -650,6 +680,7 @@ pub extern "C" fn pdf_native_document_table(
     instance: *mut CPdfNativeDocument,
     config: *const CPdfTable,
 ) -> i64 {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() || config.is_null() {
             return make(-1.0, -1.0);
@@ -679,6 +710,7 @@ pub extern "C" fn pdf_native_document_render_into_buffer(
     width: c_uint,
     height: c_uint,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() || buffer.is_null() {
             return;
@@ -709,6 +741,7 @@ pub extern "C" fn pdf_native_document_render_into_buffer_with_scale(
     buffer: *mut u8,
     buffer_size: usize,
 ) {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() || buffer.is_null() {
             return;
@@ -740,6 +773,7 @@ pub extern "C" fn pdf_native_document_render_to_buffer(
     flip_vertical: bool,
     flip_horizontal: bool,
 ) -> *mut CPdfNativeRenderInfo {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() {
             return 0 as _;
@@ -785,6 +819,7 @@ pub extern "C" fn pdf_native_document_render_to_buffer_with_scale(
     flip_vertical: bool,
     flip_horizontal: bool,
 ) -> *mut CPdfNativeRenderInfo {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() {
             return 0 as _;
@@ -830,6 +865,7 @@ pub extern "C" fn pdf_native_document_render_to_buffers(
     flip_vertical: bool,
     flip_horizontal: bool,
 ) -> *mut c_void {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() || indices.is_null() || indices_size == 0 {
             return 0 as _;
@@ -877,6 +913,7 @@ pub extern "C" fn pdf_native_document_render_to_buffers_with_scale(
     flip_vertical: bool,
     flip_horizontal: bool,
 ) -> *mut c_void {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() || indices.is_null() || indices_size == 0 {
             return 0 as _;
@@ -925,6 +962,7 @@ pub extern "C" fn pdf_native_document_render_to_buffer_with_scale_and_tile(
     row: c_uint,
     column: c_uint,
 ) -> *mut CPdfNativeRenderInfo {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() {
             return 0 as _;
@@ -969,6 +1007,7 @@ pub extern "C" fn pdf_native_document_render_to_buffer_with_viewport_offset_and_
     width: f32,
     height: f32,
 ) -> *mut CPdfNativeRenderInfo {
+    let _guard = pdf_core::pdfium_guard();
     unsafe {
         if instance.is_null() {
             return 0 as _;
@@ -1017,6 +1056,7 @@ pub struct CPdfNativeImage(PdfImage);
 
 #[unsafe(no_mangle)]
 pub extern "C" fn pdf_native_image_get_width(instance: *mut CPdfNativeImage) -> u32 {
+    let _guard = pdf_core::pdfium_guard();
     if instance.is_null() {
         return 0;
     }
@@ -1030,6 +1070,7 @@ pub extern "C" fn pdf_native_image_get_width(instance: *mut CPdfNativeImage) -> 
 
 #[unsafe(no_mangle)]
 pub extern "C" fn pdf_native_image_get_height(instance: *mut CPdfNativeImage) -> u32 {
+    let _guard = pdf_core::pdfium_guard();
     if instance.is_null() {
         return 0;
     }
@@ -1042,6 +1083,7 @@ pub extern "C" fn pdf_native_image_get_height(instance: *mut CPdfNativeImage) ->
 
 #[unsafe(no_mangle)]
 pub extern "C" fn pdf_native_image_release(instance: *mut CPdfNativeImage) {
+    let _guard = pdf_core::pdfium_guard();
     if instance.is_null() {
         return;
     }
@@ -1059,6 +1101,7 @@ pub extern "C" fn pdf_native_image_from_data(
     width: u32,
     height: u32,
 ) -> *mut CPdfNativeImage {
+    let _guard = pdf_core::pdfium_guard();
     let mut ret: Option<CPdfNativeImage> = None;
     unsafe {
         if instance.is_null() {
@@ -1085,6 +1128,7 @@ pub extern "C" fn pdf_native_image_from_encoded_data(
     image: *const u8,
     size: usize,
 ) -> *mut CPdfNativeImage {
+    let _guard = pdf_core::pdfium_guard();
     let mut ret: Option<CPdfNativeImage> = None;
 
     unsafe {

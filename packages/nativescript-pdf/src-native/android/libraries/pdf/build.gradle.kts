@@ -37,8 +37,6 @@ android {
 cargo {
   module = "../../../pdf-native"
   libname = "pdfnative"
-//  targets = listOf("arm64")
-//  targets = listOf("arm64", "x86")
   targets = listOf("arm", "arm64", "x86", "x86_64")
   apiLevels = mapOf(
     "arm" to 21,
@@ -46,7 +44,7 @@ cargo {
     "x86" to 21,
     "x86_64" to 21
   )
-  profile = "debug"
+  profile = "release"
   verbose = true
 
   exec = { spec, toolchain ->

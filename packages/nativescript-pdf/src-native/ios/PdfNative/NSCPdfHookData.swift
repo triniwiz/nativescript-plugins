@@ -1,5 +1,5 @@
 //
-//  NSCPdfCellRenderInfo.swift
+//  NSCPdfHookData.swift
 //  PdfNative
 //
 //  Created by Osei Fortune on 11/09/2025.
@@ -109,16 +109,10 @@ public class NSCPdfCellHookData: NSCPdfHookData {
       if(data.pointee.content == nil){
         return ""
       }
-      let content = pdf_native_cell_render_info_get_content(data)
-      if(content == nil){
+      guard let content = pdf_native_cell_render_info_get_content(data) else {
         return ""
       }
-      return CFStringCreateWithCStringNoCopy(
-          kCFAllocatorDefault,
-          content,
-          CFStringBuiltInEncodings.UTF8.rawValue,
-          kCFAllocatorNull
-      ) as String
+      return String(cString: content)
     }
   }
   

@@ -1,6 +1,20 @@
-import { Observable, EventData, Page, ImageSource } from '@nativescript/core';
+import { EventData, ImageSource, ItemEventData, knownFolders, ObservableArray, Page, path } from '@nativescript/core';
 import { DemoSharedNativescriptPdf } from '@demo/shared';
-import { PDFDocument, IPDFDocument, TextOptions, PDFView, StyleDef, PdfImage, PDFViewLoadProgressEventData, PDFViewPageChangedEventData, PDFViewZoomChangedEventData } from '@triniwiz/nativescript-pdf';
+import { PDFDocument, TextOptions, PDFView, StyleDef, PdfImage, PDFOutlineItem, PDFViewLinkTapEventData, PDFViewLoadProgressEventData, PDFViewPageChangedEventData, PDFViewSearchFinishedEventData, PDFViewSearchMatchChangedEventData, PDFViewSearchProgressEventData, PDFViewSelectionChangedEventData, PDFViewZoomChangedEventData } from '@triniwiz/nativescript-pdf';
+
+interface OutlineRow {
+	label: string;
+	item: PDFOutlineItem;
+}
+
+interface ThumbnailRow {
+	page: number;
+	image: ImageSource;
+}
+
+function documentsFile(name: string): string {
+	return path.join(knownFolders.documents().path, name);
+}
 
 export function navigatingTo(args: EventData) {
 	const page = <Page>args.object;
@@ -14,7 +28,27 @@ export class DemoModel extends DemoSharedNativescriptPdf {
 	base64Image: string;
 	status = '';
 	pdfView: PDFView;
+	query = '';
+	searchCount = '';
+	linkLog = 'Tap a link to log it here';
+	selection = 'Long-press text to select it';
+	outline = new ObservableArray<OutlineRow>();
+	outlineVisible = false;
+	thumbnails = new ObservableArray<ThumbnailRow>();
+	zoomEnabled = true;
+	doubleTapZoomEnabled = true;
+	scrollEnabled = true;
+	linksEnabled = true;
+	textSelectionEnabled = true;
+	copyEnabled = true;
+	searchHighlightsEnabled = true;
+	annotationsEnabled = true;
+	formsEnabled = true;
+	readOnly = false;
 	private loadStarted = 0;
+	private searchStarted = 0;
+	private localIndex = 0;
+	private outputIndex = 0;
 
 	private setStatus(value: string) {
 		this.set('status', value);
@@ -26,6 +60,13 @@ export class DemoModel extends DemoSharedNativescriptPdf {
 		}
 		this.pdfView = args.object as never as PDFView;
 		this.showTable();
+	}
+
+	onReadOnlyChange(args: EventData) {
+		const readOnly = (args.object as never as { checked: boolean }).checked;
+		if (this.pdfView) {
+			this.pdfView.documentOptions = { readOnly };
+		}
 	}
 
 	showTable() {
@@ -127,11 +168,249 @@ export class DemoModel extends DemoSharedNativescriptPdf {
 		const elapsed = this.loadStarted ? ` in ${Date.now() - this.loadStarted} ms` : '';
 		this.loadStarted = 0;
 		this.setStatus(`${view?.pageCount ?? 0} pages loaded${elapsed}`);
+		this.set('searchCount', '');
+		this.thumbnails.splice(0);
+		this.outline.splice(0);
+		this.set('outlineVisible', false);
+	}
+
+	/** Cycles through PDFs copied into the app's documents folder (e.g. large test fixtures). */
+	loadLocalFile() {
+		const folder = knownFolders.documents();
+		folder.getEntities().then((entities) => {
+			const files = entities.filter((entity) => entity.name.toLowerCase().endsWith('.pdf')).map((entity) => entity.path);
+			if (!files.length) {
+				this.setStatus('No PDFs in the documents folder');
+				return;
+			}
+			const file = files[this.localIndex++ % files.length];
+			this.loadStarted = Date.now();
+			this.setStatus(`Opening ${file.split('/').pop()}…`);
+			this.pdfView.src = file;
+		});
+	}
+
+	search() {
+		const view = this.pdfView;
+		if (!view) {
+			return;
+		}
+		if (!this.query) {
+			view.clearSearch();
+			this.set('searchCount', '');
+			return;
+		}
+		this.searchStarted = Date.now();
+		view.search(this.query);
+	}
+
+	nextMatch() {
+		this.pdfView?.nextMatch();
+	}
+
+	previousMatch() {
+		this.pdfView?.previousMatch();
+	}
+
+	private updateSearchCount(total: number, searching: boolean) {
+		const index = this.pdfView?.searchMatchIndex ?? -1;
+		this.set('searchCount', total ? `${index + 1}/${total}${searching ? '…' : ''}` : searching ? '…' : '0');
+	}
+
+	onSearchProgress(args: PDFViewSearchProgressEventData) {
+		this.updateSearchCount(args.matchCount, true);
+	}
+
+	onSearchFinished(args: PDFViewSearchFinishedEventData) {
+		this.updateSearchCount(args.matchCount, false);
+		if (!args.cancelled) {
+			this.setStatus(`"${args.query}": ${args.matchCount} matches in ${Date.now() - this.searchStarted} ms`);
+		}
+	}
+
+	onSearchMatchChanged(args: PDFViewSearchMatchChangedEventData) {
+		this.updateSearchCount(this.pdfView?.searchMatches.length ?? 0, false);
+	}
+
+	onLinkTap(args: PDFViewLinkTapEventData) {
+		const link = args.link;
+		const target = link.url ?? `page ${link.destination?.page}`;
+		this.set('linkLog', `Link on page ${link.page} → ${target}`);
+	}
+
+	onSelectionChanged(args: PDFViewSelectionChangedEventData) {
+		this.set('selection', args.text ? `Page ${args.page}: "${args.text}"` : 'Long-press text to select it');
+	}
+
+	clearSelection() {
+		this.pdfView?.clearSelection();
+	}
+
+	toggleOutline() {
+		const view = this.pdfView;
+		if (!view) {
+			return;
+		}
+		if (!this.outlineVisible) {
+			const rows: OutlineRow[] = [];
+			const visit = (items: PDFOutlineItem[], depth: number) => {
+				for (const item of items) {
+					rows.push({ label: `${'    '.repeat(depth)}${item.title}`, item });
+					if (item.children) {
+						visit(item.children, depth + 1);
+					}
+				}
+			};
+			visit(view.getOutline(), 0);
+			this.outline.splice(0, this.outline.length, ...rows);
+			if (!rows.length) {
+				this.setStatus('This document has no outline');
+				return;
+			}
+		}
+		this.set('outlineVisible', !this.outlineVisible);
+	}
+
+	onOutlineTap = (args: ItemEventData) => {
+		const row = this.outline.getItem(args.index);
+		if (row?.item.destination) {
+			this.pdfView.goTo(row.item.destination);
+		}
+		this.set('outlineVisible', false);
+	};
+
+	async loadThumbnails() {
+		const view = this.pdfView;
+		if (!view?.pageCount) {
+			return;
+		}
+		const first = Math.max(1, view.currentPage);
+		const last = Math.min(view.pageCount, first + 11);
+		const rows: ThumbnailRow[] = [];
+		for (let page = first; page <= last; page++) {
+			rows.push({ page, image: await view.renderThumbnail(page, 160, 192) });
+		}
+		this.thumbnails.splice(0, this.thumbnails.length, ...rows);
+	}
+
+	onThumbnailTap = (args: EventData) => {
+		const row = (args.object as any).bindingContext as ThumbnailRow;
+		if (row) {
+			this.pdfView.goToPage(row.page);
+		}
+	};
+
+	private sample(name: string, pages: number, title: string): string {
+		const file = documentsFile(name);
+		const document = new PDFDocument();
+		document.setFontSize(28);
+		for (let i = 1; i <= pages; i++) {
+			if (i > 1) {
+				document.addPage();
+			}
+			document.text(`${title} · page ${i}`, 20, 30);
+			document.setFontSize(14);
+			document.text('The quick brown fox jumps over the lazy dog.', 20, 50);
+			if (i < pages) {
+				document.textWithLink('Next page', 20, 70, { page: i + 1 });
+			}
+			document.textWithLink('nativescript.org', 20, 85, { url: 'https://nativescript.org' });
+			document.setFontSize(28);
+		}
+		document.saveSync(file);
+		return file;
+	}
+
+	private async show(document: PDFDocument, message: string) {
+		const output = documentsFile(`demo-output-${this.outputIndex++ % 2}.pdf`);
+		await document.save(output);
+		document.close();
+		this.pdfView.src = '';
+		this.pdfView.src = output;
+		this.setStatus(message);
+	}
+
+	async stampAndSave() {
+		try {
+			const document = await PDFDocument.open(this.sample('stamp-source.pdf', 3, 'Original'));
+			for (let page = 1; page <= document.pageCount; page++) {
+				document.setPage(page);
+				document.setFontColor(220, 30, 30);
+				document.setFontSize(36);
+				document.text('STAMPED', 120, 150, { angle: 30 });
+			}
+			await this.show(document, `Stamped ${document.pageCount} pages and saved`);
+		} catch (error) {
+			this.setStatus(`Stamp failed: ${error}`);
+		}
+	}
+
+	async mergeFiles() {
+		try {
+			const first = await PDFDocument.open(this.sample('merge-a.pdf', 2, 'File A'));
+			const second = await PDFDocument.open(this.sample('merge-b.pdf', 3, 'File B'));
+			first.append(second);
+			second.close();
+			await this.show(first, `Merged into ${first.pageCount} pages`);
+		} catch (error) {
+			this.setStatus(`Merge failed: ${error}`);
+		}
+	}
+
+	async extractPages() {
+		try {
+			const source = await PDFDocument.open(this.sample('extract-source.pdf', 10, 'Source'));
+			const extracted = source.extractPages([2, 5, 9]);
+			source.close();
+			await this.show(extracted, `Extracted pages 2, 5 and 9 (${extracted.pageCount} pages)`);
+		} catch (error) {
+			this.setStatus(`Extract failed: ${error}`);
+		}
+	}
+
+	async encryptAndReopen() {
+		try {
+			const file = documentsFile('encrypted.pdf');
+			const document = await PDFDocument.open(this.sample('encrypt-source.pdf', 2, 'Secret'));
+			await document.save(file, { encryption: { userPassword: 'secret', ownerPassword: 'owner', permissions: ['print'] } });
+			document.close();
+			try {
+				await PDFDocument.open(file);
+			} catch (error) {
+				this.setStatus(`Without password: ${error}`);
+			}
+			const reopened = await PDFDocument.open(file, 'secret');
+			const info = `encrypted=${reopened.isEncrypted} permissions=[${reopened.permissions.join(', ')}]`;
+			this.pdfView.document = reopened;
+			this.setStatus(`Reopened with password: ${info}`);
+		} catch (error) {
+			this.setStatus(`Encrypt failed: ${error}`);
+		}
+	}
+
+	async metadataRoundTrip() {
+		try {
+			const document = await PDFDocument.open(this.sample('metadata-source.pdf', 4, 'Chapter'));
+			document.setProperties({ title: 'Demo title', author: 'Demo author', subject: 'Round trip', keywords: 'pdf, demo', creationDate: new Date() });
+			document.setOutline([
+				{ title: 'Introduction', destination: { page: 1 }, open: true, children: [{ title: 'Details', destination: { page: 2, y: 40 } }] },
+				{ title: 'Appendix', destination: { page: 4 } },
+				{ title: 'Website', url: 'https://nativescript.org' },
+			]);
+			const reopened = await PDFDocument.fromBuffer(await document.output());
+			document.close();
+			const properties = reopened.getProperties();
+			const titles = reopened.getOutline().map((item) => item.title);
+			this.pdfView.document = reopened;
+			this.setStatus(`title="${properties.title}" author="${properties.author}" created=${properties.creationDate?.toISOString()} outline=[${titles.join(', ')}]`);
+		} catch (error) {
+			this.setStatus(`Metadata failed: ${error}`);
+		}
 	}
 
 	onDocumentError(args: EventData & { error: any }) {
 		this.loadStarted = 0;
-		this.setStatus(`Error: ${args.error}`);
+		this.setStatus(`Error: ${args.error?.message ?? args.error}`);
 	}
 
 	onLoadProgress(args: PDFViewLoadProgressEventData) {
@@ -239,26 +518,20 @@ export class DemoModel extends DemoSharedNativescriptPdf {
 
 				document.addPage();
 
-				// Empty square
 				document.rect(20, 20, 10, 10);
 
-				// Filled square
 				document.rect(40, 20, 10, 10, 'F');
 
-				// Empty red square
 				document.setDrawColor(255, 0, 0);
 				document.rect(60, 20, 10, 10);
 
-				// Filled square with red borders
 				document.setDrawColor(255, 0, 0);
 				document.rect(80, 20, 10, 10, 'FD');
 
-				// Filled red square
 				document.setDrawColor(0, 0, 0);
 				document.setFillColor(255, 0, 0);
 				document.rect(100, 20, 10, 10, 'F');
 
-				// Filled red square with black borders
 				document.setDrawColor(0, 0, 0);
 				document.setFillColor(255, 0, 0);
 				document.rect(120, 20, 10, 10, 'FD');

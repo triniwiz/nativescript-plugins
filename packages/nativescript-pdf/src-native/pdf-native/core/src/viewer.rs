@@ -179,14 +179,14 @@ fn read_destination(
     if dest.is_null() {
         return None;
     }
-    let page = bindings.FPDFDest_GetDestPageIndex(document, dest);
+    let page = unsafe { bindings.FPDFDest_GetDestPageIndex(document, dest) };
     if page < 0 {
         return None;
     }
     let mut destination = PdfNativeDestination::page(page as u32);
     let (mut has_x, mut has_y, mut has_zoom) = (0, 0, 0);
     let (mut x, mut y, mut zoom) = (0f32, 0f32, 0f32);
-    if bindings.is_true(bindings.FPDFDest_GetLocationInPage(
+    if bindings.is_true(unsafe { bindings.FPDFDest_GetLocationInPage(
         dest,
         &mut has_x,
         &mut has_y,
@@ -194,14 +194,14 @@ fn read_destination(
         &mut x,
         &mut y,
         &mut zoom,
-    )) {
+    ) }) {
         destination.x = bindings.is_true(has_x).then_some(x);
         destination.y = bindings.is_true(has_y).then_some(y);
         destination.zoom = (bindings.is_true(has_zoom) && zoom > 0.).then_some(zoom);
     } else {
         let mut count: c_ulong = 0;
         let mut params = [0f32; 4];
-        match bindings.FPDFDest_GetView(dest, &mut count, params.as_mut_ptr()) {
+        match unsafe { bindings.FPDFDest_GetView(dest, &mut count, params.as_mut_ptr()) } {
             PDFDEST_VIEW_FITH | PDFDEST_VIEW_FITBH if count >= 1 => destination.y = Some(params[0]),
             PDFDEST_VIEW_FITV | PDFDEST_VIEW_FITBV if count >= 1 => destination.x = Some(params[0]),
             PDFDEST_VIEW_FITR if count >= 4 => {
@@ -222,23 +222,23 @@ fn action_target(
     if action.is_null() {
         return PdfNativeLinkTarget::Unsupported;
     }
-    match bindings.FPDFAction_GetType(action) {
+    match unsafe { bindings.FPDFAction_GetType(action) } {
         PDFACTION_GOTO => read_destination(
             bindings,
             document,
-            bindings.FPDFAction_GetDest(document, action),
+            unsafe { bindings.FPDFAction_GetDest(document, action) },
         )
         .map_or(
             PdfNativeLinkTarget::Unsupported,
             PdfNativeLinkTarget::Destination,
         ),
         PDFACTION_URI => {
-            read_byte_string(|buf, len| bindings.FPDFAction_GetURIPath(document, action, buf, len))
+            read_byte_string(|buf, len| unsafe { bindings.FPDFAction_GetURIPath(document, action, buf, len) })
                 .map_or(PdfNativeLinkTarget::Unsupported, PdfNativeLinkTarget::Uri)
         }
         PDFACTION_REMOTEGOTO | PDFACTION_LAUNCH => {
             PdfNativeLinkTarget::External(read_byte_string(|buf, len| {
-                bindings.FPDFAction_GetFilePath(action, buf, len)
+                unsafe { bindings.FPDFAction_GetFilePath(action, buf, len) }
             }))
         }
         PDFACTION_EMBEDDEDGOTO => PdfNativeLinkTarget::External(None),
@@ -254,10 +254,10 @@ fn link_target(
     match read_destination(
         bindings,
         document,
-        bindings.FPDFLink_GetDest(document, link),
+        unsafe { bindings.FPDFLink_GetDest(document, link) },
     ) {
         Some(destination) => PdfNativeLinkTarget::Destination(destination),
-        None => action_target(bindings, document, bindings.FPDFLink_GetAction(link)),
+        None => action_target(bindings, document, unsafe { bindings.FPDFLink_GetAction(link) }),
     }
 }
 
@@ -272,13 +272,13 @@ fn link_rect(
         right: 0.,
         bottom: 0.,
     };
-    bindings.FPDFLink_GetAnnotRect(link, &mut rect);
+    unsafe { bindings.FPDFLink_GetAnnotRect(link, &mut rect) };
     geometry.rect_to_view(rect.left, rect.top, rect.right, rect.bottom)
 }
 
 #[inline]
 fn is_word_char(bindings: &dyn PdfiumLibraryBindings, text: FPDF_TEXTPAGE, index: c_int) -> bool {
-    let code = bindings.FPDFText_GetUnicode(text, index);
+    let code = unsafe { bindings.FPDFText_GetUnicode(text, index) };
     char::from_u32(code).is_some_and(|c| c.is_alphanumeric() || c == '_')
 }
 
@@ -295,7 +295,7 @@ fn loose_char_box(
         bottom: 0.,
     };
     bindings
-        .is_true(bindings.FPDFText_GetLooseCharBox(text, index, &mut rect))
+        .is_true(unsafe { bindings.FPDFText_GetLooseCharBox(text, index, &mut rect) })
         .then_some(rect)
 }
 
@@ -307,19 +307,19 @@ fn collect_text_rects(
     count: c_int,
     out: &mut Vec<PdfNativeRect>,
 ) -> usize {
-    let rects = bindings.FPDFText_CountRects(text, start, count);
+    let rects = unsafe { bindings.FPDFText_CountRects(text, start, count) };
     let before = out.len();
     out.reserve(rects.max(0) as usize);
     for i in 0..rects {
         let (mut left, mut top, mut right, mut bottom) = (0f64, 0f64, 0f64, 0f64);
-        if bindings.is_true(bindings.FPDFText_GetRect(
+        if bindings.is_true(unsafe { bindings.FPDFText_GetRect(
             text,
             i,
             &mut left,
             &mut top,
             &mut right,
             &mut bottom,
-        )) {
+        ) }) {
             out.push(geometry.rect_to_view(left as f32, top as f32, right as f32, bottom as f32));
         }
     }
@@ -338,6 +338,7 @@ impl<'a> PdfNativeDocument<'a> {
         index: u32,
         f: impl FnOnce(&dyn PdfiumLibraryBindings, &mut CachedPage, &mut Vec<u16>) -> R,
     ) -> Result<R, PdfiumError> {
+        self.commit_edits(Some(index));
         let (bindings, document) = self.raw();
         self.pages
             .lock()
@@ -357,9 +358,59 @@ impl<'a> PdfNativeDocument<'a> {
         })?
     }
 
+    /// Cached per page; does not add the page to the page cache.
+    pub(crate) fn page_geometry(&self, index: u32) -> Result<PageGeometry, PdfiumError> {
+        if let Some(geometry) = self.geometry.lock().pages.get(index as usize).copied().flatten() {
+            return Ok(geometry);
+        }
+        let (bindings, document) = self.raw();
+        let geometry = self
+            .pages
+            .lock()
+            .with_page_uncached(bindings, document, index, |page, _| page.geometry)?;
+        let mut cache = self.geometry.lock();
+        let slot = index as usize;
+        if cache.pages.len() <= slot {
+            cache.pages.resize(slot + 1, None);
+        }
+        cache.pages[slot] = Some(geometry);
+        Ok(geometry)
+    }
+
+    /// Fills the geometry cache from the file's page tree in one pass; pages whose computed size
+    /// disagrees with PDFium's are left to be loaded.
+    pub(crate) fn prefetch_geometry(&self) {
+        let mut cache = self.geometry.lock();
+        if cache.file_done {
+            return;
+        }
+        cache.file_done = true;
+        let Some(boxes) = self.path_.as_deref().and_then(crate::pagetree::read_page_boxes) else {
+            return;
+        };
+        if boxes.len() != self.page_count() as usize {
+            return;
+        }
+        let known = std::mem::take(&mut cache.pages);
+        cache.pages = boxes
+            .iter()
+            .enumerate()
+            .map(|(i, raw)| {
+                if let Some(Some(geometry)) = known.get(i) {
+                    return Some(*geometry);
+                }
+                let geometry = PageGeometry::from_box(raw);
+                let size = self.page_size(i as u32)?;
+                ((size.width - geometry.width).abs() < 0.01
+                    && (size.height - geometry.height).abs() < 0.01)
+                    .then_some(geometry)
+            })
+            .collect();
+    }
+
     pub fn page_count(&self) -> u32 {
         let (bindings, document) = self.raw();
-        bindings.FPDF_GetPageCount(document).max(0) as u32
+        unsafe { bindings.FPDF_GetPageCount(document) }.max(0) as u32
     }
 
     /// View-space size (rotation applied), read without parsing page content.
@@ -370,7 +421,7 @@ impl<'a> PdfNativeDocument<'a> {
             height: 0.,
         };
         bindings
-            .is_true(bindings.FPDF_GetPageSizeByIndexF(document, index as c_int, &mut size))
+            .is_true(unsafe { bindings.FPDF_GetPageSizeByIndexF(document, index as c_int, &mut size) })
             .then_some(PdfNativeSize {
                 width: size.width,
                 height: size.height,
@@ -388,27 +439,80 @@ impl<'a> PdfNativeDocument<'a> {
     }
 
     pub fn page_rotation(&self, index: u32) -> Result<PdfNativePageRotation, PdfiumError> {
-        self.with_page(index, |_, page, _| {
-            PdfNativePageRotation::from_quarter_turns(page.geometry.rotation)
-        })
+        self.page_geometry(index)
+            .map(|geometry| PdfNativePageRotation::from_quarter_turns(geometry.rotation))
     }
 
     pub fn page_label(&self, index: u32) -> Option<String> {
         let (bindings, document) = self.raw();
         let mut scratch = Vec::new();
         read_utf16_bytes(&mut scratch, |buf, len| {
-            bindings.FPDF_GetPageLabel(document, index as c_int, buf, len)
+            unsafe { bindings.FPDF_GetPageLabel(document, index as c_int, buf, len) }
         })
     }
 
     /// PDF user space to view space.
     pub fn page_to_view(&self, index: u32, x: f32, y: f32) -> Result<(f32, f32), PdfiumError> {
-        self.with_page(index, |_, page, _| page.geometry.to_view(x, y))
+        self.page_geometry(index).map(|geometry| geometry.to_view(x, y))
     }
 
     /// View space to PDF user space.
     pub fn view_to_page(&self, index: u32, x: f32, y: f32) -> Result<(f32, f32), PdfiumError> {
-        self.with_page(index, |_, page, _| page.geometry.to_page(x, y))
+        self.page_geometry(index).map(|geometry| geometry.to_page(x, y))
+    }
+
+    /// View-space bounds of the most recently added object on the current drawing page.
+    pub fn last_object_bounds(&self) -> Result<Option<PdfNativeRect>, PdfiumError> {
+        let index = self.data.lock().current_page;
+        let read = |page: &PdfPage| -> Result<Option<(PdfQuadPoints, PageGeometry)>, PdfiumError> {
+            let objects = page.objects();
+            let count = objects.len();
+            if count == 0 {
+                return Ok(None);
+            }
+            let bindings = self.document.bindings();
+            let geometry = PageGeometry::load(bindings, bindings.get_handle_from_page(page));
+            Ok(Some((objects.get(count - 1)?.bounds()?, geometry)))
+        };
+        let found = match self.edit.lock().as_ref().filter(|e| e.index == index) {
+            Some(edit) => read(&edit.page)?,
+            None => read(&self.document.pages().get(index)?)?,
+        };
+        Ok(found.map(|(quad, geometry)| {
+            geometry.rect_to_view(
+                quad.left().value,
+                quad.top().value,
+                quad.right().value,
+                quad.bottom().value,
+            )
+        }))
+    }
+
+    /// View-space bounds of each line drawn by the last `add_text`, on the current page.
+    pub fn last_text_bounds(&self, out: &mut Vec<PdfNativeRect>) -> Result<usize, PdfiumError> {
+        out.clear();
+        let data = self.data.lock();
+        if data.last_text.is_empty() {
+            return Ok(0);
+        }
+        let index = data.current_page;
+        let edit = self.edit.lock();
+        let geometry = match edit.as_ref().filter(|e| e.index == index) {
+            Some(edit) => {
+                let bindings = self.document.bindings();
+                PageGeometry::load(bindings, bindings.get_handle_from_page(&edit.page))
+            }
+            None => {
+                drop(edit);
+                self.page_geometry(index as u32)?
+            }
+        };
+        out.extend(
+            data.last_text
+                .iter()
+                .map(|r| geometry.rect_to_view(r.left, r.top, r.right, r.bottom)),
+        );
+        Ok(out.len())
     }
 
     /// Number of parsed pages kept open for rendering and text queries (default 4, 0 disables).
@@ -428,7 +532,7 @@ impl<'a> PdfNativeDocument<'a> {
 
     pub fn char_count(&self, index: u32) -> Result<u32, PdfiumError> {
         self.with_text_page(index, |bindings, text, _, _| {
-            bindings.FPDFText_CountChars(text).max(0) as u32
+            unsafe { bindings.FPDFText_CountChars(text) }.max(0) as u32
         })
     }
 
@@ -439,19 +543,19 @@ impl<'a> PdfNativeDocument<'a> {
     /// `count` is clamped to the end of the page.
     pub fn text_range(&self, index: u32, start: u32, count: u32) -> Result<String, PdfiumError> {
         self.with_text_page(index, |bindings, text, _, scratch| {
-            let total = bindings.FPDFText_CountChars(text).max(0) as u32;
+            let total = unsafe { bindings.FPDFText_CountChars(text) }.max(0) as u32;
             if start >= total {
                 return String::new();
             }
             let count = count.min(total - start);
             scratch.clear();
             scratch.resize(count as usize + 1, 0);
-            let written = bindings.FPDFText_GetText(
+            let written = unsafe { bindings.FPDFText_GetText(
                 text,
                 start as c_int,
                 count as c_int,
                 scratch.as_mut_ptr(),
-            );
+            ) };
             utf16_to_string(&scratch[..(written.max(0) as usize).min(scratch.len())])
         })
     }
@@ -461,14 +565,14 @@ impl<'a> PdfNativeDocument<'a> {
         self.with_text_page(index, |bindings, text, geometry, scratch| {
             let r = geometry.rect_to_page(rect);
             let (l, t, rr, b) = (r.left as f64, r.top as f64, r.right as f64, r.bottom as f64);
-            let len = bindings.FPDFText_GetBoundedText(text, l, t, rr, b, std::ptr::null_mut(), 0);
+            let len = unsafe { bindings.FPDFText_GetBoundedText(text, l, t, rr, b, std::ptr::null_mut(), 0) };
             if len <= 0 {
                 return String::new();
             }
             scratch.clear();
             scratch.resize(len as usize + 1, 0);
             let written =
-                bindings.FPDFText_GetBoundedText(text, l, t, rr, b, scratch.as_mut_ptr(), len + 1);
+                unsafe { bindings.FPDFText_GetBoundedText(text, l, t, rr, b, scratch.as_mut_ptr(), len + 1) };
             utf16_to_string(&scratch[..(written.max(0) as usize).min(scratch.len())])
         })
     }
@@ -484,8 +588,8 @@ impl<'a> PdfNativeDocument<'a> {
         self.with_text_page(index, |bindings, text, geometry, _| {
             let (px, py) = geometry.to_page(x, y);
             let tolerance = tolerance.max(0.) as f64;
-            let found = bindings
-                .FPDFText_GetCharIndexAtPos(text, px as f64, py as f64, tolerance, tolerance);
+            let found = unsafe { bindings
+                .FPDFText_GetCharIndexAtPos(text, px as f64, py as f64, tolerance, tolerance) };
             (found >= 0).then_some(found as u32)
         })
     }
@@ -510,7 +614,7 @@ impl<'a> PdfNativeDocument<'a> {
     ) -> Result<usize, PdfiumError> {
         out.clear();
         self.with_text_page(index, |bindings, text, geometry, _| {
-            let count = bindings.FPDFText_CountChars(text).max(0);
+            let count = unsafe { bindings.FPDFText_CountChars(text) }.max(0);
             out.reserve(count as usize);
             for i in 0..count {
                 out.push(
@@ -533,7 +637,7 @@ impl<'a> PdfNativeDocument<'a> {
     ) -> Result<usize, PdfiumError> {
         out.clear();
         self.with_text_page(index, |bindings, text, geometry, _| {
-            let total = bindings.FPDFText_CountChars(text).max(0) as u32;
+            let total = unsafe { bindings.FPDFText_CountChars(text) }.max(0) as u32;
             if start >= total || count == 0 {
                 return 0;
             }
@@ -556,7 +660,7 @@ impl<'a> PdfNativeDocument<'a> {
         char_index: u32,
     ) -> Result<Option<PdfNativeTextSpan>, PdfiumError> {
         self.with_text_page(index, |bindings, text, _, _| {
-            let total = bindings.FPDFText_CountChars(text);
+            let total = unsafe { bindings.FPDFText_CountChars(text) };
             let at = char_index as c_int;
             if at >= total || !is_word_char(bindings, text, at) {
                 return None;
@@ -584,7 +688,7 @@ impl<'a> PdfNativeDocument<'a> {
     ) -> Result<usize, PdfiumError> {
         out.clear();
         self.with_text_page(index, |bindings, text, geometry, _| {
-            let total = bindings.FPDFText_CountChars(text).max(0);
+            let total = unsafe { bindings.FPDFText_CountChars(text) }.max(0);
             let mut current: Option<(c_int, FS_RECTF)> = None;
             let flush = |out: &mut Vec<PdfNativeWordBox>, start: c_int, end: c_int, r: FS_RECTF| {
                 out.push(PdfNativeWordBox {
@@ -636,15 +740,16 @@ impl<'a> PdfNativeDocument<'a> {
     ) -> Result<usize, PdfiumError> {
         out.clear();
         out.page_index = index;
+        self.commit_edits(Some(index));
         let (bindings, document) = self.raw();
         let mut cache = self.pages.lock();
         cache.with_page_uncached(bindings, document, index, |page, _| {
             let text = page.text_page(bindings)?;
-            let handle = bindings.FPDFText_FindStart(text, query.utf16.as_ptr(), query.flags, 0);
+            let handle = unsafe { bindings.FPDFText_FindStart(text, query.utf16.as_ptr(), query.flags, 0) };
             if !handle.is_null() {
-                while bindings.is_true(bindings.FPDFText_FindNext(handle)) {
-                    let start = bindings.FPDFText_GetSchResultIndex(handle);
-                    let count = bindings.FPDFText_GetSchCount(handle);
+                while bindings.is_true(unsafe { bindings.FPDFText_FindNext(handle) }) {
+                    let start = unsafe { bindings.FPDFText_GetSchResultIndex(handle) };
+                    let count = unsafe { bindings.FPDFText_GetSchCount(handle) };
                     if start < 0 || count <= 0 {
                         continue;
                     }
@@ -664,7 +769,7 @@ impl<'a> PdfNativeDocument<'a> {
                         rects_len,
                     });
                 }
-                bindings.FPDFText_FindClose(handle);
+                unsafe { bindings.FPDFText_FindClose(handle) };
             }
             Ok(out.matches.len())
         })?
@@ -718,7 +823,7 @@ impl<'a> PdfNativeDocument<'a> {
         self.with_page(index, |bindings, page, _| {
             let mut position: c_int = 0;
             let mut link: FPDF_LINK = std::ptr::null_mut();
-            while bindings.is_true(bindings.FPDFLink_Enumerate(page.page, &mut position, &mut link))
+            while bindings.is_true(unsafe { bindings.FPDFLink_Enumerate(page.page, &mut position, &mut link) })
             {
                 if link.is_null() {
                     continue;
@@ -742,7 +847,7 @@ impl<'a> PdfNativeDocument<'a> {
         let document = self.raw().1;
         self.with_page(index, |bindings, page, _| {
             let (px, py) = page.geometry.to_page(x, y);
-            let link = bindings.FPDFLink_GetLinkAtPoint(page.page, px as f64, py as f64);
+            let link = unsafe { bindings.FPDFLink_GetLinkAtPoint(page.page, px as f64, py as f64) };
             (!link.is_null()).then(|| PdfNativeLink {
                 rect: link_rect(bindings, link, &page.geometry),
                 target: link_target(bindings, document, link),
@@ -754,8 +859,8 @@ impl<'a> PdfNativeDocument<'a> {
     pub fn has_link_at_point(&self, index: u32, x: f32, y: f32) -> Result<bool, PdfiumError> {
         self.with_page(index, |bindings, page, _| {
             let (px, py) = page.geometry.to_page(x, y);
-            !bindings
-                .FPDFLink_GetLinkAtPoint(page.page, px as f64, py as f64)
+            !unsafe { bindings
+                .FPDFLink_GetLinkAtPoint(page.page, px as f64, py as f64) }
                 .is_null()
         })
     }
@@ -768,25 +873,25 @@ impl<'a> PdfNativeDocument<'a> {
     ) -> Result<usize, PdfiumError> {
         out.clear();
         self.with_text_page(index, |bindings, text, geometry, scratch| {
-            let links = bindings.FPDFLink_LoadWebLinks(text);
+            let links = unsafe { bindings.FPDFLink_LoadWebLinks(text) };
             if links.is_null() {
                 return 0;
             }
-            for i in 0..bindings.FPDFLink_CountWebLinks(links) {
-                let len = bindings.FPDFLink_GetURL(links, i, std::ptr::null_mut(), 0);
+            for i in 0..unsafe { bindings.FPDFLink_CountWebLinks(links) } {
+                let len = unsafe { bindings.FPDFLink_GetURL(links, i, std::ptr::null_mut(), 0) };
                 if len <= 0 {
                     continue;
                 }
                 scratch.clear();
                 scratch.resize(len as usize, 0);
-                let written = bindings.FPDFLink_GetURL(links, i, scratch.as_mut_ptr(), len);
+                let written = unsafe { bindings.FPDFLink_GetURL(links, i, scratch.as_mut_ptr(), len) };
                 let url = utf16_to_string(&scratch[..(written.max(0) as usize).min(scratch.len())]);
                 let (mut start, mut count) = (0, 0);
-                bindings.FPDFLink_GetTextRange(links, i, &mut start, &mut count);
+                unsafe { bindings.FPDFLink_GetTextRange(links, i, &mut start, &mut count) };
                 let mut rects = Vec::new();
-                for r in 0..bindings.FPDFLink_CountRects(links, i) {
+                for r in 0..unsafe { bindings.FPDFLink_CountRects(links, i) } {
                     let (mut left, mut top, mut right, mut bottom) = (0f64, 0f64, 0f64, 0f64);
-                    if bindings.is_true(bindings.FPDFLink_GetRect(
+                    if bindings.is_true(unsafe { bindings.FPDFLink_GetRect(
                         links,
                         i,
                         r,
@@ -794,7 +899,7 @@ impl<'a> PdfNativeDocument<'a> {
                         &mut top,
                         &mut right,
                         &mut bottom,
-                    )) {
+                    ) }) {
                         rects.push(geometry.rect_to_view(
                             left as f32,
                             top as f32,
@@ -810,7 +915,7 @@ impl<'a> PdfNativeDocument<'a> {
                     rects,
                 });
             }
-            bindings.FPDFLink_CloseWebLinks(links);
+            unsafe { bindings.FPDFLink_CloseWebLinks(links) };
             out.len()
         })
     }
@@ -849,7 +954,7 @@ impl<'a> PdfNativeDocument<'a> {
         let (bindings, document) = self.raw();
         let mut scratch = Vec::new();
         read_utf16_bytes(&mut scratch, |buf, len| {
-            bindings.FPDF_GetMetaText(document, key.pdf_key(), buf, len)
+            unsafe { bindings.FPDF_GetMetaText(document, key.pdf_key(), buf, len) }
         })
         .filter(|v| !v.is_empty())
     }
@@ -857,13 +962,13 @@ impl<'a> PdfNativeDocument<'a> {
     /// See [permissions]; all bits are set for unencrypted documents.
     pub fn permissions(&self) -> u32 {
         let (bindings, document) = self.raw();
-        bindings.FPDF_GetDocPermissions(document) as u32
+        unsafe { bindings.FPDF_GetDocPermissions(document) as u32 }
     }
 
     /// Standard security handler revision, `None` when the document is not encrypted.
     pub fn security_handler_revision(&self) -> Option<i32> {
         let (bindings, document) = self.raw();
-        let revision = bindings.FPDF_GetSecurityHandlerRevision(document);
+        let revision = unsafe { bindings.FPDF_GetSecurityHandlerRevision(document) };
         (revision >= 0).then_some(revision)
     }
 
@@ -910,16 +1015,21 @@ impl<'a> PdfNativeDocument<'a> {
             return Err(PdfiumError::InvalidTransformationMatrix);
         }
         let flags = render_flags(options);
+        let form = if options.forms {
+            self.document.form().map(|form| self.document.bindings().get_handle_from_form(form))
+        } else {
+            None
+        };
         self.with_page(index, |bindings, page, _| {
             let page_width = ((page.geometry.width * scale).round() as c_int).max(1);
             let page_height = ((page.geometry.height * scale).round() as c_int).max(1);
-            let bitmap = bindings.FPDFBitmap_CreateEx(
+            let bitmap = unsafe { bindings.FPDFBitmap_CreateEx(
                 width as c_int,
                 height as c_int,
                 FPDFBITMAP_BGRA,
                 buffer.as_mut_ptr() as *mut c_void,
                 stride as c_int,
-            );
+            ) };
             if bitmap.is_null() {
                 return Err(PdfiumError::PdfiumLibraryInternalError(
                     PdfiumInternalError::Unknown,
@@ -932,16 +1042,16 @@ impl<'a> PdfNativeDocument<'a> {
                         (color & 0xFF00_FF00) | ((color >> 16) & 0xFF) | ((color & 0xFF) << 16)
                     }
                 };
-                bindings.FPDFBitmap_FillRect(
+                unsafe { bindings.FPDFBitmap_FillRect(
                     bitmap,
                     0,
                     0,
                     width as c_int,
                     height as c_int,
                     color as FPDF_DWORD,
-                );
+                ) };
             }
-            bindings.FPDF_RenderPageBitmap(
+            unsafe { bindings.FPDF_RenderPageBitmap(
                 bitmap,
                 page.page,
                 -origin_x,
@@ -950,8 +1060,21 @@ impl<'a> PdfNativeDocument<'a> {
                 page_height,
                 0,
                 flags,
-            );
-            bindings.FPDFBitmap_Destroy(bitmap);
+            ) };
+            if let Some(form) = form {
+                unsafe { bindings.FPDF_FFLDraw(
+                    form,
+                    bitmap,
+                    page.page,
+                    -origin_x,
+                    -origin_y,
+                    page_width,
+                    page_height,
+                    0,
+                    flags,
+                ) };
+            }
+            unsafe { bindings.FPDFBitmap_Destroy(bitmap) };
             Ok(())
         })?
     }
@@ -1053,22 +1176,22 @@ fn read_outline_level(
     scratch: &mut Vec<u16>,
     out: &mut Vec<PdfNativeOutlineItem>,
 ) {
-    let mut item = bindings.FPDFBookmark_GetFirstChild(document, parent);
+    let mut item = unsafe { bindings.FPDFBookmark_GetFirstChild(document, parent) };
     while !item.is_null() {
         if !visited.insert(item as usize) {
             break;
         }
         let title = read_utf16_bytes(scratch, |buf, len| {
-            bindings.FPDFBookmark_GetTitle(item, buf, len)
+            unsafe { bindings.FPDFBookmark_GetTitle(item, buf, len) }
         })
         .unwrap_or_default();
         let target = match read_destination(
             bindings,
             document,
-            bindings.FPDFBookmark_GetDest(document, item),
+            unsafe { bindings.FPDFBookmark_GetDest(document, item) },
         ) {
             Some(destination) => PdfNativeLinkTarget::Destination(destination),
-            None => action_target(bindings, document, bindings.FPDFBookmark_GetAction(item)),
+            None => action_target(bindings, document, unsafe { bindings.FPDFBookmark_GetAction(item) }),
         };
         let mut children = Vec::new();
         if depth < MAX_OUTLINE_DEPTH {
@@ -1086,8 +1209,9 @@ fn read_outline_level(
             title,
             target,
             children,
-            open: bindings.FPDFBookmark_GetCount(item) > 0,
+            open: unsafe { bindings.FPDFBookmark_GetCount(item) } > 0,
         });
-        item = bindings.FPDFBookmark_GetNextSibling(document, item);
+        item = unsafe { bindings.FPDFBookmark_GetNextSibling(document, item) };
     }
 }
+

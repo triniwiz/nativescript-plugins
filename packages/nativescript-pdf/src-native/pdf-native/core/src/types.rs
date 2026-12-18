@@ -249,7 +249,6 @@ pub struct PdfNativeDate {
     pub hour: u8,
     pub minute: u8,
     pub second: u8,
-    /// Offset from UTC in minutes.
     pub utc_offset_minutes: i16,
 }
 
@@ -405,7 +404,6 @@ pub struct PdfNativeWordBox {
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Default, PartialEq, Eq)]
 pub enum PdfNativePixelFormat {
-    /// R, G, B, A bytes.
     #[default]
     Rgba,
     /// B, G, R, A bytes (CoreGraphics little-endian premultiplied-first, Windows DIB).
@@ -415,8 +413,10 @@ pub enum PdfNativePixelFormat {
 #[derive(Debug, Copy, Clone, PartialEq)]
 pub struct PdfNativeRenderOptions {
     pub format: PdfNativePixelFormat,
-    /// Annotation appearance streams, including form widgets.
+    /// Annotation appearance streams other than form widgets.
     pub annotations: bool,
+    /// Form field widgets, drawn through the document's form environment.
+    pub forms: bool,
     pub lcd_text: bool,
     pub grayscale: bool,
     /// Lets PDFium drop decoded images after rendering; lowers memory on image-heavy documents.
@@ -434,6 +434,7 @@ impl Default for PdfNativeRenderOptions {
         Self {
             format: PdfNativePixelFormat::Rgba,
             annotations: true,
+            forms: false,
             lcd_text: false,
             grayscale: false,
             limited_image_cache: false,

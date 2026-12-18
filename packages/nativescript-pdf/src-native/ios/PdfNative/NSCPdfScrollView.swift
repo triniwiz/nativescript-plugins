@@ -25,15 +25,12 @@ public enum NSCPdfScrollDirection: Int {
 @objcMembers
 public class NSCPdfScrollView: UIScrollView, UIScrollViewDelegate {
 
-  /// Buffers at least this large are written to a temporary file and opened from disk.
-  public static var bufferFileThreshold = 32 << 20
-
   private static let loadQueue = DispatchQueue(label: "io.github.triniwiz.plugins.pdf.load", qos: .userInitiated)
 
-  private let documentView = UIView()
-  private var pdfSizes: [CGSize] = []
-  private var pageFrames: [CGRect] = []
-  private var activeViews: [NSCPdfPageView] = []
+  let documentView = UIView()
+  var pdfSizes: [CGSize] = []
+  var pageFrames: [CGRect] = []
+  var activeViews: [NSCPdfPageView] = []
   private var reusePool: [NSCPdfPageView] = []
   private var activeRange: Range<Int> = 0..<0
   private let renderer = NSCPdfPreviewRenderer()
@@ -56,6 +53,104 @@ public class NSCPdfScrollView: UIScrollView, UIScrollViewDelegate {
   public var onZoomChange: ((CGFloat) -> Void)?
   public var onLoadProgress: ((Int64, Int64) -> Void)?
   public var onScrollStateChange: ((Bool) -> Void)?
+  public var onLinkTap: ((String) -> Void)?
+  public var onSearchProgress: ((Int, Int, Int) -> Void)?
+  public var onSearchFinished: ((Int, Bool) -> Void)?
+  public var onSearchMatchChanged: ((Int) -> Void)?
+  /// 0-based page (-1 when cleared), text and packed view-space rects.
+  public var onSelectionChanged: ((Int, String, NSData) -> Void)?
+
+  public var linksEnabled = true
+  public var textSelectionEnabled = true {
+    didSet {
+      longPressRecognizer.isEnabled = textSelectionEnabled
+      if !textSelectionEnabled { clearSelection() }
+    }
+  }
+  /// User pinch zoom; `zoomTo` still works.
+  public var zoomEnabled = true {
+    didSet { pinchGestureRecognizer?.isEnabled = zoomEnabled }
+  }
+  public var doubleTapZoomEnabled = true {
+    didSet { doubleTapRecognizer.isEnabled = doubleTapZoomEnabled }
+  }
+  /// The Copy action and shortcut; selection is unaffected.
+  public var copyEnabled = true {
+    didSet {
+      if !copyEnabled { hideMenu() }
+    }
+  }
+  public var searchHighlightsEnabled = true {
+    didSet {
+      if searchHighlightsEnabled != oldValue { refreshOverlays() }
+    }
+  }
+  /// Re-renders visible pages and drops cached previews when changed.
+  public func setRenderFlags(_ annotations: Bool, _ forms: Bool) {
+    let current = renderer.renderFlags
+    guard current.annotations != annotations || current.forms != forms else { return }
+    renderer.setRenderFlags(annotations: annotations, forms: forms)
+    recycleAll()
+    updateVisiblePages(force: true)
+  }
+
+  public var annotationsEnabled: Bool {
+    return renderer.renderFlags.annotations
+  }
+
+  public var formsEnabled: Bool {
+    return renderer.renderFlags.forms
+  }
+  public var searchHighlightColor = UIColor(red: 1, green: 214.0 / 255.0, blue: 0, alpha: 0.4) {
+    didSet { refreshOverlays() }
+  }
+  public var searchCurrentColor = UIColor(red: 1, green: 120.0 / 255.0, blue: 0, alpha: 0.55) {
+    didSet { refreshOverlays() }
+  }
+  public var selectionColor = UIColor(red: 0, green: 0.48, blue: 1, alpha: 0.3) {
+    didSet { refreshOverlays() }
+  }
+
+  var searchTask: NSCPdfSearchTask?
+  var searchGeneration = 0
+  var matches: [NSCPdfMatch] = []
+  var pageMatches: [Int: [Int]] = [:]
+  var matchIndex = -1
+  var lastProgress: CFTimeInterval = 0
+  var searchedPages = 0
+  var searchPageTotal = 0
+
+  var selectionPage = -1
+  var selectionStart = 0
+  var selectionEnd = 0
+  var selectionRects: [CGRect] = []
+  let startHandle = NSCPdfSelectionHandle(start: true)
+  let endHandle = NSCPdfSelectionHandle(start: false)
+  let tapRecognizer = UITapGestureRecognizer()
+  let doubleTapRecognizer = UITapGestureRecognizer()
+  let longPressRecognizer = UILongPressGestureRecognizer()
+  var editMenu: AnyObject?
+  let gestureFilter = NSCPdfGestureFilter()
+
+  public override var canBecomeFirstResponder: Bool {
+    return selectionPage >= 0
+  }
+
+  public override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+    if action == #selector(copy(_:)) {
+      return copyEnabled && selectionPage >= 0
+    }
+    return false
+  }
+
+  public override func copy(_ sender: Any?) {
+    guard copyEnabled else { return }
+    let text = selectedText
+    if !text.isEmpty {
+      UIPasteboard.general.string = text
+    }
+    hideMenu()
+  }
 
   public var document: NSCPdfDocument? {
     didSet {
@@ -88,7 +183,6 @@ public class NSCPdfScrollView: UIScrollView, UIScrollViewDelegate {
     }
   }
 
-  /// Snaps scrolling to page boundaries.
   public var pageSnapping = false {
     didSet {
       decelerationRate = pageSnapping ? .fast : .normal
@@ -109,6 +203,7 @@ public class NSCPdfScrollView: UIScrollView, UIScrollViewDelegate {
 
   public override var maximumZoomScale: CGFloat {
     didSet {
+      pinchGestureRecognizer?.isEnabled = zoomEnabled
       for view in activeViews { view.maximumZoomScale = maximumZoomScale }
       for view in reusePool { view.maximumZoomScale = maximumZoomScale }
     }
@@ -146,6 +241,8 @@ public class NSCPdfScrollView: UIScrollView, UIScrollViewDelegate {
     documentView.backgroundColor = .clear
     addSubview(documentView)
 
+    setupInteraction()
+
     renderer.onReady = { [weak self] page, image in
       guard let self = self else { return }
       for view in self.activeViews where view.displayedPage == page {
@@ -163,6 +260,7 @@ public class NSCPdfScrollView: UIScrollView, UIScrollViewDelegate {
   /// Drops cached previews and the views kept for reuse.
   public func trimMemory() {
     renderer.cache.removeAllObjects()
+    NSCPdfTileBufferPool.shared.trim()
     for view in reusePool {
       view.removeFromSuperview()
     }
@@ -198,22 +296,18 @@ public class NSCPdfScrollView: UIScrollView, UIScrollViewDelegate {
 
   public func loadFromBytes(_ bytes: NSData, _ password: String?) {
     let generation = beginLoad()
+    let pointer = bytes.bytes
+    let length = bytes.length
     Self.loadQueue.async { [weak self] in
       var document: NSCPdfDocument?
-      var written = false
-      if bytes.length >= NSCPdfScrollView.bufferFileThreshold {
-        let file = NSCPdfDownloader.temporaryFileURL()
-        if bytes.write(to: file, atomically: false) {
-          written = true
-          document = NSCPdf.instance.loadFromPath(path: file.path, password: password)
-          try? FileManager.default.removeItem(at: file)
-        }
-      }
-      if !written {
-        document = NSCPdf.instance.loadFromBytes(bytes: bytes, password: password)
+      var failure: Error?
+      do {
+        document = try NSCPdf.instance.openBytes(pointer, length, password)
+      } catch {
+        failure = error
       }
       DispatchQueue.main.async {
-        self?.finishLoad(generation, document, document == nil ? NSCPdfScrollView.error(1001, "Failed to load PDF from bytes") : nil)
+        withExtendedLifetime(bytes) { self?.finishLoad(generation, document, failure) }
       }
     }
   }
@@ -222,9 +316,15 @@ public class NSCPdfScrollView: UIScrollView, UIScrollViewDelegate {
     let generation = beginLoad()
     let cleanPath = path.hasPrefix("file://") ? (URL(string: path)?.path ?? String(path.dropFirst(7))) : path
     Self.loadQueue.async { [weak self] in
-      let document = NSCPdf.instance.loadFromPath(path: cleanPath, password: password)
+      var document: NSCPdfDocument?
+      var failure: Error?
+      do {
+        document = try NSCPdf.instance.open(cleanPath, password)
+      } catch {
+        failure = error
+      }
       DispatchQueue.main.async {
-        self?.finishLoad(generation, document, document == nil ? NSCPdfScrollView.error(1002, "Failed to load PDF from path: \(cleanPath)") : nil)
+        self?.finishLoad(generation, document, failure)
       }
     }
   }
@@ -259,10 +359,18 @@ public class NSCPdfScrollView: UIScrollView, UIScrollViewDelegate {
         return
       }
       NSCPdfScrollView.loadQueue.async {
-        let document = NSCPdf.instance.loadFromPath(path: file.path, password: password)
-        try? FileManager.default.removeItem(at: file)
+        var document: NSCPdfDocument?
+        var failure: Error?
+        do {
+          let opened = try NSCPdf.instance.open(file.path, password)
+          opened.ownedFile = file
+          document = opened
+        } catch {
+          try? FileManager.default.removeItem(at: file)
+          failure = error
+        }
         DispatchQueue.main.async {
-          self?.finishLoad(generation, document, document == nil ? NSCPdfScrollView.error(1005, "Failed to parse PDF data") : nil)
+          self?.finishLoad(generation, document, failure)
         }
       }
     })
@@ -273,6 +381,7 @@ public class NSCPdfScrollView: UIScrollView, UIScrollViewDelegate {
   }
 
   private func documentChanged() {
+    resetInteraction()
     renderer.reset(document: document)
     recycleAll()
     pdfSizes.removeAll()
@@ -385,13 +494,15 @@ public class NSCPdfScrollView: UIScrollView, UIScrollViewDelegate {
       let page = view.displayedPage
       if let document = document, page >= 0, page < pageFrames.count {
         view.configure(document: document, pageIndex: page, frame: pageFrames[page], pdfWidth: pdfSizes[page].width, preview: renderer.preview(for: page))
+        applyOverlays(view)
       }
     }
     updateVisiblePages(force: true)
     updateCurrentPage()
+    updateHandles()
   }
 
-  private func updateCentering() {
+  func updateCentering() {
     let insetX = max(0, (bounds.width - contentSize.width) / 2)
     let insetY = max(0, (bounds.height - contentSize.height) / 2)
     let insets = UIEdgeInsets(top: insetY, left: insetX, bottom: insetY, right: insetX)
@@ -400,7 +511,7 @@ public class NSCPdfScrollView: UIScrollView, UIScrollViewDelegate {
     }
   }
 
-  @inline(__always) private func mainStart(_ rect: CGRect) -> CGFloat {
+  @inline(__always) func mainStart(_ rect: CGRect) -> CGFloat {
     return isVertical ? rect.minY : rect.minX
   }
 
@@ -412,11 +523,11 @@ public class NSCPdfScrollView: UIScrollView, UIScrollViewDelegate {
     return isVertical ? rect.height : rect.width
   }
 
-  private var mainOffset: CGFloat {
+  var mainOffset: CGFloat {
     return isVertical ? contentOffset.y : contentOffset.x
   }
 
-  private var viewportExtent: CGFloat {
+  var viewportExtent: CGFloat {
     return isVertical ? bounds.height : bounds.width
   }
 
@@ -436,7 +547,7 @@ public class NSCPdfScrollView: UIScrollView, UIScrollViewDelegate {
     return min(max(value, minimum), maximum)
   }
 
-  private func clampedOffset(_ offset: CGPoint) -> CGPoint {
+  func clampedOffset(_ offset: CGPoint) -> CGPoint {
     let minX = -contentInset.left
     let maxX = max(minX, contentSize.width - bounds.width + contentInset.right)
     let minY = -contentInset.top
@@ -445,7 +556,7 @@ public class NSCPdfScrollView: UIScrollView, UIScrollViewDelegate {
   }
 
   /// First page whose trailing edge is at or after `value` (document coordinates).
-  private func firstPage(endingAfter value: CGFloat) -> Int {
+  func firstPage(endingAfter value: CGFloat) -> Int {
     var low = 0
     var high = pageFrames.count
     while low < high {
@@ -536,6 +647,7 @@ public class NSCPdfScrollView: UIScrollView, UIScrollViewDelegate {
       let frame = pageFrames[page]
       let preview = renderer.preview(for: page)
       view.configure(document: document, pageIndex: page, frame: frame, pdfWidth: pdfSizes[page].width, preview: preview)
+      applyOverlays(view)
       view.isHidden = false
       activeViews.append(view)
       if preview == nil {
@@ -764,9 +876,11 @@ public class NSCPdfScrollView: UIScrollView, UIScrollViewDelegate {
   public func scrollViewDidZoom(_ scrollView: UIScrollView) {
     updateCentering()
     updateVisiblePages(force: false)
+    updateHandles()
   }
 
   public func scrollViewDidEndZooming(_ scrollView: UIScrollView, with view: UIView?, atScale scale: CGFloat) {
+    updateHandles()
     updateCentering()
     updateVisiblePages(force: false)
     notifyZoomIfChanged()

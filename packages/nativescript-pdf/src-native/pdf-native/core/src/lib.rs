@@ -1,8 +1,10 @@
 pub mod document;
 pub mod edit;
+pub mod interop;
 mod pages;
 #[cfg(feature = "postprocess")]
 mod postprocess;
+mod pagetree;
 pub mod source;
 pub mod table;
 pub mod types;
@@ -17,7 +19,6 @@ use image::{EncodableLayout, GenericImageView};
 use pdfium_render::prelude::*;
 use std::io::{Read, Seek};
 use std::path::PathBuf;
-use std::sync::Arc;
 
 #[cfg(target_os = "android")]
 pub static JVM: std::sync::OnceLock<jni::JavaVM> = std::sync::OnceLock::new();
@@ -61,7 +62,7 @@ pub struct PdfImage {
 
 impl Clone for PdfImage {
     fn clone(&self) -> Self {
-        let mut data = self.image_data.clone();
+        let data = self.image_data.clone();
         Self {
             pdf: self.pdf.clone(),
             image_data: data,
@@ -104,13 +105,9 @@ impl PdfImage {
     pub fn new(pdf: &PdfNative, image: image::DynamicImage) -> Result<Self, PdfiumError> {
         let (width, height) = image.dimensions();
 
-        let mut data = if let Some(image) = image.as_rgba8() {
-            // The given image is already in RGBA format.
-
+        let data = if let Some(image) = image.as_rgba8() {
             PdfImage::rgba_to_bgra(image.as_bytes())
         } else {
-            // The image must be converted to RGBA first.
-
             let image = image.to_rgba8();
 
             PdfImage::rgba_to_bgra(image.as_bytes())
@@ -125,24 +122,43 @@ impl PdfImage {
         })
     }
 
-    pub fn bitmap(&mut self) -> Result<PdfBitmap, PdfiumError> {
-        unsafe {
-            PdfBitmap::from_bytes(
-                self.width
-                    .try_into()
-                    .map_err(|_| PdfiumError::ImageSizeOutOfBounds)?,
-                self.height
-                    .try_into()
-                    .map_err(|_| PdfiumError::ImageSizeOutOfBounds)?,
-                PdfBitmapFormat::BGRA,
-                self.image_data.as_mut_slice(),
-                self.pdf.bindings(),
-            )
-        }
+    pub fn bitmap(&mut self) -> Result<PdfBitmap<'_>, PdfiumError> {
+        PdfBitmap::from_bytes(
+            self.width
+                .try_into()
+                .map_err(|_| PdfiumError::ImageSizeOutOfBounds)?,
+            self.height
+                .try_into()
+                .map_err(|_| PdfiumError::ImageSizeOutOfBounds)?,
+            PdfBitmapFormat::BGRA,
+            self.image_data.as_mut_slice(),
+        )
     }
 }
 
-static BOUND: parking_lot::Mutex<bool> = parking_lot::Mutex::new(false);
+struct SharedPdfium(Pdfium);
+
+// Pdfium holds a raw font-provider pointer; every PDFium call is serialized by its bindings.
+unsafe impl Send for SharedPdfium {}
+unsafe impl Sync for SharedPdfium {}
+
+// Dropping the last Pdfium destroys the library, so one instance lives for the process.
+static PDFIUM: std::sync::OnceLock<SharedPdfium> = std::sync::OnceLock::new();
+static PDFIUM_INIT: parking_lot::Mutex<()> = parking_lot::Mutex::new(());
+
+fn shared_pdfium(
+    bind: impl FnOnce() -> Result<Box<dyn PdfiumLibraryBindings>, PdfiumError>,
+) -> Result<&'static Pdfium, PdfiumError> {
+    if let Some(shared) = PDFIUM.get() {
+        return Ok(&shared.0);
+    }
+    let _init = PDFIUM_INIT.lock();
+    if let Some(shared) = PDFIUM.get() {
+        return Ok(&shared.0);
+    }
+    let pdfium = SharedPdfium(Pdfium::new(bind()?));
+    Ok(&PDFIUM.get_or_init(|| pdfium).0)
+}
 static PDFIUM_LOCK: parking_lot::ReentrantMutex<()> = parking_lot::ReentrantMutex::new(());
 
 /// PDFium is not thread-safe. Callers that touch documents from more than one thread must hold
@@ -151,13 +167,19 @@ pub fn pdfium_guard() -> parking_lot::ReentrantMutexGuard<'static, ()> {
     PDFIUM_LOCK.lock()
 }
 
-#[derive(Debug, Clone)]
+/// Non-blocking [pdfium_guard], for UI-thread work that can be skipped while another thread
+/// holds PDFium.
+pub fn try_pdfium_guard() -> Option<parking_lot::ReentrantMutexGuard<'static, ()>> {
+    PDFIUM_LOCK.try_lock()
+}
+
+#[derive(Debug, Clone, Copy)]
 pub struct PdfNative {
-    pub(crate) pdf: Arc<Pdfium>,
+    pub(crate) pdf: &'static Pdfium,
 }
 
 impl PdfNative {
-    pub fn bindings(&self) -> &dyn PdfiumLibraryBindings {
+    pub fn bindings(&self) -> &'static dyn PdfiumLibraryBindings {
         self.pdf.bindings()
     }
 }
@@ -171,32 +193,19 @@ impl Default for PdfNative {
 unsafe impl Send for PdfNative {}
 unsafe impl Sync for PdfNative {}
 
-fn accept_bound(result: Result<Box<dyn PdfiumLibraryBindings>, PdfiumError>) -> Result<(), PdfiumError> {
-    match result {
-        Ok(bindings) => {
-            Pdfium::new(bindings);
-            Ok(())
-        }
-        Err(PdfiumError::PdfiumLibraryBindingsAlreadyInitialized) => Ok(()),
-        Err(e) => Err(e),
-    }
-}
-
 #[cfg(target_os = "ios")]
-fn bind_default() -> Result<(), PdfiumError> {
-    accept_bound(Pdfium::bind_to_statically_linked_library())
+fn bind_default() -> Result<Box<dyn PdfiumLibraryBindings>, PdfiumError> {
+    Pdfium::bind_to_statically_linked_library()
 }
 
 #[cfg(target_os = "android")]
-fn bind_default() -> Result<(), PdfiumError> {
-    accept_bound(Pdfium::bind_to_library(
-        Pdfium::pdfium_platform_library_name_at_path("./"),
-    ))
-    .or_else(|_| accept_bound(Pdfium::bind_to_system_library()))
+fn bind_default() -> Result<Box<dyn PdfiumLibraryBindings>, PdfiumError> {
+    Pdfium::bind_to_library(Pdfium::pdfium_platform_library_name_at_path("./"))
+        .or_else(|_| Pdfium::bind_to_system_library())
 }
 
 #[cfg(not(any(target_os = "ios", target_os = "android")))]
-fn bind_default() -> Result<(), PdfiumError> {
+fn bind_default() -> Result<Box<dyn PdfiumLibraryBindings>, PdfiumError> {
     let mut candidates: Vec<PathBuf> = Vec::with_capacity(3);
     if let Some(path) = std::env::var_os("PDFIUM_LIB_PATH") {
         let path = PathBuf::from(path);
@@ -215,11 +224,13 @@ fn bind_default() -> Result<(), PdfiumError> {
     candidates.push(Pdfium::pdfium_platform_library_name_at_path("./"));
 
     for candidate in candidates {
-        if candidate.exists() && accept_bound(Pdfium::bind_to_library(&candidate)).is_ok() {
-            return Ok(());
+        if candidate.exists() {
+            if let Ok(bindings) = Pdfium::bind_to_library(&candidate) {
+                return Ok(bindings);
+            }
         }
     }
-    accept_bound(Pdfium::bind_to_system_library())
+    Pdfium::bind_to_system_library()
 }
 
 impl PdfNative {
@@ -233,34 +244,22 @@ impl PdfNative {
     /// Desktop builds look for the shared library at `$PDFIUM_LIB_PATH` (file or directory), next
     /// to the executable, in the working directory, then on the system library path.
     pub fn try_new() -> Result<Self, PdfiumError> {
-        let mut bound = BOUND.lock();
-        if !*bound {
-            bind_default()?;
-            *bound = true;
-        }
-        Ok(Self {
-            pdf: Arc::new(Pdfium),
-        })
+        shared_pdfium(bind_default).map(|pdf| Self { pdf })
     }
 
     /// Binds to the PDFium shared library at `path` (file or directory). If PDFium is already
     /// bound, the existing bindings are reused and `path` is ignored.
     #[cfg(not(target_os = "ios"))]
     pub fn with_library_path(path: impl AsRef<std::path::Path>) -> Result<Self, PdfiumError> {
-        let mut bound = BOUND.lock();
-        if !*bound {
+        shared_pdfium(|| {
             let path = path.as_ref();
-            let path = if path.is_dir() {
-                Pdfium::pdfium_platform_library_name_at_path(path)
+            if path.is_dir() {
+                Pdfium::bind_to_library(Pdfium::pdfium_platform_library_name_at_path(path))
             } else {
-                path.to_path_buf()
-            };
-            accept_bound(Pdfium::bind_to_library(path))?;
-            *bound = true;
-        }
-        Ok(Self {
-            pdf: Arc::new(Pdfium),
+                Pdfium::bind_to_library(path)
+            }
         })
+        .map(|pdf| Self { pdf })
     }
 
     /// Copies `data`; prefer [PdfNative::load_from_vec] or [PdfNative::load_from_slice] for large inputs.
@@ -310,7 +309,7 @@ impl PdfNative {
     }
 
     /// Loads through a custom `FPDF_FILEACCESS` backed by `reader`; only requested blocks are read.
-    pub fn load_from_reader<'b, R: Read + Seek + 'b>(
+    pub fn load_from_reader<'b, R: Read + Seek + Send + 'b>(
         &'b self,
         reader: R,
         password: Option<&str>,

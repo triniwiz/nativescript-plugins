@@ -76,6 +76,9 @@ public class NSCPdfPageView: UIView {
   private let tiledView = NSCPdfTileView(frame: .zero)
   private let previewLayer = CALayer()
   private var layoutSize: CGSize = .zero
+  let highlightLayer = CAShapeLayer()
+  let currentLayer = CAShapeLayer()
+  let selectionLayer = CAShapeLayer()
 
   private let stateLock = NSLock()
   private weak var _document: NSCPdfDocument?
@@ -129,6 +132,21 @@ public class NSCPdfPageView: UIView {
     tiledView.dataSource = self
     tiledView.maximumZoomScale = 5
     addSubview(tiledView)
+
+    let shapeActions: [String: CAAction] = [
+      "path": NSNull(), "fillColor": NSNull(), "bounds": NSNull(), "position": NSNull(), "frame": NSNull(), "hidden": NSNull()
+    ]
+    for overlay in [highlightLayer, currentLayer, selectionLayer] {
+      overlay.actions = shapeActions
+      overlay.isHidden = true
+      layer.addSublayer(overlay)
+    }
+  }
+
+  /// Paths are in this view's coordinates; nil hides the layer.
+  func setOverlay(_ overlay: CAShapeLayer, path: CGPath?) {
+    overlay.path = path
+    overlay.isHidden = path == nil
   }
 
   public override func layoutSubviews() {
@@ -138,6 +156,9 @@ public class NSCPdfPageView: UIView {
       layoutSize = size
       tiledView.frame = bounds
       previewLayer.frame = bounds
+      highlightLayer.frame = bounds
+      currentLayer.frame = bounds
+      selectionLayer.frame = bounds
       layer.shadowPath = CGPath(rect: bounds, transform: nil)
     }
   }
@@ -181,9 +202,11 @@ public class NSCPdfPageView: UIView {
     _needsTileRefresh = false
     stateLock.unlock()
     previewLayer.contents = nil
+    setOverlay(highlightLayer, path: nil)
+    setOverlay(currentLayer, path: nil)
+    setOverlay(selectionLayer, path: nil)
   }
 
-  /// Releases rendered tiles of an offscreen view.
   func releaseTiles() {
     tiledView.layer.contents = nil
   }
@@ -226,33 +249,86 @@ extension NSCPdfPageView: NSCPdfTileViewDataSource {
     guard !clamped.isNull, clamped.width > 0, clamped.height > 0 else { return }
 
     let s = max(zoomScale, 1)
-    let x0 = floor(clamped.minX * s) / s
-    let y0 = floor(clamped.minY * s) / s
-    let x1 = ceil(clamped.maxX * s) / s
-    let y1 = ceil(clamped.maxY * s) / s
-    let tile = CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
-    guard tile.width > 0, tile.height > 0 else { return }
+    let x0 = Int(floor(clamped.minX * s))
+    let y0 = Int(floor(clamped.minY * s))
+    let width = Int(ceil(clamped.maxX * s)) - x0
+    let height = Int(ceil(clamped.maxY * s)) - y0
+    guard width > 0, height > 0 else { return }
 
-    guard let image = document.renderTileWithViewportOffset(
-      Int32(page),
-      viewportWidth: size.width,
-      viewportHeight: size.height,
-      scale: s * size.width / pdfWidth,
-      x: tile.minX,
-      y: size.height - tile.maxY,
-      width: tile.width,
-      height: tile.height
-    ) else { return }
+    let stride = width * 4
+    let length = stride * height
+    let flags = renderer?.renderFlags ?? (annotations: true, forms: true)
+    let buffer = NSCPdfTileBufferPool.shared.take(length)
+    guard document.renderTile(page, scale: s * size.width / pdfWidth, originX: x0, originY: y0, width: width, height: height, stride: stride, buffer: buffer.pointer, length: length, annotations: flags.annotations, forms: flags.forms) else {
+      NSCPdfTileBufferPool.shared.give(buffer)
+      return
+    }
+    guard let image = NSCPdfDocument.makeImage(buffer.pointer, width: width, height: height, release: { _ in NSCPdfTileBufferPool.shared.give(buffer) }) else { return }
 
     stateLock.lock()
     let valid = generation == _generation
     stateLock.unlock()
     guard valid else { return }
 
+    let tile = CGRect(x: CGFloat(x0) / s, y: CGFloat(y0) / s, width: CGFloat(width) / s, height: CGFloat(height) / s)
     context.saveGState()
     context.translateBy(x: tile.minX, y: tile.maxY)
     context.scaleBy(x: 1, y: -1)
     context.draw(image, in: CGRect(origin: .zero, size: tile.size))
     context.restoreGState()
+  }
+}
+
+/// Reuses tile pixel buffers across draws; buffers come back when their image is released.
+final class NSCPdfTileBufferPool {
+  static let shared = NSCPdfTileBufferPool()
+  private static let maxPooled = 4
+
+  final class Buffer {
+    let pointer: UnsafeMutableRawPointer
+    let capacity: Int
+    init(_ capacity: Int) {
+      self.capacity = capacity
+      pointer = UnsafeMutableRawPointer.allocate(byteCount: capacity, alignment: 16)
+    }
+    deinit {
+      pointer.deallocate()
+    }
+  }
+
+  private let lock = NSLock()
+  private var buffers: [Buffer] = []
+
+  func take(_ length: Int) -> Buffer {
+    lock.lock()
+    var best = -1
+    for i in buffers.indices where buffers[i].capacity >= length {
+      if best < 0 || buffers[i].capacity < buffers[best].capacity {
+        best = i
+      }
+    }
+    if best >= 0 {
+      let buffer = buffers.remove(at: best)
+      lock.unlock()
+      return buffer
+    }
+    lock.unlock()
+    return Buffer(length)
+  }
+
+  func give(_ buffer: Buffer) {
+    lock.lock()
+    if buffers.count < NSCPdfTileBufferPool.maxPooled {
+      buffers.append(buffer)
+    } else if let smallest = buffers.indices.min(by: { buffers[$0].capacity < buffers[$1].capacity }), buffers[smallest].capacity < buffer.capacity {
+      buffers[smallest] = buffer
+    }
+    lock.unlock()
+  }
+
+  func trim() {
+    lock.lock()
+    buffers.removeAll()
+    lock.unlock()
   }
 }

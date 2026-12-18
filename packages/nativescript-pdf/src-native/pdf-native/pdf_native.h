@@ -13,11 +13,59 @@ typedef struct CPdfNativeDocument CPdfNativeDocument;
 
 typedef struct CPdfNativeImage CPdfNativeImage;
 
+typedef struct CPdfNativeSearch CPdfNativeSearch;
+
 typedef struct CPdfNativeRenderInfo {
   const void *data;
   uint32_t width;
   uint32_t height;
 } CPdfNativeRenderInfo;
+
+/**
+ * One outline item in pre-order. `page` is -1 without a destination; NaN marks absent
+ * coordinates and zoom. Coordinates are view space of the target page.
+ */
+typedef struct PdfNativeCOutlineEntry {
+  const char *title;
+  const char *url;
+  uint32_t depth;
+  int32_t page;
+  float x;
+  float y;
+  float zoom;
+  bool open;
+} PdfNativeCOutlineEntry;
+
+/**
+ * Receives one searched page; `packed` holds `[start, count, rect_count, (x, y, width,
+ * height)...]` per match and is only valid during the call. Return false to stop.
+ */
+typedef bool (*PdfNativeSearchCallback)(void *context,
+                                        uint32_t page_index,
+                                        const float *packed,
+                                        uintptr_t packed_len,
+                                        uint32_t match_count,
+                                        uint32_t pages_searched,
+                                        uint32_t page_count);
+
+/**
+ * Options for [pdf_native_document_save_with_options] and [pdf_native_document_output].
+ */
+typedef struct PdfNativeCSaveOptions {
+  bool incremental;
+  bool remove_security;
+  bool encrypt;
+  const char *user_password;
+  const char *owner_password;
+  /**
+   * `/P` bits; see `pdf_core::types::permissions`.
+   */
+  uint32_t permissions;
+  /**
+   * 0 AES-256, 1 AES-128, 2 RC4.
+   */
+  uint32_t algorithm;
+} PdfNativeCSaveOptions;
 
 struct CPdfNative *pdf_native_init(void);
 
@@ -291,3 +339,243 @@ struct CPdfNativeImage *pdf_native_image_from_data(struct CPdfNativeDocument *in
 struct CPdfNativeImage *pdf_native_image_from_encoded_data(struct CPdfNativeDocument *instance,
                                                            const uint8_t *image,
                                                            uintptr_t size);
+
+/**
+ * Streams the file from disk. `error` (optional) receives 0 on success, otherwise 1 file,
+ * 2 format, 3 password, 4 security or 5 other.
+ */
+struct CPdfNativeDocument *pdf_native_open_path(struct CPdfNative *instance,
+                                                const char *path,
+                                                const char *password,
+                                                int32_t *error);
+
+/**
+ * Zero-copy load: `buffer` must stay valid and unchanged until the document is released.
+ */
+struct CPdfNativeDocument *pdf_native_open_slice(struct CPdfNative *instance,
+                                                 const uint8_t *buffer,
+                                                 uintptr_t length,
+                                                 const char *password,
+                                                 int32_t *error);
+
+void pdf_native_document_set_units(struct CPdfNativeDocument *instance, PdfNativeUnit units);
+
+bool pdf_native_document_is_encrypted(struct CPdfNativeDocument *instance);
+
+uint32_t pdf_native_document_permissions(struct CPdfNativeDocument *instance);
+
+bool pdf_native_document_page_size(struct CPdfNativeDocument *instance,
+                                   uint32_t index,
+                                   float *width,
+                                   float *height);
+
+/**
+ * Degrees clockwise, or -1.
+ */
+int32_t pdf_native_document_page_rotation(struct CPdfNativeDocument *instance, uint32_t index);
+
+bool pdf_native_document_set_page_rotation(struct CPdfNativeDocument *instance,
+                                           uint32_t index,
+                                           int32_t degrees);
+
+char *pdf_native_document_page_label(struct CPdfNativeDocument *instance, uint32_t index);
+
+/**
+ * `size` null inserts a page of the document's default size.
+ */
+bool pdf_native_document_insert_page(struct CPdfNativeDocument *instance,
+                                     uint32_t index,
+                                     const PdfNativePaperSize *size,
+                                     PdfNativeOrientation orientation);
+
+bool pdf_native_document_remove_pages(struct CPdfNativeDocument *instance,
+                                      uint32_t start,
+                                      uint32_t count);
+
+bool pdf_native_document_move_pages(struct CPdfNativeDocument *instance,
+                                    const uint32_t *indices,
+                                    uintptr_t length,
+                                    uint32_t destination);
+
+/**
+ * `indices` null imports every page.
+ */
+bool pdf_native_document_import_pages(struct CPdfNativeDocument *instance,
+                                      struct CPdfNativeDocument *source,
+                                      const uint32_t *indices,
+                                      uintptr_t length,
+                                      uint32_t insert_at);
+
+struct CPdfNativeDocument *pdf_native_document_extract_pages(struct CPdfNativeDocument *instance,
+                                                             const uint32_t *indices,
+                                                             uintptr_t length);
+
+/**
+ * Writes `x, y, width, height` (view-space points) of the last object drawn on the current page.
+ */
+bool pdf_native_document_last_object_bounds(struct CPdfNativeDocument *instance, float *out);
+
+/**
+ * Writes `x, y, width, height` (view-space points) for up to `capacity` lines drawn by the last
+ * text call and returns the number of lines.
+ */
+uintptr_t pdf_native_document_last_text_bounds(struct CPdfNativeDocument *instance,
+                                               float *out,
+                                               uintptr_t capacity);
+
+/**
+ * The rect is view space of page `index`, in points.
+ */
+bool pdf_native_document_add_uri_link(struct CPdfNativeDocument *instance,
+                                      uint32_t index,
+                                      float x,
+                                      float y,
+                                      float width,
+                                      float height,
+                                      const char *uri);
+
+/**
+ * The rect and target coordinates are view space; NaN marks absent coordinates and zoom.
+ */
+bool pdf_native_document_add_page_link(struct CPdfNativeDocument *instance,
+                                       uint32_t index,
+                                       float x,
+                                       float y,
+                                       float width,
+                                       float height,
+                                       uint32_t target_page,
+                                       float target_x,
+                                       float target_y,
+                                       float zoom);
+
+char *pdf_native_document_links_json(struct CPdfNativeDocument *instance, uint32_t index);
+
+/**
+ * JSON for the link under a view-space point, or null.
+ */
+char *pdf_native_document_link_at(struct CPdfNativeDocument *instance,
+                                  uint32_t index,
+                                  float x,
+                                  float y);
+
+char *pdf_native_document_outline_json(struct CPdfNativeDocument *instance);
+
+bool pdf_native_document_set_outline(struct CPdfNativeDocument *instance,
+                                     const struct PdfNativeCOutlineEntry *entries,
+                                     uintptr_t count);
+
+char *pdf_native_document_metadata_json(struct CPdfNativeDocument *instance);
+
+/**
+ * `key` indexes `PdfNativeMetadataKey` (title, author, subject, keywords, creator, producer,
+ * creation date, modification date). Null `value` removes the key; dates take PDF date strings
+ * (`D:YYYYMMDDHHmmSSZ`).
+ */
+bool pdf_native_document_set_metadata(struct CPdfNativeDocument *instance,
+                                      uint32_t key,
+                                      const char *value);
+
+char *pdf_native_document_page_text(struct CPdfNativeDocument *instance, uint32_t index);
+
+char *pdf_native_document_text_range(struct CPdfNativeDocument *instance,
+                                     uint32_t index,
+                                     uint32_t start,
+                                     uint32_t count);
+
+/**
+ * Character under a view-space point within `tolerance` points, or -1.
+ */
+int32_t pdf_native_document_char_index_at(struct CPdfNativeDocument *instance,
+                                          uint32_t index,
+                                          float x,
+                                          float y,
+                                          float tolerance);
+
+bool pdf_native_document_word_at(struct CPdfNativeDocument *instance,
+                                 uint32_t index,
+                                 uint32_t char_index,
+                                 uint32_t *start,
+                                 uint32_t *count);
+
+/**
+ * Writes up to `capacity` line rects as `x, y, width, height` floats and returns the total
+ * number of rects, which may exceed `capacity`.
+ */
+uintptr_t pdf_native_document_text_rects(struct CPdfNativeDocument *instance,
+                                         uint32_t index,
+                                         uint32_t start,
+                                         uint32_t count,
+                                         float *out,
+                                         uintptr_t capacity);
+
+/**
+ * Null for an empty query.
+ */
+struct CPdfNativeSearch *pdf_native_search_new(const char *query, bool match_case, bool whole_word);
+
+/**
+ * Thread-safe; a running [pdf_native_document_search] stops before its next page.
+ */
+void pdf_native_search_cancel(struct CPdfNativeSearch *search);
+
+void pdf_native_search_release(struct CPdfNativeSearch *search);
+
+/**
+ * Searches every page from `start_page`, wrapping around, holding the PDFium guard per page
+ * only; run it off the main thread. The document must outlive the call. Returns false when
+ * cancelled.
+ */
+bool pdf_native_document_search(struct CPdfNativeDocument *instance,
+                                struct CPdfNativeSearch *search,
+                                uint32_t start_page,
+                                PdfNativeSearchCallback callback,
+                                void *context);
+
+/**
+ * Renders BGRA (CoreGraphics little-endian, alpha first) with a white background into a
+ * caller-owned buffer: a `width`x`height` tile whose top-left corner is pixel
+ * (`origin_x`, `origin_y`) of the page rendered at `scale` pixels per point.
+ */
+bool pdf_native_document_render_tile(struct CPdfNativeDocument *instance,
+                                     uint32_t index,
+                                     float scale,
+                                     int32_t origin_x,
+                                     int32_t origin_y,
+                                     uint32_t width,
+                                     uint32_t height,
+                                     uintptr_t stride,
+                                     uint8_t *buffer,
+                                     uintptr_t buffer_length,
+                                     bool annotations,
+                                     bool forms);
+
+/**
+ * Renders the whole page scaled to `width`x`height` pixels as BGRA. Without `opaque` the
+ * buffer is cleared to transparent and the output is not premultiplied.
+ */
+bool pdf_native_document_render_page(struct CPdfNativeDocument *instance,
+                                     uint32_t index,
+                                     uint32_t width,
+                                     uint32_t height,
+                                     uintptr_t stride,
+                                     uint8_t *buffer,
+                                     uintptr_t buffer_length,
+                                     bool annotations,
+                                     bool forms,
+                                     bool opaque,
+                                     uint32_t background);
+
+/**
+ * Returns null on success, otherwise an error message to free with `pdf_native_string_release`.
+ */
+char *pdf_native_document_save_with_options(struct CPdfNativeDocument *instance,
+                                            const char *path,
+                                            const struct PdfNativeCSaveOptions *options);
+
+/**
+ * A retained `NSData` with the saved file, or null with `error` (optional) set to a message to
+ * free with `pdf_native_string_release`.
+ */
+void *pdf_native_document_output(struct CPdfNativeDocument *instance,
+                                 const struct PdfNativeCSaveOptions *options,
+                                 char **error);

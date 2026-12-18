@@ -10,19 +10,20 @@ postprocess = ["dep:lopdf", "dep:getrandom"]
 
 [dependencies]
 parking_lot = "0.12.4"
-image = { version = "0.25.8", features = ["jpeg", "png"] }
+image = { version = "0.25.8", default-features = false, features = ["jpeg", "png"] }
 byteorder = "1"
+miniz_oxide = "0.8"
 log = "0.4.27"
 lopdf = { version = "0.48", default-features = false, optional = true }
 getrandom = { version = "0.4", optional = true }
 
 [target.'cfg(target_os = "ios")'.dependencies]
-pdfium-render = { git = "https://github.com/triniwiz/pdfium-render", rev = "28ee78484b5282c2a2345580a4e1df94ae16021d", default-features = false, features = ["pdfium_latest", "static", "thread_safe"] }
+pdfium-render = { git = "https://github.com/triniwiz/pdfium-render", rev = "e429d20c6d5e9a36718338e374f652691d483417", default-features = false, features = ["pdfium_latest", "static", "thread_safe"] }
 
 [target.'cfg(any(target_os = "android"))'.dependencies]
-pdfium-render = { git = "https://github.com/triniwiz/pdfium-render", rev = "28ee78484b5282c2a2345580a4e1df94ae16021d", default-features = false, features = ["pdfium_latest", "thread_safe"] }
+pdfium-render = { git = "https://github.com/triniwiz/pdfium-render", rev = "e429d20c6d5e9a36718338e374f652691d483417", default-features = false, features = ["pdfium_latest", "thread_safe"] }
 once_cell = "1.21.3"
 jni = "0.21.1"
 
 [target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dependencies]
-pdfium-render = { git = "https://github.com/triniwiz/pdfium-render", rev = "28ee78484b5282c2a2345580a4e1df94ae16021d", default-features = false, features = ["pdfium_latest", "thread_safe"] }
+pdfium-render = { git = "https://github.com/triniwiz/pdfium-render", rev = "e429d20c6d5e9a36718338e374f652691d483417", default-features = false, features = ["pdfium_latest", "thread_safe"] }

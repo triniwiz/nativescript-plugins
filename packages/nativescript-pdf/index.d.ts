@@ -160,6 +160,18 @@ export interface IPDFDocument {
 
 export interface PDFDocumentOptions {
 	units?: Units;
+	/** Mutating ops throw; output, save and extractPages still work. Default false. */
+	readOnly?: boolean;
+	/** Default for renderPage, thumbnails and views showing this document. Default true. */
+	annotations?: boolean;
+	/** Form field widgets; same defaults as `annotations`. Default true. */
+	forms?: boolean;
+	/**
+	 * Honour an encrypted file's restrictions. Without 'copy' views offer no Copy and
+	 * `selectedText` stays empty (getText and search still work); without 'modify', 'assemble'
+	 * or 'annotate' the matching ops throw. Default false.
+	 */
+	enforcePermissions?: boolean;
 }
 
 /** PDF points, origin at the page's top-left corner, with crop box and rotation applied. */
@@ -213,6 +225,7 @@ export interface PDFSearchOptions {
 	/** 1-based page to start from; the search wraps around. */
 	startPage?: number;
 	signal?: AbortSignal;
+	/** Called for every page searched, with an empty array when it has no matches. */
 	onPage?: (page: number, matches: PDFSearchMatch[], pagesSearched: number, pageCount: number) => void;
 }
 
@@ -231,8 +244,10 @@ export interface PDFRenderOptions {
 	/** Fit inside these pixel bounds, keeping the aspect ratio. */
 	width?: number;
 	height?: number;
-	/** Default true. */
+	/** Default: the document's `annotations` option. */
 	annotations?: boolean;
+	/** Form field widgets. Default: the document's `forms` option. */
+	forms?: boolean;
 	/** Default white; null for transparent. */
 	background?: CoreColor | string | null;
 }
@@ -277,6 +292,7 @@ export declare class PDFDocument implements IPDFDocument {
 	readonly permissions: PDFPermission[];
 
 	setPage(page: number): this;
+	/** In document units, rotation applied. */
 	getPageSize(page: number): { width: number; height: number };
 	getPageLabel(page: number): string | null;
 	insertPage(page: number, size?: PageSize, orientation?: 'portrait' | 'landscape'): this;
@@ -294,6 +310,7 @@ export declare class PDFDocument implements IPDFDocument {
 	link(x: number, y: number, width: number, height: number, target: PDFLinkTarget): this;
 	textWithLink(text: string, x: number, y: number, target: PDFLinkTarget & TextOptions): this;
 	getLinks(page: number): PDFLink[];
+	/** `x` and `y` are PDF points from the page's top-left, the space links and search rects are returned in. */
 	linkAt(page: number, x: number, y: number): PDFLink | null;
 
 	getOutline(): PDFOutlineItem[];
@@ -422,6 +439,9 @@ export declare class PDFView extends PDFViewBase {
 	pageSpacing: number;
 	pageBackgroundColor: CoreColor;
 
+	/** Options for documents the view opens itself (src, loadFromBuffer). */
+	documentOptions: PDFDocumentOptions;
+
 	loadFromBuffer(value: ArrayBuffer | Uint8Array, password?: string): void;
 
 	/** 1-based. */
@@ -429,10 +449,25 @@ export declare class PDFView extends PDFViewBase {
 
 	zoomTo(scale: number, animated?: boolean): void;
 
+	/** Pinch and ctrl/wheel zoom; zoomTo and `zoom` still work. Default true. */
+	zoomEnabled: boolean;
+	/** Double-tap zoom. When off, taps are reported without waiting for a second tap. Default true. */
+	doubleTapZoomEnabled: boolean;
+	/** User scrolling and flinging; goToPage, goTo and match navigation still scroll. Default true. */
+	scrollEnabled: boolean;
 	/** Default true. */
 	linksEnabled: boolean;
 	/** Default true. */
 	textSelectionEnabled: boolean;
+	/** The Copy action and shortcut; selection still works. Default true. */
+	copyEnabled: boolean;
+	/** Draw search highlights; search still runs and reports. Default true. */
+	searchHighlightsEnabled: boolean;
+	/** Unset (undefined) until assigned, following the document's `annotations` option, which defaults to true. */
+	annotationsEnabled: boolean;
+	/** Form field widgets. Unset until assigned, following the document's `forms` option (default true). */
+	formsEnabled: boolean;
+	/** Empty while the document's permissions deny copying and `enforcePermissions` is set. */
 	readonly selectedText: string;
 	clearSelection(): void;
 

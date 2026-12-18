@@ -22,6 +22,157 @@ public class NSCPdfView: UIView {
   public var onZoomChange: ((CGFloat) -> Void)?
   /// Bytes received and expected; expected is -1 when the server sends no length.
   public var onLoadProgress: ((Int64, Int64) -> Void)?
+  /// Link JSON: `{page, rect, url}` or `{page, rect, destination}`.
+  public var onLinkTap: ((String) -> Void)? {
+    get { scrollView.onLinkTap }
+    set { scrollView.onLinkTap = newValue }
+  }
+  /// Pages searched, page count and matches so far.
+  public var onSearchProgress: ((Int, Int, Int) -> Void)? {
+    get { scrollView.onSearchProgress }
+    set { scrollView.onSearchProgress = newValue }
+  }
+  /// Match count and whether the search was cancelled.
+  public var onSearchFinished: ((Int, Bool) -> Void)? {
+    get { scrollView.onSearchFinished }
+    set { scrollView.onSearchFinished = newValue }
+  }
+  public var onSearchMatchChanged: ((Int) -> Void)? {
+    get { scrollView.onSearchMatchChanged }
+    set { scrollView.onSearchMatchChanged = newValue }
+  }
+  /// 0-based page (-1 when cleared), text and Float32 view-space rects.
+  public var onSelectionChanged: ((Int, String, NSData) -> Void)? {
+    get { scrollView.onSelectionChanged }
+    set { scrollView.onSelectionChanged = newValue }
+  }
+
+  public var linksEnabled: Bool {
+    get { scrollView.linksEnabled }
+    set { scrollView.linksEnabled = newValue }
+  }
+
+  public var textSelectionEnabled: Bool {
+    get { scrollView.textSelectionEnabled }
+    set { scrollView.textSelectionEnabled = newValue }
+  }
+
+  public var zoomEnabled: Bool {
+    get { scrollView.zoomEnabled }
+    set { scrollView.zoomEnabled = newValue }
+  }
+
+  public var doubleTapZoomEnabled: Bool {
+    get { scrollView.doubleTapZoomEnabled }
+    set { scrollView.doubleTapZoomEnabled = newValue }
+  }
+
+  /// User scrolling and flinging; programmatic navigation still scrolls.
+  public var scrollEnabled: Bool {
+    get { scrollView.isScrollEnabled }
+    set { scrollView.isScrollEnabled = newValue }
+  }
+
+  public var copyEnabled: Bool {
+    get { scrollView.copyEnabled }
+    set { scrollView.copyEnabled = newValue }
+  }
+
+  public var searchHighlightsEnabled: Bool {
+    get { scrollView.searchHighlightsEnabled }
+    set { scrollView.searchHighlightsEnabled = newValue }
+  }
+
+  public var annotationsEnabled: Bool {
+    return scrollView.annotationsEnabled
+  }
+
+  public var formsEnabled: Bool {
+    return scrollView.formsEnabled
+  }
+
+  public func setRenderFlags(_ annotations: Bool, _ forms: Bool) {
+    scrollView.setRenderFlags(annotations, forms)
+  }
+
+  public var searchHighlightColor: UIColor {
+    get { scrollView.searchHighlightColor }
+    set { scrollView.searchHighlightColor = newValue }
+  }
+
+  public var searchCurrentColor: UIColor {
+    get { scrollView.searchCurrentColor }
+    set { scrollView.searchCurrentColor = newValue }
+  }
+
+  public var selectionColor: UIColor {
+    get { scrollView.selectionColor }
+    set { scrollView.selectionColor = newValue }
+  }
+
+  public var selectedText: String {
+    return scrollView.selectedText
+  }
+
+  /// 0-based, -1 without a selection.
+  public var selectedPage: Int {
+    return scrollView.selectedPage
+  }
+
+  public func selectionRectsData() -> NSData {
+    return scrollView.selectionRectsData()
+  }
+
+  public func clearSelection() {
+    scrollView.clearSelection()
+  }
+
+  /// Starts at 0-based `startPage`, wrapping around.
+  public func search(_ query: String, _ matchCase: Bool, _ wholeWord: Bool, _ startPage: Int) {
+    scrollView.search(query, matchCase, wholeWord, startPage)
+  }
+
+  public func cancelSearch() {
+    scrollView.cancelSearch()
+  }
+
+  public func clearSearch() {
+    scrollView.clearSearch()
+  }
+
+  public var isSearching: Bool {
+    return scrollView.isSearching
+  }
+
+  public var searchMatchCount: Int {
+    return scrollView.searchMatchCount
+  }
+
+  public var searchMatchIndex: Int {
+    return scrollView.searchMatchIndex
+  }
+
+  /// Float32 `[page index, start, length, rect count, (x, y, width, height)...]` per match.
+  public func searchMatchesData() -> NSData {
+    return scrollView.searchMatchesData()
+  }
+
+  public func searchMatchData(_ index: Int) -> NSData? {
+    return scrollView.searchMatchData(index)
+  }
+
+  public func nextMatch(_ animated: Bool) {
+    scrollView.nextMatch(animated)
+  }
+
+  public func previousMatch(_ animated: Bool) {
+    scrollView.previousMatch(animated)
+  }
+
+  /// 0-based page; view-space point, NaN when absent.
+  public func goTo(_ page: Int, _ x: CGFloat, _ y: CGFloat, _ animated: Bool) {
+    scrollView.goTo(page, x, y, animated)
+  }
 
   /// Setting a document cancels any pending load.
   public var document: NSCPdfDocument? {

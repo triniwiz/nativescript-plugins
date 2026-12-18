@@ -10,23 +10,26 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Matrix
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
-import android.graphics.pdf.PdfRenderer
-import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
-import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.util.AttributeSet
+import android.view.ActionMode
 import android.view.GestureDetector
+import android.view.HapticFeedbackConstants
+import android.view.Menu
+import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
 import android.widget.OverScroller
-import java.io.Closeable
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -65,6 +68,17 @@ class PdfView @JvmOverloads constructor(
 
     /** [total] is -1 when the server sends no length. */
     fun onLoadProgress(loaded: Long, total: Long) {}
+
+    /** [json] describes the link under a tap on 0-based [page]; navigation is left to the listener. */
+    fun onLinkTap(page: Int, json: String) {}
+
+    /** [page] is -1 when the selection is cleared; [rects] holds x, y, width, height in points. */
+    fun onSelectionChanged(page: Int, text: String?, rects: FloatArray?) {}
+    fun onSearchProgress(pagesSearched: Int, pageCount: Int, matchCount: Int) {}
+    fun onSearchFinished(matchCount: Int, cancelled: Boolean) {}
+
+    /** -1 when cleared. */
+    fun onSearchMatchChanged(index: Int) {}
   }
 
   private class Layout(
@@ -96,12 +110,7 @@ class PdfView @JvmOverloads constructor(
   private var renderDocument: PdfDocument? = null
   private var backingFile: File? = null
   private var ownsBackingFile = false
-
-  @Volatile
-  private var tileFile: File? = null
-
-  @Volatile
-  private var tilesUnavailable = false
+  private var ownedDocument: PdfDocument? = null
 
   private var currentDocument: PdfDocument? = null
 
@@ -114,7 +123,7 @@ class PdfView @JvmOverloads constructor(
         return
       }
       cancelLoad()
-      applyDocument(value, null, false)
+      applyDocument(value, null, false, false)
     }
 
   var pageSpacing = 16f * density
@@ -161,6 +170,92 @@ class PdfView @JvmOverloads constructor(
     }
 
   var showsPageIndicator = true
+
+  /** Taps on links are reported through [Listener.onLinkTap]. */
+  var linksEnabled = true
+
+  /** Long-press selects text. */
+  var textSelectionEnabled = true
+    set(value) {
+      field = value
+      if (!value) clearSelection()
+    }
+
+  /** Pinch zoom; [zoomTo] still works. */
+  var zoomEnabled = true
+    set(value) {
+      field = value
+      if (!value && isScaling) {
+        isScaling = false
+        zoomSettled()
+      }
+    }
+
+  /** Double-tap zoom; when off, taps are handled without waiting for a second tap. */
+  var doubleTapZoomEnabled = true
+    set(value) {
+      field = value
+      gestureDetector.setOnDoubleTapListener(if (value) gestureListener else null)
+    }
+
+  /** Dragging, flinging and the scroll thumb; programmatic navigation still scrolls. */
+  var scrollEnabled = true
+
+  /** The Copy action; selection still works. */
+  var copyEnabled = true
+    set(value) {
+      field = value
+      if (!value) finishActionMode() else showActionMode()
+    }
+
+  var searchHighlightsEnabled = true
+    set(value) {
+      if (field != value) {
+        field = value
+        invalidate()
+      }
+    }
+
+  /** Non-widget annotations in rendered pages. */
+  var annotationsEnabled: Boolean
+    get() = renderFlags and PdfDocument.RENDER_ANNOTATIONS != 0
+    set(value) = setRenderFlag(PdfDocument.RENDER_ANNOTATIONS, value)
+
+  /** Form field widgets in rendered pages. */
+  var formsEnabled: Boolean
+    get() = renderFlags and PdfDocument.RENDER_FORMS != 0
+    set(value) = setRenderFlag(PdfDocument.RENDER_FORMS, value)
+
+  @Volatile
+  private var renderFlags = PdfDocument.RENDER_ANNOTATIONS or PdfDocument.RENDER_FORMS
+
+  /** Re-renders everything: cached bitmaps are dropped on the render thread, after any job in flight. */
+  private fun setRenderFlag(flag: Int, on: Boolean) {
+    val flags = if (on) renderFlags or flag else renderFlags and flag.inv()
+    if (flags == renderFlags) return
+    renderFlags = flags
+    renderHandler.post {
+      previewCache.clear()
+      pageCache.clear()
+      tileCache.clear()
+      postInvalidateOnAnimation()
+    }
+    requestRender()
+  }
+
+  var searchHighlightColor = 0x66FFD600
+    set(value) {
+      field = value
+      searchPaint.color = value
+      invalidate()
+    }
+
+  var searchCurrentColor = 0x8CFF7800.toInt()
+    set(value) {
+      field = value
+      searchCurrentPaint.color = value
+      invalidate()
+    }
 
   var minZoom = 1f
     set(value) {
@@ -228,8 +323,6 @@ class PdfView @JvmOverloads constructor(
 
   @Volatile
   private var renderRequested = false
-  private var frameworkTiles: FrameworkTiles? = null
-  private var frameworkTilesFile: File? = null
   private val job = Job()
 
   private val renderTask = Runnable { renderPass() }
@@ -239,6 +332,39 @@ class PdfView @JvmOverloads constructor(
   private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG)
   private val dest = RectF()
   private val tileDest = RectF()
+
+  private val searchPaint = Paint().apply { color = 0x66FFD600 }
+  private val searchCurrentPaint = Paint().apply { color = 0x8CFF7800.toInt() }
+  private val selectionPaint = Paint().apply { color = 0x4D2196F3 }
+  private val handlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    color = 0xFF2196F3.toInt()
+    strokeWidth = 2f * resources.displayMetrics.density
+  }
+  private val handleRadius = 9f * resources.displayMetrics.density
+
+  private var hitPage = -1
+  private var hitX = 0f
+  private var hitY = 0f
+
+  private var searchGeneration = 0
+  private var searchTask: PdfSearchTask? = null
+  private var searchPageData: Array<FloatArray?> = arrayOfNulls(0)
+  private var searchPageFirst = IntArray(0)
+  private var matchPages = IntArray(64)
+  private var matchOffsets = IntArray(64)
+  private var matchCount = 0
+  private var currentMatch = -1
+
+  private var selPage = -1
+  private var selStart = 0
+  private var selCount = 0
+  private var selRects = FloatArray(64)
+  private var selRectCount = 0
+  private var selText: String? = null
+  private var selAnchorStart = 0
+  private var selAnchorEnd = 0
+  private var selDrag = DRAG_NONE
+  private var actionMode: ActionMode? = null
 
   private val scroller = OverScroller(context)
   private var scrollerActive = false
@@ -293,16 +419,20 @@ class PdfView @JvmOverloads constructor(
     }
   }
 
-  private val gestureDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+  private val gestureListener = object : GestureDetector.SimpleOnGestureListener() {
+    // GestureDetector calls onDoubleTap before onDown for the second tap's DOWN.
+    private var doubleTapped = false
+
     override fun onDown(e: MotionEvent): Boolean {
       scroller.forceFinished(true)
       scrollerActive = false
-      zoomAnimator?.cancel()
+      if (doubleTapped) doubleTapped = false else zoomAnimator?.cancel()
       return true
     }
 
     override fun onScroll(e1: MotionEvent?, e2: MotionEvent, distanceX: Float, distanceY: Float): Boolean {
-      if (!isScaling) {
+      if (!isScaling && scrollEnabled) {
+        if (actionMode != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) actionMode?.hide(ActionMode.DEFAULT_HIDE_DURATION.toLong())
         scrollPosX += distanceX
         scrollPosY += distanceY
         clampScroll()
@@ -314,7 +444,7 @@ class PdfView @JvmOverloads constructor(
     }
 
     override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
-      if (isScaling) return true
+      if (isScaling || !scrollEnabled) return true
       flinging = true
       if (pagingEnabled) {
         snapToPage(if (layout.vertical) -velocityY else -velocityX)
@@ -327,10 +457,33 @@ class PdfView @JvmOverloads constructor(
     override fun onDoubleTap(e: MotionEvent): Boolean {
       val target = if (zoomScale > minZoom * 1.5f) minZoom else min(maxZoom, max(minZoom, 2.5f))
       zoomTo(target, e.x, e.y, true)
+      doubleTapped = true
       return true
     }
-  }).apply {
-    setIsLongpressEnabled(false)
+
+    override fun onSingleTapUp(e: MotionEvent): Boolean {
+      if (!doubleTapZoomEnabled) handleTap(e)
+      return true
+    }
+
+    override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+      handleTap(e)
+      return true
+    }
+
+    override fun onLongPress(e: MotionEvent) {
+      if (textSelectionEnabled && !isScaling) selectWordAt(e.x, e.y)
+    }
+  }
+
+  private val gestureDetector = GestureDetector(context, gestureListener)
+
+  private fun handleTap(e: MotionEvent) {
+    if (selPage >= 0) {
+      clearSelection()
+      return
+    }
+    if (linksEnabled) handleLinkTap(e.x, e.y)
   }
 
   private val scaleDetector = ScaleGestureDetector(context, this)
@@ -367,11 +520,12 @@ class PdfView @JvmOverloads constructor(
   private fun deliver(generation: Int, document: PdfDocument?, file: File?, ownsFile: Boolean, error: Exception?) {
     mainHandler.post {
       if (generation != loadGeneration.get()) {
+        document?.close()
         if (ownsFile) file?.delete()
         return@post
       }
       if (document != null) {
-        applyDocument(document, file, ownsFile)
+        applyDocument(document, file, ownsFile, true)
         listener?.onLoad(document)
       } else {
         if (ownsFile) file?.delete()
@@ -382,7 +536,7 @@ class PdfView @JvmOverloads constructor(
 
   private fun newTempFile(): File = File.createTempFile(TEMP_PREFIX, ".pdf", context.cacheDir)
 
-  private fun loadFromTempFile(generation: Int, password: String?, write: (File) -> Unit, fallback: () -> PdfDocument?) {
+  private fun loadFromTempFile(generation: Int, password: String?, write: (File) -> Unit, fallback: () -> PdfDocument) {
     ioExecutor.execute {
       var file: File? = null
       try {
@@ -393,8 +547,8 @@ class PdfView @JvmOverloads constructor(
         file = null
       }
       try {
-        val document = if (file != null) Pdf.instance.loadFromPath(file.absolutePath, password) else fallback()
-        deliver(generation, document, file, file != null, if (document == null) Exception("Failed to load PDF from bytes") else null)
+        val document = if (file != null) Pdf.instance.open(file.absolutePath, password) else fallback()
+        deliver(generation, document, file, file != null, null)
       } catch (e: Exception) {
         deliver(generation, null, file, file != null, e)
       }
@@ -408,7 +562,7 @@ class PdfView @JvmOverloads constructor(
     loadFromTempFile(generation, password, { file ->
       FileOutputStream(file).use { it.write(bytes) }
     }, {
-      Pdf.instance.loadFromBytes(bytes, password)
+      Pdf.instance.openBytes(bytes, password)
     })
   }
 
@@ -423,24 +577,18 @@ class PdfView @JvmOverloads constructor(
         while (data.hasRemaining()) channel.write(data)
       }
     }, {
-      if (source.isDirect) {
-        Pdf.instance.loadFromBuffer(source.slice(), password)
-      } else {
-        val bytes = ByteArray(source.remaining())
-        source.duplicate().get(bytes)
-        Pdf.instance.loadFromBytes(bytes, password)
-      }
+      Pdf.instance.openBuffer(source, password)
     })
   }
 
   @JvmOverloads
   fun loadFromPath(path: String, password: String? = null) {
     val generation = beginLoad()
-    val clean = if (path.startsWith("file://")) Uri.parse(path).path ?: path.substring(7) else path
+    val clean = Pdf.cleanPath(path)
     ioExecutor.execute {
       try {
-        val document = Pdf.instance.loadFromPath(clean, password)
-        deliver(generation, document, File(clean), false, if (document == null) Exception("Failed to load PDF from path: $clean") else null)
+        val document = Pdf.instance.open(clean, password)
+        deliver(generation, document, File(clean), false, null)
       } catch (e: Exception) {
         deliver(generation, null, null, false, e)
       }
@@ -501,8 +649,8 @@ class PdfView @JvmOverloads constructor(
             if (generation == loadGeneration.get()) listener?.onLoadProgress(value, total)
           }
         }
-        val document = Pdf.instance.loadFromPath(file.absolutePath, password)
-        deliver(generation, document, file, true, if (document == null) Exception("Failed to parse PDF data") else null)
+        val document = Pdf.instance.open(file.absolutePath, password)
+        deliver(generation, document, file, true, null)
       } catch (_: CancelledException) {
         file?.delete()
       } catch (e: Exception) {
@@ -517,30 +665,33 @@ class PdfView @JvmOverloads constructor(
   /** Cancels loading and frees the document, caches and temporary files. */
   fun release() {
     cancelLoad()
-    applyDocument(null, null, false)
+    applyDocument(null, null, false, false)
     previewCache.clear()
     pageCache.clear()
     tileCache.clear()
   }
 
-  private fun applyDocument(value: PdfDocument?, file: File?, ownsFile: Boolean) {
+  /** Documents the view loaded itself ([ownsDocument]) are closed when replaced. */
+  private fun applyDocument(value: PdfDocument?, file: File?, ownsFile: Boolean, ownsDocument: Boolean) {
+    if (ownedDocument != null && ownedDocument !== value) {
+      ownedDocument?.close()
+    }
+    ownedDocument = if (ownsDocument) value else null
     if (ownsBackingFile) {
       backingFile?.delete()
     }
     backingFile = file
     ownsBackingFile = ownsFile
-    tileFile = file
-    tilesUnavailable = false
+    resetSearch()
+    clearSelection()
     currentDocument = value
     renderDocument = value
     docGeneration++
 
     var count = 0
     if (value != null) {
-      val info = synchronized(nativeLock) {
-        count = value.count()
-        if (count > 0) ByteBuffer.allocateDirect(count * 12).order(ByteOrder.nativeOrder()).also { value.pagesInfo(it) } else null
-      }
+      count = value.pageCount
+      val info = if (count > 0) ByteBuffer.allocateDirect(count * 12).order(ByteOrder.nativeOrder()).also { value.pagesInfo(it) } else null
       if (info != null) {
         pdfWidths = FloatArray(count)
         pdfHeights = FloatArray(count)
@@ -861,6 +1012,11 @@ class PdfView @JvmOverloads constructor(
   }
 
   private fun scrollEnded() {
+    val mode = actionMode
+    if (mode != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+      mode.invalidateContentRect()
+      mode.hide(0)
+    }
     setFastScrolling(false)
     requestRender()
     invalidate()
@@ -955,19 +1111,20 @@ class PdfView @JvmOverloads constructor(
 
   override fun onTouchEvent(event: MotionEvent): Boolean {
     if (handleThumbTouch(event)) return true
+    if (handleSelectionTouch(event)) return true
     val action = event.actionMasked
     if (action == MotionEvent.ACTION_DOWN) {
       flinging = false
       parent?.requestDisallowInterceptTouchEvent(true)
     }
-    scaleDetector.onTouchEvent(event)
-    if (!scaleDetector.isInProgress) {
+    if (zoomEnabled) scaleDetector.onTouchEvent(event)
+    if (!isScaling) {
       gestureDetector.onTouchEvent(event)
     }
     if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
       parent?.requestDisallowInterceptTouchEvent(false)
       if (!flinging && !isScaling && scroller.isFinished) {
-        if (pagingEnabled) {
+        if (pagingEnabled && scrollEnabled) {
           snapToPage(0f)
         } else {
           scrollEnded()
@@ -999,7 +1156,7 @@ class PdfView @JvmOverloads constructor(
     val l = layout
     when (event.actionMasked) {
       MotionEvent.ACTION_DOWN -> {
-        if (!indicatorVisible || !thumbGeometry(l, tileDest)) return false
+        if (!scrollEnabled || !indicatorVisible || !thumbGeometry(l, tileDest)) return false
         val slop = 24f * density
         val hit = if (l.vertical) {
           event.x >= width - slop * 1.5f && event.y >= tileDest.top - slop && event.y <= tileDest.bottom + slop
@@ -1104,7 +1261,7 @@ class PdfView @JvmOverloads constructor(
     val last = max(first, min(l.count - 1, lastPageStartingBefore(l, endMain)))
     val pageGeneration = l.generation
     val previewGeneration = docGeneration
-    val tilesActive = z > TILE_ZOOM && !tilesUnavailable
+    val tilesActive = z > TILE_ZOOM
     val ts = tileScale
     val ratio = z / ts
     val shadow = 2f * density
@@ -1167,6 +1324,12 @@ class PdfView @JvmOverloads constructor(
           canvas.restoreToCount(save)
         }
       }
+
+      if (searchHighlightsEnabled) {
+        val searchData = if (p < searchPageData.size) searchPageData[p] else null
+        if (searchData != null) drawSearchMatches(canvas, l, p, searchData)
+      }
+      if (p == selPage) drawSelection(canvas, l, p)
     }
 
     canvas.restoreToCount(viewSave)
@@ -1224,7 +1387,6 @@ class PdfView @JvmOverloads constructor(
         break
       }
     }
-    if (frameworkTilesFile != null && frameworkTilesFile != tileFile) closeFrameworkTiles()
     if (more) {
       renderHandler.post(renderTask)
     } else {
@@ -1249,7 +1411,7 @@ class PdfView @JvmOverloads constructor(
       for (p in first..last) {
         if (!pageCache.contains(pageKey(l.generation, p))) return setJob(JOB_PAGE, p, pageKey(l.generation, p))
       }
-      if (snapTilesActive && !tilesUnavailable) {
+      if (snapTilesActive) {
         val scaleKey = scaleKey(snapTileScale)
         val pages = min(snapTilePageCount, MAX_TILE_PAGES)
         for (i in 0 until pages) {
@@ -1311,10 +1473,9 @@ class PdfView @JvmOverloads constructor(
           h *= s
         }
         val cache = if (job.type == JOB_PREVIEW) previewCache else pageCache
-        val bitmap = cache.acquire(job.key, max(1, w.toInt()), max(1, h.toInt()), frame) ?: return false
-        try {
-          synchronized(nativeLock) { document.renderToBitmap(p, bitmap) }
-        } catch (_: Exception) {
+        val bitmapWidth = max(1, w.toInt())
+        val bitmap = cache.acquire(job.key, bitmapWidth, max(1, h.toInt()), frame) ?: return false
+        if (!document.renderTile(p, bitmap, bitmapWidth / l.pdfWidth[p], 0, 0, renderFlags)) {
           bitmap.eraseColor(Color.WHITE)
         }
         cache.publish(job.key, frameCounter.get())
@@ -1334,18 +1495,8 @@ class PdfView @JvmOverloads constructor(
         }
         val bitmap = tileCache.acquire(job.key, w, h, frame) ?: return false
         val scale = l.width[p] * ts / l.pdfWidth[p]
-        var rendered = try {
-          synchronized(nativeLock) { document.renderTile(p, bitmap, scale, originX, originY) }
-        } catch (_: Exception) {
-          false
-        }
-        if (!rendered) {
-          rendered = renderFrameworkTile(p, bitmap, l.width[p] * ts, originX, originY)
-        }
-        if (!rendered) {
-          tileCache.abandon(job.key)
-          tilesUnavailable = true
-          return false
+        if (!document.renderTile(p, bitmap, scale, originX, originY, renderFlags)) {
+          bitmap.eraseColor(Color.WHITE)
         }
         tileCache.publish(job.key, frameCounter.get())
       }
@@ -1353,29 +1504,571 @@ class PdfView @JvmOverloads constructor(
     return true
   }
 
-  private fun renderFrameworkTile(page: Int, bitmap: Bitmap, scaledWidth: Float, originX: Int, originY: Int): Boolean {
-    val file = tileFile ?: return false
-    if (frameworkTilesFile != file) {
-      closeFrameworkTiles()
-      frameworkTilesFile = file
-      frameworkTiles = try {
-        FrameworkTiles(file)
-      } catch (_: Exception) {
-        null
+  /** Maps a view point to [hitPage] and page points [hitX], [hitY]; false outside pages. */
+  private fun hitTest(x: Float, y: Float): Boolean {
+    val l = layout
+    if (l.count == 0) return false
+    val z = zoomScale
+    val cx = (x + scrollPosX) / z
+    val cy = (y + scrollPosY) / z
+    val p = min(l.count - 1, firstPageEndingAfter(l, if (l.vertical) cy else cx))
+    if (cx < l.left[p] || cx > l.left[p] + l.width[p] || cy < l.top[p] || cy > l.top[p] + l.height[p]) return false
+    pagePoint(l, p, x, y)
+    return true
+  }
+
+  private fun pagePoint(l: Layout, p: Int, x: Float, y: Float) {
+    val z = zoomScale
+    val s = l.width[p] / l.pdfWidth[p]
+    hitPage = p
+    hitX = ((x + scrollPosX) / z - l.left[p]) / s
+    hitY = ((y + scrollPosY) / z - l.top[p]) / s
+  }
+
+  private fun handleLinkTap(x: Float, y: Float) {
+    val document = currentDocument ?: return
+    if (!hitTest(x, y)) return
+    val json = document.linkAt(hitPage, hitX, hitY) ?: return
+    listener?.onLinkTap(hitPage, json)
+  }
+
+  private fun selectWordAt(x: Float, y: Float) {
+    val document = currentDocument ?: return
+    if (!hitTest(x, y)) return
+    val page = hitPage
+    val index = document.charIndexAt(page, hitX, hitY, SELECT_TOLERANCE)
+    if (index < 0) return
+    val word = document.wordAt(page, index)
+    val start = if (word >= 0) (word ushr 32).toInt() else index
+    val count = if (word >= 0) (word and 0xFFFFFFFFL).toInt() else 1
+    finishActionMode()
+    setSelection(page, start, max(1, count))
+    selAnchorStart = selStart
+    selAnchorEnd = selStart + selCount
+    selDrag = DRAG_EXTEND
+    performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+    parent?.requestDisallowInterceptTouchEvent(true)
+  }
+
+  private fun setSelection(page: Int, start: Int, count: Int) {
+    val document = currentDocument ?: return
+    if (page == selPage && start == selStart && count == selCount) return
+    var total = document.textRects(page, start, count, selRects)
+    if (total * 4 > selRects.size) {
+      selRects = FloatArray(total * 4 + 64)
+      total = document.textRects(page, start, count, selRects)
+    }
+    selPage = page
+    selStart = start
+    selCount = count
+    selRectCount = min(total, selRects.size / 4)
+    selText = null
+    invalidate()
+  }
+
+  /** Text of the current selection, empty without one. */
+  val selectedText: String
+    get() {
+      if (selPage < 0) return ""
+      val text = selText ?: currentDocument?.textRange(selPage, selStart, selCount) ?: ""
+      selText = text
+      return text
+    }
+
+  fun clearSelection() {
+    selDrag = DRAG_NONE
+    finishActionMode()
+    if (selPage < 0) return
+    selPage = -1
+    selCount = 0
+    selRectCount = 0
+    selText = null
+    invalidate()
+    listener?.onSelectionChanged(-1, null, null)
+  }
+
+  private fun selectionSettled() {
+    if (selPage < 0) return
+    listener?.onSelectionChanged(selPage, selectedText, selRects.copyOf(selRectCount * 4))
+    showActionMode()
+  }
+
+  private fun handlePoint(start: Boolean, out: RectF): Boolean {
+    if (selPage < 0 || selRectCount == 0) return false
+    val l = layout
+    val p = selPage
+    if (p >= l.count) return false
+    val z = zoomScale
+    val s = l.width[p] / l.pdfWidth[p] * z
+    val ox = l.left[p] * z - scrollPosX
+    val oy = l.top[p] * z - scrollPosY
+    val o = if (start) 0 else (selRectCount - 1) * 4
+    val x = ox + (if (start) selRects[o] else selRects[o] + selRects[o + 2]) * s
+    out.set(x, oy + selRects[o + 1] * s, x, oy + (selRects[o + 1] + selRects[o + 3]) * s)
+    return true
+  }
+
+  private fun handleSelectionTouch(event: MotionEvent): Boolean {
+    when (event.actionMasked) {
+      MotionEvent.ACTION_DOWN -> {
+        if (selPage < 0 || !textSelectionEnabled) return false
+        val slop = handleRadius * 2.5f
+        val handle = when {
+          handlePoint(true, tileDest) && near(event, tileDest.left, tileDest.bottom + handleRadius, slop) -> DRAG_START
+          handlePoint(false, tileDest) && near(event, tileDest.right, tileDest.bottom + handleRadius, slop) -> DRAG_END
+          else -> DRAG_NONE
+        }
+        if (handle == DRAG_NONE) return false
+        selDrag = handle
+        selAnchorStart = selStart
+        selAnchorEnd = selStart + selCount
+        scroller.forceFinished(true)
+        finishActionMode()
+        parent?.requestDisallowInterceptTouchEvent(true)
+        return true
+      }
+      MotionEvent.ACTION_MOVE -> {
+        if (selDrag == DRAG_NONE) return false
+        val lift = if (selDrag == DRAG_EXTEND) 0f else handleRadius * 2f
+        extendSelection(event.x, event.y - lift)
+        return true
+      }
+      MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+        if (selDrag == DRAG_NONE) return false
+        selDrag = DRAG_NONE
+        val cancel = MotionEvent.obtain(event)
+        cancel.action = MotionEvent.ACTION_CANCEL
+        gestureDetector.onTouchEvent(cancel)
+        cancel.recycle()
+        parent?.requestDisallowInterceptTouchEvent(false)
+        selectionSettled()
+        return true
       }
     }
-    val tiles = frameworkTiles ?: return false
-    return try {
-      tiles.render(page, bitmap, scaledWidth, originX, originY)
-    } catch (_: Exception) {
-      false
+    return selDrag != DRAG_NONE
+  }
+
+  private fun near(event: MotionEvent, x: Float, y: Float, slop: Float): Boolean {
+    val dx = event.x - x
+    val dy = event.y - y
+    return dx * dx + dy * dy <= slop * slop
+  }
+
+  private fun extendSelection(x: Float, y: Float) {
+    val document = currentDocument ?: return
+    val l = layout
+    if (selPage < 0 || selPage >= l.count) return
+    pagePoint(l, selPage, x, y)
+    val index = document.charIndexAt(selPage, hitX, hitY, DRAG_TOLERANCE)
+    if (index < 0) return
+    val start: Int
+    val end: Int
+    when (selDrag) {
+      DRAG_START -> {
+        start = min(index, selAnchorEnd - 1)
+        end = selAnchorEnd
+      }
+      DRAG_END -> {
+        start = selAnchorStart
+        end = max(index + 1, selAnchorStart + 1)
+      }
+      else -> {
+        start = min(index, selAnchorStart)
+        end = max(index + 1, selAnchorEnd)
+      }
+    }
+    setSelection(selPage, start, end - start)
+  }
+
+  private fun drawSelection(canvas: Canvas, l: Layout, p: Int) {
+    if (selRectCount == 0) return
+    val z = zoomScale
+    val s = l.width[p] / l.pdfWidth[p] * z
+    val ox = l.left[p] * z - scrollPosX
+    val oy = l.top[p] * z - scrollPosY
+    for (i in 0 until selRectCount) {
+      val o = i * 4
+      val x = ox + selRects[o] * s
+      val y = oy + selRects[o + 1] * s
+      canvas.drawRect(x, y, x + selRects[o + 2] * s, y + selRects[o + 3] * s, selectionPaint)
+    }
+    if (handlePoint(true, tileDest)) drawHandle(canvas, tileDest.left, tileDest.top, tileDest.bottom)
+    if (handlePoint(false, tileDest)) drawHandle(canvas, tileDest.right, tileDest.top, tileDest.bottom)
+  }
+
+  private fun drawHandle(canvas: Canvas, x: Float, top: Float, bottom: Float) {
+    canvas.drawLine(x, top, x, bottom, handlePaint)
+    canvas.drawCircle(x, bottom + handleRadius, handleRadius, handlePaint)
+  }
+
+  private fun finishActionMode() {
+    actionMode?.finish()
+    actionMode = null
+  }
+
+  private fun copySelection() {
+    if (!copyEnabled) return
+    val text = selectedText
+    if (text.isEmpty()) return
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+    clipboard.setPrimaryClip(ClipData.newPlainText("PDF", text))
+  }
+
+  private fun selectionBounds(out: Rect) {
+    val l = layout
+    val p = selPage
+    if (p < 0 || p >= l.count || selRectCount == 0) {
+      out.set(0, 0, width, height)
+      return
+    }
+    val z = zoomScale
+    val s = l.width[p] / l.pdfWidth[p] * z
+    val ox = l.left[p] * z - scrollPosX
+    val oy = l.top[p] * z - scrollPosY
+    var left = Float.MAX_VALUE
+    var top = Float.MAX_VALUE
+    var right = -Float.MAX_VALUE
+    var bottom = -Float.MAX_VALUE
+    for (i in 0 until selRectCount) {
+      val o = i * 4
+      left = min(left, selRects[o])
+      top = min(top, selRects[o + 1])
+      right = max(right, selRects[o] + selRects[o + 2])
+      bottom = max(bottom, selRects[o + 1] + selRects[o + 3])
+    }
+    out.set((ox + left * s).toInt(), (oy + top * s - handleRadius).toInt(), (ox + right * s).toInt(), (oy + bottom * s + handleRadius * 2).toInt())
+  }
+
+  private inner class SelectionActions : ActionMode.Callback {
+    override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
+      menu.add(Menu.NONE, MENU_COPY, 0, android.R.string.copy).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+      return true
+    }
+
+    override fun onPrepareActionMode(mode: ActionMode, menu: Menu): Boolean = false
+
+    override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
+      if (item.itemId != MENU_COPY) return false
+      copySelection()
+      clearSelection()
+      return true
+    }
+
+    override fun onDestroyActionMode(mode: ActionMode) {
+      if (actionMode === mode) actionMode = null
     }
   }
 
-  private fun closeFrameworkTiles() {
-    frameworkTiles?.close()
-    frameworkTiles = null
-    frameworkTilesFile = null
+  private inner class FloatingSelectionActions : ActionMode.Callback2() {
+    private val actions = SelectionActions()
+    override fun onCreateActionMode(mode: ActionMode, menu: Menu) = actions.onCreateActionMode(mode, menu)
+    override fun onPrepareActionMode(mode: ActionMode, menu: Menu) = actions.onPrepareActionMode(mode, menu)
+    override fun onActionItemClicked(mode: ActionMode, item: MenuItem) = actions.onActionItemClicked(mode, item)
+    override fun onDestroyActionMode(mode: ActionMode) = actions.onDestroyActionMode(mode)
+    override fun onGetContentRect(mode: ActionMode, view: View, outRect: Rect) {
+      selectionBounds(outRect)
+    }
+  }
+
+  private fun showActionMode() {
+    if (selPage < 0 || !copyEnabled) return
+    val mode = actionMode
+    if (mode != null) {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) mode.invalidateContentRect()
+      return
+    }
+    actionMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+      startActionMode(FloatingSelectionActions(), ActionMode.TYPE_FLOATING)
+    } else {
+      startActionMode(SelectionActions())
+    }
+  }
+
+  private fun drawSearchMatches(canvas: Canvas, l: Layout, p: Int, data: FloatArray) {
+    val z = zoomScale
+    val s = l.width[p] / l.pdfWidth[p] * z
+    val ox = l.left[p] * z - scrollPosX
+    val oy = l.top[p] * z - scrollPosY
+    var match = searchPageFirst[p]
+    var offset = 0
+    while (offset + 3 <= data.size) {
+      val rects = data[offset + 2].toInt()
+      val paint = if (match == currentMatch) searchCurrentPaint else searchPaint
+      var o = offset + 3
+      for (r in 0 until rects) {
+        val x = ox + data[o] * s
+        val y = oy + data[o + 1] * s
+        canvas.drawRect(x, y, x + data[o + 2] * s, y + data[o + 3] * s, paint)
+        o += 4
+      }
+      offset = o
+      match++
+    }
+  }
+
+  private class PendingSearch {
+    var pages = IntArray(32)
+    val data = ArrayList<FloatArray>()
+    var pagesSearched = 0
+    var pageCount = 0
+
+    @Synchronized
+    fun add(page: Int, matches: FloatArray?, searched: Int, total: Int) {
+      pagesSearched = searched
+      pageCount = total
+      if (matches == null) return
+      if (data.size == pages.size) pages = pages.copyOf(pages.size * 2)
+      pages[data.size] = page
+      data.add(matches)
+    }
+  }
+
+  /** Searches on a background thread, highlighting matches as pages are searched. [startPage] is 0-based. */
+  fun search(query: String, matchCase: Boolean, wholeWord: Boolean, startPage: Int) {
+    clearSearch()
+    val document = currentDocument ?: return
+    val count = layout.count
+    if (query.isEmpty() || count == 0) {
+      listener?.onSearchFinished(0, false)
+      return
+    }
+    val generation = searchGeneration
+    searchPageData = arrayOfNulls(count)
+    searchPageFirst = IntArray(count)
+    val task = PdfSearchTask()
+    searchTask = task
+    val pending = PendingSearch()
+    val flush = Runnable { applyPendingSearch(generation, pending) }
+    Pdf.backgroundExecutor.execute {
+      var lastFlush = SystemClock.uptimeMillis()
+      val completed = document.runSearch(query, matchCase, wholeWord, startPage.coerceIn(0, count - 1), task) { page, data, searched, total ->
+        pending.add(page, data, searched, total)
+        val now = SystemClock.uptimeMillis()
+        if (now - lastFlush >= SEARCH_FLUSH_MS) {
+          lastFlush = now
+          mainHandler.post(flush)
+        }
+      }
+      mainHandler.post {
+        if (generation != searchGeneration) return@post
+        applyPendingSearch(generation, pending)
+        searchTask = null
+        listener?.onSearchFinished(matchCount, !completed || task.isCancelled)
+      }
+    }
+  }
+
+  private fun applyPendingSearch(generation: Int, pending: PendingSearch) {
+    if (generation != searchGeneration) return
+    var visibleChange = false
+    synchronized(pending) {
+      val first = snapFirst
+      val last = snapLast
+      for (i in 0 until pending.data.size) {
+        val page = pending.pages[i]
+        val data = pending.data[i]
+        if (page >= searchPageData.size) continue
+        searchPageData[page] = data
+        searchPageFirst[page] = matchCount
+        var offset = 0
+        while (offset + 3 <= data.size) {
+          if (matchCount == matchPages.size) {
+            matchPages = matchPages.copyOf(matchCount * 2)
+            matchOffsets = matchOffsets.copyOf(matchCount * 2)
+          }
+          matchPages[matchCount] = page
+          matchOffsets[matchCount] = offset
+          matchCount++
+          offset += 3 + data[offset + 2].toInt() * 4
+        }
+        if (page in first..last) visibleChange = true
+      }
+      pending.data.clear()
+    }
+    if (currentMatch < 0 && matchCount > 0) {
+      setCurrentMatch(0, true)
+    } else if (visibleChange) {
+      invalidate()
+    }
+    listener?.onSearchProgress(pending.pagesSearched, pending.pageCount, matchCount)
+  }
+
+  fun cancelSearch() {
+    searchTask?.cancel()
+  }
+
+  fun clearSearch() {
+    val running = searchTask
+    searchTask = null
+    searchGeneration++
+    running?.cancel()
+    val hadMatch = currentMatch >= 0
+    resetSearch()
+    invalidate()
+    if (running != null) listener?.onSearchFinished(0, true)
+    if (hadMatch) listener?.onSearchMatchChanged(-1)
+  }
+
+  private fun resetSearch() {
+    searchTask?.cancel()
+    searchTask = null
+    searchGeneration++
+    searchPageData = arrayOfNulls(0)
+    searchPageFirst = IntArray(0)
+    matchCount = 0
+    currentMatch = -1
+  }
+
+  val searchMatchCount: Int
+    get() = matchCount
+
+  /** 0-based, -1 without a current match. */
+  val searchMatchIndex: Int
+    get() = currentMatch
+
+  @JvmOverloads
+  fun nextMatch(animated: Boolean = true) {
+    if (matchCount > 0) setCurrentMatch((currentMatch + 1) % matchCount, animated)
+  }
+
+  @JvmOverloads
+  fun previousMatch(animated: Boolean = true) {
+    if (matchCount > 0) setCurrentMatch(if (currentMatch <= 0) matchCount - 1 else currentMatch - 1, animated)
+  }
+
+  private fun setCurrentMatch(index: Int, animated: Boolean) {
+    currentMatch = index
+    scrollToMatch(index, animated)
+    invalidate()
+    listener?.onSearchMatchChanged(index)
+  }
+
+  /** `[page, start, count, rectCount, (x, y, width, height)...]`, or null. */
+  fun searchMatch(index: Int): FloatArray? {
+    if (index < 0 || index >= matchCount) return null
+    val data = searchPageData[matchPages[index]] ?: return null
+    val offset = matchOffsets[index]
+    val length = 3 + data[offset + 2].toInt() * 4
+    val out = FloatArray(1 + length)
+    out[0] = matchPages[index].toFloat()
+    System.arraycopy(data, offset, out, 1, length)
+    return out
+  }
+
+  /** Every match as `[page, 0, matchCount, matches...]` records in search order, native order floats. */
+  fun searchMatchesData(): ByteBuffer {
+    var size = 0
+    var i = 0
+    while (i < matchCount) {
+      val page = matchPages[i]
+      size += 3 + searchPageData[page]!!.size
+      while (i < matchCount && matchPages[i] == page) i++
+    }
+    val buffer = ByteBuffer.allocateDirect(size * 4).order(ByteOrder.nativeOrder())
+    val floats = buffer.asFloatBuffer()
+    i = 0
+    while (i < matchCount) {
+      val page = matchPages[i]
+      val first = i
+      while (i < matchCount && matchPages[i] == page) i++
+      floats.put(page.toFloat()).put(0f).put((i - first).toFloat()).put(searchPageData[page]!!)
+    }
+    return buffer
+  }
+
+  private fun scrollToMatch(index: Int, animated: Boolean) {
+    val l = layout
+    val p = matchPages[index]
+    val data = searchPageData[p] ?: return
+    if (p >= l.count) return
+    val offset = matchOffsets[index]
+    val rects = data[offset + 2].toInt()
+    if (rects == 0) return
+    var left = Float.MAX_VALUE
+    var top = Float.MAX_VALUE
+    var right = -Float.MAX_VALUE
+    var bottom = -Float.MAX_VALUE
+    var o = offset + 3
+    for (r in 0 until rects) {
+      left = min(left, data[o])
+      top = min(top, data[o + 1])
+      right = max(right, data[o] + data[o + 2])
+      bottom = max(bottom, data[o + 1] + data[o + 3])
+      o += 4
+    }
+    val z = zoomScale
+    val s = l.width[p] / l.pdfWidth[p]
+    val x0 = (l.left[p] + left * s) * z - scrollPosX
+    val y0 = (l.top[p] + top * s) * z - scrollPosY
+    val x1 = (l.left[p] + right * s) * z - scrollPosX
+    val y1 = (l.top[p] + bottom * s) * z - scrollPosY
+    val margin = 24f * density
+    if (x0 >= margin && y0 >= margin && x1 <= width - margin && y1 <= height - margin) return
+    val targetX = if (x0 >= 0 && x1 <= width) scrollPosX else scrollPosX + (x0 + x1) / 2f - width / 2f
+    val targetY = if (y0 >= margin && y1 <= height - margin) scrollPosY else scrollPosY + (y0 + y1) / 2f - height / 2f
+    scrollContentTo(targetX, targetY, animated)
+  }
+
+  /**
+   * Scrolls so the point ([x], [y]) in points of 0-based page [pageIndex] is at the top-left of
+   * the viewport; NaN keeps the page edge on the main axis and the current offset on the other.
+   */
+  @JvmOverloads
+  fun goTo(pageIndex: Int, x: Float, y: Float, animated: Boolean = true) {
+    val l = layout
+    if (pageIndex < 0 || pageIndex >= l.count) return
+    if (x.isNaN() && y.isNaN()) {
+      goToPage(pageIndex + 1, animated)
+      return
+    }
+    val z = zoomScale
+    val s = l.width[pageIndex] / l.pdfWidth[pageIndex]
+    val spacing = pageSpacing * z
+    val targetX = when {
+      !x.isNaN() -> (l.left[pageIndex] + x * s) * z
+      l.vertical -> scrollPosX
+      else -> l.left[pageIndex] * z - spacing
+    }
+    val targetY = when {
+      !y.isNaN() -> (l.top[pageIndex] + y * s) * z
+      !l.vertical -> scrollPosY
+      else -> l.top[pageIndex] * z - spacing
+    }
+    scrollContentTo(targetX, targetY, animated)
+  }
+
+  private fun scrollContentTo(x: Float, y: Float, animated: Boolean) {
+    val l = layout
+    val tx = x.coerceIn(minScrollX(l), maxScrollX(l))
+    val ty = y.coerceIn(minScrollY(l), maxScrollY(l))
+    scroller.forceFinished(true)
+    zoomAnimator?.cancel()
+    if (animated) {
+      scroller.startScroll(scrollPosX.toInt(), scrollPosY.toInt(), (tx - scrollPosX).toInt(), (ty - scrollPosY).toInt(), 300)
+      scrollerActive = true
+      postInvalidateOnAnimation()
+    } else {
+      scrollPosX = tx
+      scrollPosY = ty
+      updateCurrentPage()
+      scrollEnded()
+    }
+  }
+
+  /** Renders 0-based [pageIndex] to fit [maxWidth] x [maxHeight] pixels, off the main thread. */
+  fun renderThumbnail(pageIndex: Int, maxWidth: Int, maxHeight: Int, callback: PdfBitmapCallback) {
+    val document = currentDocument
+    if (document == null || pageIndex < 0 || pageIndex >= pdfWidths.size || maxWidth <= 0 || maxHeight <= 0) {
+      callback.onComplete(null, Exception("Invalid page"))
+      return
+    }
+    val pw = pdfWidths[pageIndex]
+    val ph = pdfHeights[pageIndex]
+    val scale = min(maxWidth / pw, maxHeight / ph)
+    val w = max(1, (pw * scale).toInt())
+    val h = max(1, (ph * scale).toInt())
+    val flags = renderFlags
+    document.renderPageBitmapAsync(pageIndex, w, h, flags and PdfDocument.RENDER_ANNOTATIONS != 0, flags and PdfDocument.RENDER_FORMS != 0, true, Color.WHITE, callback)
   }
 
   /** Releases bitmaps for a memory-pressure [level] from [ComponentCallbacks2]. */
@@ -1399,42 +2092,7 @@ class PdfView @JvmOverloads constructor(
     zoomAnimator?.cancel()
     removeCallbacks(idleCheck)
     removeCallbacks(hideIndicator)
-  }
-
-  /** Renders tiles with the platform renderer when the document is backed by a file. */
-  private class FrameworkTiles(file: File) : Closeable {
-    private val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
-    private val renderer = try {
-      PdfRenderer(descriptor)
-    } catch (e: Exception) {
-      descriptor.close()
-      throw e
-    }
-    private var page: PdfRenderer.Page? = null
-    private val matrix = Matrix()
-
-    fun render(index: Int, bitmap: Bitmap, scaledWidth: Float, originX: Int, originY: Int): Boolean {
-      if (index >= renderer.pageCount) return false
-      var current = page
-      if (current == null || current.index != index) {
-        current?.close()
-        current = renderer.openPage(index)
-        page = current
-      }
-      val scale = scaledWidth / current.width
-      bitmap.eraseColor(Color.WHITE)
-      matrix.setScale(scale, scale)
-      matrix.postTranslate(-originX.toFloat(), -originY.toFloat())
-      current.render(bitmap, null, matrix, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-      return true
-    }
-
-    override fun close() {
-      page?.close()
-      page = null
-      renderer.close()
-      descriptor.close()
-    }
+    actionMode?.finish()
   }
 
   private class CancelledException : Exception()
@@ -1449,7 +2107,6 @@ class PdfView @JvmOverloads constructor(
     const val SCROLL_HORIZONTAL = 1
 
     private const val MB = 1024L * 1024L
-    private val nativeLock = Any()
     private const val TILE_SIZE = 512
     private const val TILE_ZOOM = 1.05f
     private const val PREVIEW_SCALE = 0.35f
@@ -1459,6 +2116,14 @@ class PdfView @JvmOverloads constructor(
     private const val JOB_PAGE = 1
     private const val JOB_TILE = 2
     private const val TEMP_PREFIX = "nsc-pdf-"
+    private const val SEARCH_FLUSH_MS = 100L
+    private const val DRAG_NONE = 0
+    private const val DRAG_START = 1
+    private const val DRAG_END = 2
+    private const val DRAG_EXTEND = 3
+    private const val MENU_COPY = 1
+    private const val SELECT_TOLERANCE = 8f
+    private const val DRAG_TOLERANCE = 24f
 
     private val renderThread = HandlerThread("PdfViewRender").apply { start() }
     private val renderHandler = Handler(renderThread.looper)
