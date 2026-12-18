@@ -25,7 +25,7 @@ export const plugins: PluginInfo[] = [
 	{ slug: 'image-zoom', title: 'Image Zoom', pkg: '@triniwiz/nativescript-image-zoom', description: 'Pinch-to-zoom image view.', category: 'UI & Layout', platforms: mobile, frameworks: core },
 	{ slug: 'nested-scrollview', title: 'Nested ScrollView', pkg: '@triniwiz/nativescript-nested-scrollview', description: 'A ScrollView that plays nicely with nested scrolling children.', category: 'UI & Layout', platforms: mobile, frameworks: core },
 	{ slug: 'pager', title: 'Pager', pkg: '@triniwiz/nativescript-pager', description: 'Carousel / pager with templates, indicators, peeking, circular mode and autoplay.', category: 'UI & Layout', platforms: mobile, frameworks: all },
-	{ slug: 'pdf', title: 'PDF', pkg: '@triniwiz/nativescript-pdf', description: 'Display PDF documents and create new ones.', category: 'UI & Layout', platforms: mobile, frameworks: core },
+	{ slug: 'pdf', title: 'PDF', pkg: '@triniwiz/nativescript-pdf', description: 'Display PDF documents and create new ones.', category: 'UI & Layout', platforms: ['ios', 'android', 'windows', 'linux'], frameworks: core },
 	{ slug: 'popup', title: 'Popup', pkg: '@triniwiz/nativescript-popup', description: 'Anchored popups that host any NativeScript view.', category: 'UI & Layout', platforms: mobile, frameworks: core },
 	{ slug: 'star-ratings', title: 'Star Ratings', pkg: '@triniwiz/nativescript-star-ratings', description: 'Star rating view.', category: 'UI & Layout', platforms: mobile, frameworks: core },
 	{ slug: 'toasty', title: 'Toasty', pkg: '@triniwiz/nativescript-toasty', description: 'Customizable toast messages.', category: 'UI & Layout', platforms: mobile, frameworks: core },

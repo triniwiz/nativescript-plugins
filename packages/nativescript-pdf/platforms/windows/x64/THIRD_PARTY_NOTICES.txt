@@ -1,0 +1,32 @@
+@triniwiz/nativescript-pdf for Linux and Windows (pdf.node) includes third-party software.
+
+--------------------------------------------------------------------------------
+PDFium -- https://pdfium.googlesource.com/pdfium
+BSD 3-Clause License. Shipped as libpdfium.so / pdfium.dll, built by pdfium-binaries
+(https://github.com/bblanchon/pdfium-binaries, MIT, Copyright Benoit Blanchon). PDFium's
+bundled components (FreeType, ICU, libjpeg-turbo, libpng, OpenJPEG, LittleCMS, zlib, abseil,
+AGG, libtiff, fast_float, llvm-libc) and the licenses above are reproduced in
+PDFIUM_LICENSES.txt.
+
+--------------------------------------------------------------------------------
+Rust crates linked into pdf.node (license as published on crates.io):
+
+  napi, napi-sys, napi-derive (napi-rs)              MIT
+  pdfium-render                                      MIT or Apache-2.0
+  vecmath, piston-float                              MIT
+  image, png, fdeflate                               MIT or Apache-2.0
+  zune-jpeg, zune-core                               MIT or Apache-2.0 or Zlib
+  moxcms, pxfm                                       BSD-3-Clause or Apache-2.0
+  lopdf                                              MIT
+  brotli-decompressor                                BSD-3-Clause or MIT
+  weezl                                              MIT or Apache-2.0
+  aes, cbc, ecb, md-5, sha2 (RustCrypto)             MIT or Apache-2.0
+  flate2, miniz_oxide, adler2                        MIT or Apache-2.0 or Zlib
+  encoding_rs                                        (Apache-2.0 or MIT) and BSD-3-Clause
+  serde, serde_json, parking_lot, log, libc          MIT or Apache-2.0
+  libloading                                         ISC
+  windows, windows-core (Windows)                    MIT or Apache-2.0
+
+--------------------------------------------------------------------------------
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+MIT License: https://opensource.org/license/mit
