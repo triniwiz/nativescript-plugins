@@ -1,6 +1,6 @@
 {
   "name": "@triniwiz/nativescript-pager",
-  "version": "15.0.0-alpha.4",
+  "version": "15.0.0-alpha.5",
   "description": "A Carousel/Pager plugin for NativeScript",
   "main": "index",
   "typings": "index.d.ts",

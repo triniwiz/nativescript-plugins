@@ -1,6 +1,6 @@
 {
 	"name": "@triniwiz/nativescript-opentok",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"description": "NativeScript OpenTok SDK",
 	"main": "index",
 	"typings": "index.d.ts",
