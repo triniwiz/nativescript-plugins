@@ -2,7 +2,7 @@
 # Downloads the PDFium shared library used by `cargo test -p pdf-core` on desktop hosts.
 set -euo pipefail
 
-VERSION="${PDFIUM_VERSION:-7543}"
+VERSION="${PDFIUM_VERSION:-8179}"
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 
 case "$(uname -s)-$(uname -m)" in
@@ -15,6 +15,7 @@ case "$(uname -s)-$(uname -m)" in
 esac
 
 DEST="$ROOT/target/pdfium/$PLATFORM"
+rm -rf "$DEST"
 mkdir -p "$DEST"
 curl -fsSL "https://github.com/bblanchon/pdfium-binaries/releases/download/chromium%2F$VERSION/pdfium-$PLATFORM.tgz" \
     | tar xz -C "$DEST"
