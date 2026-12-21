@@ -1,0 +1,284 @@
+# The op stream (little-endian, every field 4-byte aligned) and the codes every platform shares.
+# Regenerate with `node src-native/schema/generate.mjs`; `--check` exits 1 when an output is stale.
+#
+# [record NAME]                fixed layout: FIELD type
+# [enum NAME type key=value]   codes: NAME @value | NAME = A | B
+# [palette NAME enum=E]       NAME 0xRRGGBB per value of enum E, emitted as an array indexed by it
+# Keys rename per language: rust, kotlin, swift, ts; rust_impl puts the codes on a Rust type.
+
+[record op]
+# Starts every op.
+CODE                   u8
+PAD                    bytes(3)
+
+[record header]
+# A block header, in INSERT (count of them) and UPDATE (one).
+ID                     u32
+KIND                   u8
+LEVEL                  u8
+FLAGS                  u16
+LENGTH                 u32      # source bytes
+LINES                  u32
+
+[record span]
+# INSERT and REMOVE.
+AT                     u32
+COUNT                  u32
+
+[record content]
+# CONTENT, then COUNT container records, text, runs, links, lang and the table.
+AT                     u32
+ID                     u32
+COUNT                  u32
+
+[record container]
+KIND                   u8
+FLAGS                  u8
+DEPTH                  u16
+NUMBER                 u32
+
+[record run]
+# Offsets in the stream's text units.
+START                  u32
+END                    u32
+STYLE                  u32
+PAYLOAD                u32
+
+[record table]
+# Then COLUMNS align bytes, padded, a cell count and the cells.
+COLUMNS                u32
+HEAD_ROWS              u32
+ROWS                   u32
+
+[record cell]
+ROW                    u32
+COL                    u32
+START                  u32
+END                    u32
+
+[record append]
+# APPEND: keeps the first KEEP_UNITS of text, KEEP_RUNS runs and KEEP_LINKS links, then the text
+# suffix, the new runs and the new links follow.
+AT                     u32
+ID                     u32
+KEEP_UNITS             u32
+KEEP_RUNS              u32
+KEEP_LINKS             u32
+
+[record theme]
+# The Android view's theme buffer: write the fields, mark them in SET, then sync once.
+SET                    u32      # bit i marks the i-th field after SET as given
+TEXT_SIZE              f32      # sp
+TEXT_COLOR             i32
+LINK_COLOR             i32
+CODE_TEXT_COLOR        i32
+CODE_BACKGROUND        i32
+QUOTE_BAR_COLOR        i32
+BLOCK_SPACING          f32      # pixels
+MENTION_COLOR          i32
+SPOILER_COLOR          i32
+
+[record math]
+# Laid out TeX, in em with y down from the top: ITEMS math_item records follow, each with its
+# verbs padded to 4 bytes, then its points as f32 x, y pairs.
+WIDTH                  f32
+HEIGHT                 f32      # baseline to top
+DEPTH                  f32      # baseline to bottom
+ITEMS                  u32
+
+[record math_item]
+KIND                   u32      # math_paint
+COLOR                  u32      # ARGB; 0 draws in the text color
+STROKE                 f32      # line width for STROKE, in em
+VERBS                  u32
+POINTS                 u32
+
+[enum op u8 kotlin=OpCode swift=NSCMarkdownOp ts=OpCode]
+RESET                  @1
+INSERT                 @2
+REMOVE                 @3
+UPDATE                 @4
+CONTENT                @5
+APPEND                 @6       # content that keeps a prefix of what was last sent for the block
+
+[enum kind u8]
+PARAGRAPH              @1
+HEADING                @2
+CODE                   @3
+RULE                   @4
+TABLE                  @5
+HTML                   @6
+MATH                   @7
+
+[enum leaf_flags u16 kotlin=BlockFlags swift=NSCMarkdownBlockFlags ts=BlockFlags]
+OPEN                   @1<<0
+TIGHT                  @1<<1
+FIRST_CHUNK            @1<<2    # code blocks and tables split into several blocks
+LAST_CHUNK             @1<<3
+FENCED                 @1<<4
+
+[enum container u8 kotlin=ContainerKind swift=NSCMarkdownContainerKind ts=ContainerKind]
+QUOTE                  @1
+LIST_ITEM              @2
+FOOTNOTE               @3
+
+[enum container_flags u8 rust=container_flags kotlin=ContainerFlags swift=NSCMarkdownContainerFlags ts=ContainerFlags]
+ORDERED                @1<<0
+FIRST                  @1<<1
+TASK                   @1<<2
+CHECKED                @1<<3
+
+[enum alert u8]
+# In container flags from bit ALERT_SHIFT.
+NOTE                   @1
+TIP                    @2
+IMPORTANT              @3
+WARNING                @4
+CAUTION                @5
+
+[enum align u8]
+NONE                   @0
+LEFT                   @1
+CENTER                 @2
+RIGHT                  @3
+
+[enum style u32]
+STRONG                 @1<<0
+EMPHASIS               @1<<1
+STRIKE                 @1<<2
+CODE                   @1<<3
+LINK                   @1<<4
+IMAGE                  @1<<5
+SUPERSCRIPT            @1<<6
+SUBSCRIPT              @1<<7
+MATH                   @1<<8
+MATH_DISPLAY           @1<<9
+FOOTNOTE_REF           @1<<10
+UNDERLINE              @1<<11
+MARK                   @1<<12
+HTML                   @1<<13
+TOKEN                  @1<<14   # code syntax; payload is a token kind
+SPOILER                @1<<15   # payload numbers the spoilers in the block
+MENTION                @1<<16   # payload indexes the links; the url is the handle without @
+HAS_PAYLOAD            = LINK | IMAGE | FOOTNOTE_REF | MENTION
+
+[enum extension u32 rust_impl=crate::walk::Extensions kotlin=Extensions swift=NSCMarkdownExtensions ts=Extensions]
+TABLES                 @1<<0
+FOOTNOTES              @1<<1
+STRIKETHROUGH          @1<<2
+TASKLISTS              @1<<3
+MATH                   @1<<4
+ALERTS                 @1<<5
+AUTOLINKS              @1<<6
+HEADING_ATTRIBUTES     @1<<7
+SUPERSCRIPT            @1<<8
+SUBSCRIPT              @1<<9
+DEFINITION_LISTS       @1<<10
+WIKILINKS              @1<<11
+SMART_PUNCTUATION      @1<<12
+METADATA_BLOCKS        @1<<13
+SYNTAX_HIGHLIGHT       @1<<14
+SPOILERS               @1<<15   # ||hidden||, not in ALL
+MENTIONS               @1<<16   # @handle, not in ALL
+GFM                    = TABLES | FOOTNOTES | STRIKETHROUGH | TASKLISTS | ALERTS | AUTOLINKS
+DEFAULT                = GFM | MATH | SYNTAX_HIGHLIGHT
+ALL                    @(1<<15)-1   # negative values select DEFAULT
+
+[enum document_flags i32 kotlin=DocumentFlags swift=NSCMarkdownDocumentFlags ts=DocumentFlags]
+NO_REPAIR              @1
+UTF8                   @2       # text and offsets in UTF-8 bytes instead of UTF-16 units
+SINGLE_THREAD          @4
+
+[enum mark u32 kotlin=ComposerMark swift=NSCMarkdownComposerMark ts=ComposerMark]
+# Composer span styles above the inline style bits.
+SYNTAX                 @1<<17
+URL                    @1<<18
+HEADING                @1<<19
+QUOTE                  @1<<20
+LIST                   @1<<21
+CODE_BLOCK             @1<<22
+TABLE                  @1<<23
+RULE                   @1<<24
+TASK                   @1<<25
+CHECKED                @1<<26
+METADATA               @1<<27
+FOOTNOTE               @1<<28
+
+[enum token u8 kotlin=SyntaxToken swift=NSCMarkdownSyntaxToken ts=SyntaxToken]
+# Payload of TOKEN runs.
+KEYWORD                @1
+STRING                 @2
+COMMENT                @3
+NUMBER                 @4
+TYPE                   @5
+FUNCTION               @6
+CONSTANT               @7
+ATTRIBUTE              @8       # decorators, annotations, macros, preprocessor
+PROPERTY               @9       # object keys
+TAG                    @10
+VARIABLE               @11
+INSERTED               @12
+DELETED                @13
+
+[palette syntax_light enum=token]
+KEYWORD                0xCF222E
+STRING                 0x0A3069
+COMMENT                0x6E7781
+NUMBER                 0x0550AE
+TYPE                   0x953800
+FUNCTION               0x8250DF
+CONSTANT               0x0550AE
+ATTRIBUTE              0x6639BA
+PROPERTY               0x0550AE
+TAG                    0x116329
+VARIABLE               0x953800
+INSERTED               0x116329
+DELETED                0x82071E
+
+[palette syntax_dark enum=token]
+KEYWORD                0xFF7B72
+STRING                 0xA5D6FF
+COMMENT                0x8B949E
+NUMBER                 0x79C0FF
+TYPE                   0xFFA657
+FUNCTION               0xD2A8FF
+CONSTANT               0x79C0FF
+ATTRIBUTE              0xD2A8FF
+PROPERTY               0x79C0FF
+TAG                    0x7EE787
+VARIABLE               0xFFA657
+INSERTED               0x7EE787
+DELETED                0xFFA198
+
+[enum math_verb u8 kotlin=MathVerb swift=NSCMarkdownMathVerb ts=MathVerb]
+# Path verbs; MOVE and LINE take one point, QUAD two, CUBIC three, CLOSE none.
+MOVE                   @0
+LINE                   @1
+QUAD                   @2
+CUBIC                  @3
+CLOSE                  @4
+
+[enum math_paint u8 kotlin=MathPaint swift=NSCMarkdownMathPaint ts=MathPaint]
+FILL                   @1
+STROKE                 @2
+
+[enum cmd u32 kotlin=Command swift=NSCMarkdownCommand ts=Command]
+STRONG                 @1
+EMPHASIS               @2
+STRIKE                 @3
+CODE                   @4
+LINK                   @5       # url is the destination; empty selects a placeholder
+HEADING                @6       # arg is the level, 0 removes
+QUOTE                  @7
+BULLET                 @8
+ORDERED                @9
+TASK                   @10
+CODE_BLOCK             @11
+NEWLINE                @12      # continues or ends the list or quote at the cursor
+TOGGLE_CHECKED         @13
+INDENT                 @14
+OUTDENT                @15
+
+[const]
+ALERT_SHIFT            u8 4     # alert kind in container flags bits 4..7
+QUOTE_SHIFT            u32 4    # composer payload: heading level in bits 0..4, quote depth in 4..8

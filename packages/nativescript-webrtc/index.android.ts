@@ -15,12 +15,12 @@ import type { IceServer as IceServerOptions } from './common';
 
 import { fromObject } from '@nativescript/core';
 import { View } from '@nativescript/core';
-import { TNSRTCMediaStream, TNSRTCMediaStreamTrack } from './src/android';
-import { resolveViewSource } from './src/web/view-source';
+import { TNSRTCMediaStream, TNSRTCMediaStreamTrack } from './android';
+import { resolveViewSource } from './web/view-source';
 import { Application, AndroidApplication, AndroidActivityResultEventData, AndroidActivityRequestPermissionsEventData, Utils } from '@nativescript/core';
 
-export * from './src/android';
-export * from './src/web';
+export * from './android';
+export * from './web';
 export {
     IceConnectionState,
     IceServer,

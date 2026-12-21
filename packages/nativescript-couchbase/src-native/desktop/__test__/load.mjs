@@ -1,5 +1,5 @@
 // Loads couchbase.node (COUCHBASE_NODE overrides the debug build) and the desktop JS layer,
-// transpiled from src/desktop with NativeScript's file-system helpers replaced by Node's.
+// transpiled from desktop/ with NativeScript's file-system helpers replaced by Node's.
 import { createRequire } from 'node:module';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -30,7 +30,7 @@ export const tmp = mkdtempSync(path.join(os.tmpdir(), 'cbl-desktop-'));
 function loadLayer() {
   const ts = require(require.resolve('typescript', { paths: [pkg] }));
   const out = mkdtempSync(path.join(os.tmpdir(), 'cbl-layer-'));
-  const files = ['common.ts', 'src/desktop/couchbase.ts', 'src/desktop/index.ts'];
+  const files = ['common.ts', 'desktop/couchbase.ts', 'desktop/index.ts'];
   // The workspace's patched TypeScript reads the tsconfig in the working directory.
   const cwd = process.cwd();
   process.chdir(out);
@@ -50,14 +50,14 @@ function loadLayer() {
   const app = path.join(tmp, 'app');
   mkdirSync(app, { recursive: true });
   writeFileSync(
-    path.join(out, 'src/desktop/paths.js'),
+    path.join(out, 'desktop/paths.js'),
     `const path = require('path');
 exports.documentsPath = () => ${JSON.stringify(documents)};
 exports.appPath = () => ${JSON.stringify(app)};
 exports.joinPath = (...parts) => path.join(...parts);
 `,
   );
-  return { CB: { ...require(path.join(out, 'common.js')), ...require(path.join(out, 'src/desktop/index.js')) }, documents, app };
+  return { CB: { ...require(path.join(out, 'common.js')), ...require(path.join(out, 'desktop/index.js')) }, documents, app };
 }
 
 export const { CB, documents, app } = loadLayer();

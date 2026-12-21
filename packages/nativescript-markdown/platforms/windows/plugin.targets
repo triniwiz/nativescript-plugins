@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+  <PropertyGroup>
+    <_NSMarkdownArch Condition="'$(NSLibPlatform)' != ''">$(NSLibPlatform)</_NSMarkdownArch>
+    <_NSMarkdownArch Condition="'$(_NSMarkdownArch)' == '' and ('$(Platform)' == 'ARM64' or '$(Platform)' == 'arm64')">arm64</_NSMarkdownArch>
+    <!-- x64 when $(Platform) is unset/AnyCPU during evaluation. -->
+    <_NSMarkdownArch Condition="'$(_NSMarkdownArch)' == '' or '$(_NSMarkdownArch)' == 'x86_64'">x64</_NSMarkdownArch>
+    <_NSMarkdownDir>$(MSBuildThisFileDirectory)$(_NSMarkdownArch)\</_NSMarkdownDir>
+  </PropertyGroup>
+
+  <!-- An explicit Copy: with EnableMsixTooling, Content items do not reliably reach $(OutDir). -->
+  <Target Name="CopyNativeScriptMarkdown" AfterTargets="Build">
+    <ItemGroup>
+      <_NSMarkdownFiles Include="$(_NSMarkdownDir)*.node" />
+    </ItemGroup>
+    <Warning Text="[@triniwiz/nativescript-markdown] No native module for $(_NSMarkdownArch) in $(_NSMarkdownDir); build it with `src-native/desktop/build.sh x86_64-pc-windows-msvc` (or aarch64-pc-windows-msvc)." Condition="!Exists('$(_NSMarkdownDir)markdown.node')" />
+    <Copy SourceFiles="@(_NSMarkdownFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

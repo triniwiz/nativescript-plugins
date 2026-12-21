@@ -1,12 +1,12 @@
 import { Utils } from '@nativescript/core';
 import type { NativeViewEvent } from './native-module';
-import { PDFViewDesktop } from './src/desktop';
+import { PDFViewDesktop } from './desktop';
 import { Xaml } from './winui';
 
 declare const NSWinRT: any;
 
 export { PageBreak, RotationDirection, TextAlignment, TextBaseline } from './common';
-export { CellHookData, HookData, PDFDocument, PdfImage } from './src/desktop';
+export { CellHookData, HookData, PDFDocument, PdfImage } from './desktop';
 
 const VK_A = 65;
 const VK_C = 67;

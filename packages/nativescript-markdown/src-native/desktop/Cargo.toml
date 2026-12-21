@@ -1,0 +1,46 @@
+[package]
+name = "markdown-napi"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "markdown.node for @triniwiz/nativescript-markdown on Linux and Windows."
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+default = ["napi8"]
+napi8 = ["napi/napi8"]
+# Hosts whose Node-API lacks type tags (NativeScript Windows on JavaScriptCore).
+napi7 = ["napi/napi7"]
+# Corpus hooks, alternate string ingress paths and a napi-rs class, for tests and benchmarks.
+bench = ["dep:encoding_rs"]
+
+[dependencies]
+napi = { version = "3.17.0", default-features = false, features = ["dyn-symbols"] }
+napi-derive = "3.8.0"
+markdown-core = { path = "../markdown-native/core" }
+encoding_rs = { version = "0.8.35", optional = true }
+
+[build-dependencies]
+napi-build = "2.7.0"
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = 3
+strip = true
+
+[profile.release-napi]
+inherits = "release"
+panic = "unwind"
+lto = "fat"
+debug = "line-tables-only"
+strip = "none"
+
+[patch.crates-io]
+# NativeScript Windows exports Node-API from nativescript.dll.
+napi-sys = { path = "vendor/napi-sys" }
+
+[workspace]

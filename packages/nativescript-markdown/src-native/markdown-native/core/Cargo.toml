@@ -1,0 +1,21 @@
+[package]
+name = "markdown-core"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+pulldown-cmark = { version = "0.13.6", default-features = false }
+encoding_rs = "0.8.35"
+memchr = "2"
+smallvec = "1.15.1"
+rustc-hash = "2"
+xxhash-rust = { version = "0.8", features = ["xxh3"] }
+ratex-parser = { version = "0.1.16", default-features = false }
+ratex-layout = { version = "0.1.16", default-features = false }
+ratex-types = "0.1.16"
+ratex-katex-fonts = "0.1.16"
+ttf-parser = { version = "0.25", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+pulldown-cmark = { version = "0.13.6", default-features = false }
+encoding_rs = "0.8.35"

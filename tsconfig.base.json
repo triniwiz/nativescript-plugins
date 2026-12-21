@@ -55,6 +55,7 @@
 			"@triniwiz/nativescript-pager": ["packages/nativescript-pager/index.d.ts"],
 			"@triniwiz/nativescript-pager/angular": ["packages/nativescript-pager/angular/index.ts"],
 			"@triniwiz/nativescript-parsesdk": ["packages/nativescript-parsesdk/index.d.ts"],
+			"@triniwiz/nativescript-markdown": ["packages/nativescript-markdown/index.d.ts"],
 			"@triniwiz/nativescript-pdf": ["packages/nativescript-pdf/index.d.ts"],
 			"@triniwiz/nativescript-popup": ["packages/nativescript-popup/index.d.ts"],
 			"@triniwiz/nativescript-pubnub": ["packages/nativescript-pubnub/index.d.ts"],

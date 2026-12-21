@@ -1,0 +1,14 @@
+[package]
+name = "markdown-ios"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "markdownnative"
+crate-type = ["staticlib"]
+
+[features]
+bench = []
+
+[dependencies]
+markdown-core = { path = "../core" }

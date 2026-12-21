@@ -1,0 +1,68 @@
+{
+	"name": "nativescript-markdown",
+	"$schema": "../../node_modules/nx/schemas/project-schema.json",
+	"projectType": "library",
+	"sourceRoot": "packages/nativescript-markdown",
+	"targets": {
+		"build": {
+			"executor": "@nx/js:tsc",
+			"options": {
+				"outputPath": "dist/packages/nativescript-markdown",
+				"tsConfig": "packages/nativescript-markdown/tsconfig.json",
+				"packageJson": "packages/nativescript-markdown/package.json",
+				"main": "packages/nativescript-markdown/index.d.ts",
+				"assets": [
+					"packages/nativescript-markdown/*.md",
+					"packages/nativescript-markdown/THIRD_PARTY_NOTICES.txt",
+					"packages/nativescript-markdown/index.d.ts",
+					"packages/nativescript-markdown/native-module.d.ts",
+					"packages/nativescript-markdown/winui.d.ts",
+					"LICENSE",
+					{
+						"glob": "**/*",
+						"input": "packages/nativescript-markdown/platforms/",
+						"output": "./platforms/"
+					}
+				],
+				"dependsOn": [
+					{
+						"target": "build.all",
+						"projects": "dependencies"
+					}
+				]
+			}
+		},
+		"build.all": {
+			"executor": "nx:run-commands",
+			"options": {
+				"commands": ["node tools/scripts/build-finish.ts nativescript-markdown"],
+				"parallel": false
+			},
+			"outputs": ["{workspaceRoot}/dist/packages/nativescript-markdown"],
+			"dependsOn": [
+				{
+					"target": "build.all",
+					"projects": "dependencies"
+				},
+				{
+					"target": "build",
+					"projects": "self"
+				}
+			]
+		},
+		"focus": {
+			"executor": "nx:run-commands",
+			"options": {
+				"commands": ["nx g @nativescript/plugin-tools:focus-packages nativescript-markdown"],
+				"parallel": false
+			}
+		},
+		"lint": {
+			"executor": "@nx/eslint:eslint",
+			"options": {
+				"lintFilePatterns": ["packages/nativescript-markdown/**/*.ts"]
+			}
+		}
+	},
+	"tags": []
+}
