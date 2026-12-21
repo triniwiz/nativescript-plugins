@@ -1,0 +1,42 @@
+{
+  "name": "@triniwiz/nativescript-markdown",
+  "version": "1.0.0",
+  "description": "Fast markdown for NativeScript: streaming chat rendering and a live markdown editor on iOS, Android, Windows and Linux.",
+  "main": "index",
+  "types": "index.d.ts",
+  "nativescript": {
+    "platforms": {
+      "ios": "6.0.0",
+      "android": "6.0.0",
+      "windows": "9.1.0",
+      "linux": "0.1.0-alpha.18"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/triniwiz/nativescript-plugins.git"
+  },
+  "keywords": [
+    "NativeScript",
+    "markdown",
+    "streaming",
+    "chat",
+    "AI",
+    "editor",
+    "iOS",
+    "Android",
+    "Windows",
+    "Linux"
+  ],
+  "author": {
+    "name": "Osei Fortune",
+    "email": "osei@nstudio.io"
+  },
+  "bugs": {
+    "url": "https://github.com/triniwiz/nativescript-plugins/issues"
+  },
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/triniwiz/nativescript-plugins",
+  "readmeFilename": "README.md",
+  "bootstrapper": "@nativescript/plugin-seed"
+}

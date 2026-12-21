@@ -1,0 +1,27 @@
+[workspace]
+resolver = "2"
+
+members = [
+    "core",
+    "android",
+    "ios",
+]
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = 3
+debug = false
+incremental = false
+strip = true
+debug-assertions = false
+overflow-checks = false
+
+[profile.bench]
+inherits = "release"
+strip = false
+debug = "line-tables-only"
+
+[profile.test]
+opt-level = 2

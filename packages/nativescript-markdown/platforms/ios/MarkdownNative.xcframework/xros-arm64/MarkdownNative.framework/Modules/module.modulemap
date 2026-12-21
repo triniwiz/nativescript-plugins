@@ -1,0 +1,10 @@
+framework module MarkdownNative {
+  umbrella header "MarkdownNative.h"
+  export *
+
+  module * { export * }
+}
+
+module MarkdownNative.Swift {
+  header "MarkdownNative-Swift.h"
+}

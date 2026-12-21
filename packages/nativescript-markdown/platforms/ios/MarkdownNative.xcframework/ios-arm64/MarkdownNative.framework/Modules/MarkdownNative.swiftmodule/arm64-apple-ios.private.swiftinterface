@@ -1,0 +1,705 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Apple Swift version 6.3.1 effective-5.10 (swiftlang-6.3.1.1.2 clang-2100.0.123.102)
+// swift-module-flags: -target arm64-apple-ios13.0 -enable-objc-interop -enable-library-evolution -swift-version 5 -O -enable-experimental-feature DebugDescriptionMacro -enable-bare-slash-regex -module-name MarkdownNative
+// swift-module-flags-ignorable: -no-verify-emitted-module-interface -formal-cxx-interoperability-mode=off -interface-compiler-version 6.3.1
+import CoreGraphics
+import Foundation
+@_exported import MarkdownNative
+import Swift
+import UIKit
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+@objc @_hasMissingDesignatedInitializers @objcMembers final public class NSCMarkdownComposerEdit : ObjectiveC.NSObject {
+  @objc final public let range: Foundation.NSRange
+  @objc final public let text: Swift.String
+  @objc final public let selection: Foundation.NSRange
+  @objc deinit
+}
+final public class NSCMarkdownComposer {
+  public init()
+  @objc deinit
+  final public func set(_ text: Foundation.NSString) -> MarkdownNative.MdnComposerSpans
+  final public func edit(start: Swift.Int, oldEnd: Swift.Int, text: Foundation.NSString, inserted: Foundation.NSRange) -> MarkdownNative.MdnComposerSpans
+  final public func command(_ command: MarkdownNative.NSCMarkdownCommand, selection: Foundation.NSRange, arg: Swift.Int = 0, url: Swift.String = "") -> MarkdownNative.NSCMarkdownComposerEdit?
+}
+@objc @_inheritsConvenienceInitializers @objcMembers final public class NSCMarkdownComposerTheme : ObjectiveC.NSObject {
+  @objc final public var font: UIKit.UIFont {
+    @objc get
+    @objc set
+  }
+  @objc final public var textColor: UIKit.UIColor {
+    @objc get
+    @objc set
+  }
+  @objc final public var syntaxColor: UIKit.UIColor {
+    @objc get
+    @objc set
+  }
+  @objc final public var linkColor: UIKit.UIColor {
+    @objc get
+    @objc set
+  }
+  @objc final public var quoteColor: UIKit.UIColor {
+    @objc get
+    @objc set
+  }
+  @objc final public var htmlColor: UIKit.UIColor {
+    @objc get
+    @objc set
+  }
+  @objc final public var checkedColor: UIKit.UIColor {
+    @objc get
+    @objc set
+  }
+  @objc final public var codeBackground: UIKit.UIColor {
+    @objc get
+    @objc set
+  }
+  @objc final public var headingScale: [CoreFoundation.CGFloat] {
+    @objc get
+    @objc set
+  }
+  @objc final public var base: [Foundation.NSAttributedString.Key : Any] {
+    @objc get
+  }
+  @objc final public func attributes(style: Swift.Int32, payload: Swift.Int32) -> [Foundation.NSAttributedString.Key : Any]
+  @objc override dynamic public init()
+  @objc deinit
+}
+@objc @_inheritsConvenienceInitializers @objcMembers @_Concurrency.MainActor @preconcurrency open class NSCMarkdownTextView : UIKit.UITextView, UIKit.NSTextStorageDelegate {
+  @_Concurrency.MainActor @preconcurrency final public let composer: MarkdownNative.NSCMarkdownComposer
+  @objc @_Concurrency.MainActor @preconcurrency public var theme: MarkdownNative.NSCMarkdownComposerTheme {
+    @objc get
+    @objc set
+  }
+  @objc @_Concurrency.MainActor @preconcurrency public var onStyleChanged: ((Swift.Int32) -> Swift.Void)?
+  @_Concurrency.MainActor @preconcurrency @objc override dynamic public init(frame: CoreFoundation.CGRect, textContainer: UIKit.NSTextContainer?)
+  @_Concurrency.MainActor @preconcurrency @objc required dynamic public init?(coder: Foundation.NSCoder)
+  @objc @_Concurrency.MainActor @preconcurrency public var markdown: Swift.String {
+    @objc get
+    @objc set
+  }
+  @objc @discardableResult
+  @_Concurrency.MainActor @preconcurrency public func run(_ command: MarkdownNative.NSCMarkdownCommand, arg: Swift.Int = 0, url: Swift.String = "") -> Swift.Bool
+  @_Concurrency.MainActor @preconcurrency @objc override dynamic open func insertText(_ text: Swift.String)
+  @objc @_Concurrency.MainActor @preconcurrency public func styleAt(_ offset: Swift.Int) -> Swift.Int32
+  @_Concurrency.MainActor @preconcurrency @objc override dynamic open var selectedTextRange: UIKit.UITextRange? {
+    @objc get
+    @objc set
+  }
+  @_Concurrency.MainActor @preconcurrency @objc public func textStorage(_ textStorage: UIKit.NSTextStorage, didProcessEditing editedMask: UIKit.NSTextStorage.EditActions, range editedRange: Foundation.NSRange, changeInLength delta: Swift.Int)
+  @objc deinit
+}
+@objc @_inheritsConvenienceInitializers @objcMembers final public class NSCMarkdownDocument : ObjectiveC.NSObject {
+  @objc public static let flagNoRepair: Swift.Int32
+  @objc public static let flagUtf8: Swift.Int32
+  @objc public static let flagSingleThread: Swift.Int32
+  @objc final public let handle: Swift.OpaquePointer
+  @objc final public let reader: MarkdownNative.NSCMarkdownOpsReader
+  @objc public init(extensions: Swift.Int32, flags: Swift.Int32)
+  @objc override convenience dynamic public init()
+  @objc deinit
+  @objc final public var blocks: [MarkdownNative.NSCMarkdownBlock] {
+    @objc get
+  }
+  @objc final public var length: Swift.Int {
+    @objc get
+  }
+  @objc final public func append(_ chunk: Foundation.NSString)
+  @objc final public func appendDeferred(_ chunk: Foundation.NSString)
+  @objc final public func commit()
+  @objc final public func finish()
+  @objc final public func clear()
+  @objc final public func setText(_ text: Foundation.NSString, finished: Swift.Bool)
+  @objc final public func setWindow(_ first: Swift.Int32, _ last: Swift.Int32)
+  @objc @discardableResult
+  final public func flush(_ listener: (any MarkdownNative.NSCMarkdownOpsListener)?) -> Swift.Int
+  @objc @discardableResult
+  final public func flush() -> Swift.Int
+  @objc final public func render(_ index: Swift.Int, theme: MarkdownNative.NSCMarkdownTheme) -> Foundation.NSAttributedString
+}
+@objc @_hasMissingDesignatedInitializers @objcMembers final public class NSCMarkdownTable : ObjectiveC.NSObject {
+  @objc final public let aligns: [Swift.UInt8]
+  @objc final public let headRows: Swift.Int32
+  @objc final public let rows: Swift.Int32
+  @objc final public let cells: [Swift.Int32]
+  @objc deinit
+}
+@objc @_hasMissingDesignatedInitializers @objcMembers final public class NSCMarkdownContent : ObjectiveC.NSObject {
+  @objc final public var text: Foundation.NSString {
+    @objc get
+  }
+  @objc final public var runs: [Swift.Int32] {
+    get
+  }
+  @objc final public var urls: [Foundation.NSString] {
+    get
+  }
+  @objc final public var titles: [Foundation.NSString] {
+    get
+  }
+  @objc final public let lang: Foundation.NSString?
+  @objc final public let table: MarkdownNative.NSCMarkdownTable?
+  @objc deinit
+}
+@objc @_hasMissingDesignatedInitializers @objcMembers final public class NSCMarkdownBlock : ObjectiveC.NSObject {
+  @objc final public var id: Swift.Int32 {
+    get
+  }
+  @objc final public var kind: Swift.Int32 {
+    get
+  }
+  @objc final public var level: Swift.Int32 {
+    get
+  }
+  @objc final public var flags: Swift.Int32 {
+    get
+  }
+  @objc final public var size: Swift.Int32 {
+    get
+  }
+  @objc final public var lines: Swift.Int32 {
+    get
+  }
+  @objc final public var containers: [Swift.Int32] {
+    get
+  }
+  @objc final public var content: MarkdownNative.NSCMarkdownContent? {
+    get
+  }
+  @objc final public var rendered: Foundation.NSAttributedString?
+  @objc final public var staleText: Swift.Int {
+    get
+  }
+  @objc final public var staleRuns: Swift.Int {
+    get
+  }
+  @objc final public var staleFrom: Swift.Int {
+    get
+  }
+  @objc final public var revealed: Swift.Set<Swift.Int> {
+    get
+  }
+  @objc final public var revision: Swift.Int {
+    get
+  }
+  @objc deinit
+}
+@objc(NSCMarkdownOpsListener) public protocol NSCMarkdownOpsListener {
+  @objc optional func onReset()
+  @objc optional func onInserted(_ at: Swift.Int, count: Swift.Int)
+  @objc optional func onRemoved(_ at: Swift.Int, count: Swift.Int)
+  @objc optional func onHeaderChanged(_ at: Swift.Int)
+  @objc optional func onContent(_ at: Swift.Int)
+  @objc optional func onAppended(_ at: Swift.Int, keep: Swift.Int)
+}
+@objc @objcMembers final public class NSCMarkdownOpsReader : ObjectiveC.NSObject {
+  @objc final public var blocks: [MarkdownNative.NSCMarkdownBlock] {
+    get
+  }
+  @objc final public let utf8: Swift.Bool
+  @objc public init(utf8: Swift.Bool)
+  @objc final public var count: Swift.Int {
+    @objc get
+  }
+  @objc final public func block(_ index: Swift.Int) -> MarkdownNative.NSCMarkdownBlock
+  @objc final public func apply(_ bytes: Swift.UnsafeRawPointer, length: Swift.Int, listener: (any MarkdownNative.NSCMarkdownOpsListener)?)
+  @objc deinit
+}
+public enum NSCMarkdownLayout {
+  public enum Op {
+    public static let size: Swift.Int
+    public static let code: Swift.Int
+  }
+  public enum Header {
+    public static let size: Swift.Int
+    public static let id: Swift.Int
+    public static let kind: Swift.Int
+    public static let level: Swift.Int
+    public static let flags: Swift.Int
+    public static let length: Swift.Int
+    public static let lines: Swift.Int
+  }
+  public enum Span {
+    public static let size: Swift.Int
+    public static let at: Swift.Int
+    public static let count: Swift.Int
+  }
+  public enum Content {
+    public static let size: Swift.Int
+    public static let at: Swift.Int
+    public static let id: Swift.Int
+    public static let count: Swift.Int
+  }
+  public enum Container {
+    public static let size: Swift.Int
+    public static let kind: Swift.Int
+    public static let flags: Swift.Int
+    public static let depth: Swift.Int
+    public static let number: Swift.Int
+  }
+  public enum Run {
+    public static let size: Swift.Int
+    public static let start: Swift.Int
+    public static let end: Swift.Int
+    public static let style: Swift.Int
+    public static let payload: Swift.Int
+  }
+  public enum Table {
+    public static let size: Swift.Int
+    public static let columns: Swift.Int
+    public static let headRows: Swift.Int
+    public static let rows: Swift.Int
+  }
+  public enum Cell {
+    public static let size: Swift.Int
+    public static let row: Swift.Int
+    public static let col: Swift.Int
+    public static let start: Swift.Int
+    public static let end: Swift.Int
+  }
+  public enum Append {
+    public static let size: Swift.Int
+    public static let at: Swift.Int
+    public static let id: Swift.Int
+    public static let keepUnits: Swift.Int
+    public static let keepRuns: Swift.Int
+    public static let keepLinks: Swift.Int
+  }
+  public enum Theme {
+    public static let size: Swift.Int
+    public static let set: Swift.Int
+    public static let textSize: Swift.Int
+    public static let textColor: Swift.Int
+    public static let linkColor: Swift.Int
+    public static let codeTextColor: Swift.Int
+    public static let codeBackground: Swift.Int
+    public static let quoteBarColor: Swift.Int
+    public static let blockSpacing: Swift.Int
+    public static let mentionColor: Swift.Int
+    public static let spoilerColor: Swift.Int
+  }
+  public enum Math {
+    public static let size: Swift.Int
+    public static let width: Swift.Int
+    public static let height: Swift.Int
+    public static let depth: Swift.Int
+    public static let items: Swift.Int
+  }
+  public enum MathItem {
+    public static let size: Swift.Int
+    public static let kind: Swift.Int
+    public static let color: Swift.Int
+    public static let stroke: Swift.Int
+    public static let verbs: Swift.Int
+    public static let points: Swift.Int
+  }
+}
+@objc(NSCMarkdownOp) public enum NSCMarkdownOp : Swift.Int32 {
+  case reset = 1
+  case insert = 2
+  case remove = 3
+  case update = 4
+  case content = 5
+  case append = 6
+  public init?(rawValue: Swift.Int32)
+  public typealias RawValue = Swift.Int32
+  public var rawValue: Swift.Int32 {
+    get
+  }
+}
+@objc(NSCMarkdownKind) public enum NSCMarkdownKind : Swift.Int32 {
+  case paragraph = 1
+  case heading = 2
+  case code = 3
+  case rule = 4
+  case table = 5
+  case html = 6
+  case math = 7
+  public init?(rawValue: Swift.Int32)
+  public typealias RawValue = Swift.Int32
+  public var rawValue: Swift.Int32 {
+    get
+  }
+}
+@objc(NSCMarkdownBlockFlags) public enum NSCMarkdownBlockFlags : Swift.Int32 {
+  case open = 1
+  case tight = 2
+  case firstChunk = 4
+  case lastChunk = 8
+  case fenced = 16
+  public init?(rawValue: Swift.Int32)
+  public typealias RawValue = Swift.Int32
+  public var rawValue: Swift.Int32 {
+    get
+  }
+}
+@objc(NSCMarkdownContainerKind) public enum NSCMarkdownContainerKind : Swift.Int32 {
+  case quote = 1
+  case listItem = 2
+  case footnote = 3
+  public init?(rawValue: Swift.Int32)
+  public typealias RawValue = Swift.Int32
+  public var rawValue: Swift.Int32 {
+    get
+  }
+}
+@objc(NSCMarkdownContainerFlags) public enum NSCMarkdownContainerFlags : Swift.Int32 {
+  case ordered = 1
+  case first = 2
+  case task = 4
+  case checked = 8
+  public init?(rawValue: Swift.Int32)
+  public typealias RawValue = Swift.Int32
+  public var rawValue: Swift.Int32 {
+    get
+  }
+}
+@objc(NSCMarkdownAlert) public enum NSCMarkdownAlert : Swift.Int32 {
+  case note = 1
+  case tip = 2
+  case important = 3
+  case warning = 4
+  case caution = 5
+  public init?(rawValue: Swift.Int32)
+  public typealias RawValue = Swift.Int32
+  public var rawValue: Swift.Int32 {
+    get
+  }
+}
+@objc(NSCMarkdownAlign) public enum NSCMarkdownAlign : Swift.Int32 {
+  case none = 0
+  case left = 1
+  case center = 2
+  case right = 3
+  public init?(rawValue: Swift.Int32)
+  public typealias RawValue = Swift.Int32
+  public var rawValue: Swift.Int32 {
+    get
+  }
+}
+@objc(NSCMarkdownStyle) public enum NSCMarkdownStyle : Swift.Int32 {
+  case strong = 1
+  case emphasis = 2
+  case strike = 4
+  case code = 8
+  case link = 16
+  case image = 32
+  case superscript = 64
+  case `subscript` = 128
+  case math = 0x100
+  case mathDisplay = 0x200
+  case footnoteRef = 0x400
+  case underline = 0x800
+  case mark = 0x1000
+  case html = 0x2000
+  case token = 0x4000
+  case spoiler = 0x8000
+  case mention = 0x10000
+  case hasPayload = 66608
+  public init?(rawValue: Swift.Int32)
+  public typealias RawValue = Swift.Int32
+  public var rawValue: Swift.Int32 {
+    get
+  }
+}
+@objc(NSCMarkdownExtensions) public enum NSCMarkdownExtensions : Swift.Int32 {
+  case tables = 1
+  case footnotes = 2
+  case strikethrough = 4
+  case tasklists = 8
+  case math = 16
+  case alerts = 32
+  case autolinks = 64
+  case headingAttributes = 128
+  case superscript = 0x100
+  case `subscript` = 0x200
+  case definitionLists = 0x400
+  case wikilinks = 0x800
+  case smartPunctuation = 0x1000
+  case metadataBlocks = 0x2000
+  case syntaxHighlight = 0x4000
+  case spoilers = 0x8000
+  case mentions = 0x10000
+  case gfm = 111
+  case `default` = 16511
+  case all = 32767
+  public init?(rawValue: Swift.Int32)
+  public typealias RawValue = Swift.Int32
+  public var rawValue: Swift.Int32 {
+    get
+  }
+}
+@objc(NSCMarkdownDocumentFlags) public enum NSCMarkdownDocumentFlags : Swift.Int32 {
+  case noRepair = 1
+  case utf8 = 2
+  case singleThread = 4
+  public init?(rawValue: Swift.Int32)
+  public typealias RawValue = Swift.Int32
+  public var rawValue: Swift.Int32 {
+    get
+  }
+}
+@objc(NSCMarkdownComposerMark) public enum NSCMarkdownComposerMark : Swift.Int32 {
+  case syntax = 0x20000
+  case url = 0x40000
+  case heading = 0x80000
+  case quote = 0x100000
+  case list = 0x200000
+  case codeBlock = 0x400000
+  case table = 0x800000
+  case rule = 0x1000000
+  case task = 0x2000000
+  case checked = 0x4000000
+  case metadata = 0x8000000
+  case footnote = 0x10000000
+  public init?(rawValue: Swift.Int32)
+  public typealias RawValue = Swift.Int32
+  public var rawValue: Swift.Int32 {
+    get
+  }
+}
+@objc(NSCMarkdownSyntaxToken) public enum NSCMarkdownSyntaxToken : Swift.Int32 {
+  case keyword = 1
+  case string = 2
+  case comment = 3
+  case number = 4
+  case type = 5
+  case function = 6
+  case constant = 7
+  case attribute = 8
+  case property = 9
+  case tag = 10
+  case variable = 11
+  case inserted = 12
+  case deleted = 13
+  public init?(rawValue: Swift.Int32)
+  public typealias RawValue = Swift.Int32
+  public var rawValue: Swift.Int32 {
+    get
+  }
+}
+@objc(NSCMarkdownMathVerb) public enum NSCMarkdownMathVerb : Swift.Int32 {
+  case move = 0
+  case line = 1
+  case quad = 2
+  case cubic = 3
+  case close = 4
+  public init?(rawValue: Swift.Int32)
+  public typealias RawValue = Swift.Int32
+  public var rawValue: Swift.Int32 {
+    get
+  }
+}
+@objc(NSCMarkdownMathPaint) public enum NSCMarkdownMathPaint : Swift.Int32 {
+  case fill = 1
+  case stroke = 2
+  public init?(rawValue: Swift.Int32)
+  public typealias RawValue = Swift.Int32
+  public var rawValue: Swift.Int32 {
+    get
+  }
+}
+@objc(NSCMarkdownCommand) public enum NSCMarkdownCommand : Swift.Int32 {
+  case strong = 1
+  case emphasis = 2
+  case strike = 3
+  case code = 4
+  case link = 5
+  case heading = 6
+  case quote = 7
+  case bullet = 8
+  case ordered = 9
+  case task = 10
+  case codeBlock = 11
+  case newline = 12
+  case toggleChecked = 13
+  case indent = 14
+  case outdent = 15
+  public init?(rawValue: Swift.Int32)
+  public typealias RawValue = Swift.Int32
+  public var rawValue: Swift.Int32 {
+    get
+  }
+}
+public enum NSCMarkdownSchema {
+  public static let alertShift: Swift.Int32
+  public static let quoteShift: Swift.Int32
+  public static let syntaxLight: [Swift.UInt32]
+  public static let syntaxDark: [Swift.UInt32]
+}
+@objc @_inheritsConvenienceInitializers @objcMembers final public class NSCMarkdownSpans : ObjectiveC.NSObject {
+  @objc public static func render(_ block: MarkdownNative.NSCMarkdownBlock, theme: MarkdownNative.NSCMarkdownTheme) -> Foundation.NSAttributedString
+  @objc public static func build(_ block: MarkdownNative.NSCMarkdownBlock, theme: MarkdownNative.NSCMarkdownTheme) -> Foundation.NSAttributedString
+  @objc override dynamic public init()
+  @objc deinit
+}
+@objc @_inheritsConvenienceInitializers @objcMembers final public class NSCMarkdownTheme : ObjectiveC.NSObject {
+  @objc final public var font: UIKit.UIFont {
+    @objc get
+    @objc set
+  }
+  @objc final public var monospaceFont: UIKit.UIFont? {
+    @objc get
+    @objc set
+  }
+  @objc final public var textColor: UIKit.UIColor {
+    @objc get
+    @objc set
+  }
+  @objc final public var linkColor: UIKit.UIColor {
+    @objc get
+    @objc set
+  }
+  @objc final public var codeTextColor: UIKit.UIColor? {
+    @objc get
+    @objc set
+  }
+  @objc final public var codeBackground: UIKit.UIColor {
+    @objc get
+    @objc set
+  }
+  @objc final public var markBackground: UIKit.UIColor {
+    @objc get
+    @objc set
+  }
+  @objc final public var quoteBarColor: UIKit.UIColor {
+    @objc get
+    @objc set
+  }
+  @objc final public var ruleColor: UIKit.UIColor {
+    @objc get
+    @objc set
+  }
+  @objc final public var tableBorderColor: UIKit.UIColor {
+    @objc get
+    @objc set
+  }
+  @objc final public var headingScale: [CoreFoundation.CGFloat] {
+    @objc get
+    @objc set
+  }
+  @objc final public var scriptScale: CoreFoundation.CGFloat {
+    @objc get
+    @objc set
+  }
+  @objc final public var blockSpacing: CoreFoundation.CGFloat {
+    @objc get
+    @objc set
+  }
+  @objc final public var indent: CoreFoundation.CGFloat {
+    @objc get
+    @objc set
+  }
+  @objc final public var spoilerColor: UIKit.UIColor {
+    @objc get
+    @objc set
+  }
+  @objc final public var mentionColor: UIKit.UIColor? {
+    @objc get
+    @objc set
+  }
+  @objc final public var syntaxColors: [UIKit.UIColor] {
+    @objc get
+    @objc set
+  }
+  @objc public static let defaultSyntaxColors: [UIKit.UIColor]
+  @objc final public var version: Swift.Int {
+    get
+  }
+  @objc override dynamic public init()
+  @objc deinit
+}
+@objc @_inheritsConvenienceInitializers @objcMembers @_Concurrency.MainActor @preconcurrency final public class NSCMarkdownView : UIKit.UIView, UIKit.UICollectionViewDataSource, UIKit.UICollectionViewDelegate {
+  @objc @_Concurrency.MainActor @preconcurrency final public var document: MarkdownNative.NSCMarkdownDocument {
+    get
+  }
+  @objc @_Concurrency.MainActor @preconcurrency final public var theme: MarkdownNative.NSCMarkdownTheme {
+    @objc get
+    @objc set
+  }
+  @objc @_Concurrency.MainActor @preconcurrency final public var followEnd: Swift.Bool
+  @objc @_Concurrency.MainActor @preconcurrency final public var selectable: Swift.Bool {
+    @objc get
+    @objc set
+  }
+  @objc @_Concurrency.MainActor @preconcurrency final public var scrollEnabled: Swift.Bool {
+    @objc get
+    @objc set
+  }
+  @objc @_Concurrency.MainActor @preconcurrency final public var contentInset: UIKit.UIEdgeInsets {
+    @objc get
+    @objc set
+  }
+  @objc @_Concurrency.MainActor @preconcurrency final public var onLinkTap: ((Swift.String) -> Swift.Bool)?
+  @objc @_Concurrency.MainActor @preconcurrency final public var onMentionTap: ((Swift.String) -> Swift.Void)?
+  @_Concurrency.MainActor @preconcurrency @objc override dynamic public init(frame: CoreFoundation.CGRect)
+  @_Concurrency.MainActor @preconcurrency @objc required dynamic public init?(coder: Foundation.NSCoder)
+  @objc deinit
+  @objc @_Concurrency.MainActor @preconcurrency final public func configure(_ extensions: Swift.Int32, _ flags: Swift.Int32)
+  @objc @_Concurrency.MainActor @preconcurrency final public func setMarkdown(_ text: Swift.String, finished: Swift.Bool)
+  @objc @_Concurrency.MainActor @preconcurrency final public func append(_ chunk: Swift.String)
+  @objc @_Concurrency.MainActor @preconcurrency final public func finish()
+  @objc @_Concurrency.MainActor @preconcurrency final public func clear()
+  @objc @_Concurrency.MainActor @preconcurrency final public var contentHeight: CoreFoundation.CGFloat {
+    @objc get
+  }
+  @objc @_Concurrency.MainActor @preconcurrency final public func flushNow()
+  @_Concurrency.MainActor @preconcurrency @objc override final public func layoutSubviews()
+  @_Concurrency.MainActor @preconcurrency @objc override final public var intrinsicContentSize: CoreFoundation.CGSize {
+    @objc get
+  }
+  @_Concurrency.MainActor @preconcurrency @objc override final public func sizeThatFits(_ size: CoreFoundation.CGSize) -> CoreFoundation.CGSize
+  @_Concurrency.MainActor @preconcurrency @objc final public func collectionView(_ collectionView: UIKit.UICollectionView, numberOfItemsInSection section: Swift.Int) -> Swift.Int
+  @_Concurrency.MainActor @preconcurrency @objc final public func collectionView(_ collectionView: UIKit.UICollectionView, cellForItemAt indexPath: Foundation.IndexPath) -> UIKit.UICollectionViewCell
+  @_Concurrency.MainActor @preconcurrency @objc final public func scrollViewDidScroll(_ scrollView: UIKit.UIScrollView)
+  @objc @_Concurrency.MainActor @preconcurrency final public func link(at point: CoreFoundation.CGPoint) -> Swift.String?
+  @objc @discardableResult
+  @_Concurrency.MainActor @preconcurrency final public func tapLink(at point: CoreFoundation.CGPoint) -> Swift.Bool
+}
+extension MarkdownNative.NSCMarkdownOp : Swift.Equatable {}
+extension MarkdownNative.NSCMarkdownOp : Swift.Hashable {}
+extension MarkdownNative.NSCMarkdownOp : Swift.RawRepresentable {}
+extension MarkdownNative.NSCMarkdownKind : Swift.Equatable {}
+extension MarkdownNative.NSCMarkdownKind : Swift.Hashable {}
+extension MarkdownNative.NSCMarkdownKind : Swift.RawRepresentable {}
+extension MarkdownNative.NSCMarkdownBlockFlags : Swift.Equatable {}
+extension MarkdownNative.NSCMarkdownBlockFlags : Swift.Hashable {}
+extension MarkdownNative.NSCMarkdownBlockFlags : Swift.RawRepresentable {}
+extension MarkdownNative.NSCMarkdownContainerKind : Swift.Equatable {}
+extension MarkdownNative.NSCMarkdownContainerKind : Swift.Hashable {}
+extension MarkdownNative.NSCMarkdownContainerKind : Swift.RawRepresentable {}
+extension MarkdownNative.NSCMarkdownContainerFlags : Swift.Equatable {}
+extension MarkdownNative.NSCMarkdownContainerFlags : Swift.Hashable {}
+extension MarkdownNative.NSCMarkdownContainerFlags : Swift.RawRepresentable {}
+extension MarkdownNative.NSCMarkdownAlert : Swift.Equatable {}
+extension MarkdownNative.NSCMarkdownAlert : Swift.Hashable {}
+extension MarkdownNative.NSCMarkdownAlert : Swift.RawRepresentable {}
+extension MarkdownNative.NSCMarkdownAlign : Swift.Equatable {}
+extension MarkdownNative.NSCMarkdownAlign : Swift.Hashable {}
+extension MarkdownNative.NSCMarkdownAlign : Swift.RawRepresentable {}
+extension MarkdownNative.NSCMarkdownStyle : Swift.Equatable {}
+extension MarkdownNative.NSCMarkdownStyle : Swift.Hashable {}
+extension MarkdownNative.NSCMarkdownStyle : Swift.RawRepresentable {}
+extension MarkdownNative.NSCMarkdownExtensions : Swift.Equatable {}
+extension MarkdownNative.NSCMarkdownExtensions : Swift.Hashable {}
+extension MarkdownNative.NSCMarkdownExtensions : Swift.RawRepresentable {}
+extension MarkdownNative.NSCMarkdownDocumentFlags : Swift.Equatable {}
+extension MarkdownNative.NSCMarkdownDocumentFlags : Swift.Hashable {}
+extension MarkdownNative.NSCMarkdownDocumentFlags : Swift.RawRepresentable {}
+extension MarkdownNative.NSCMarkdownComposerMark : Swift.Equatable {}
+extension MarkdownNative.NSCMarkdownComposerMark : Swift.Hashable {}
+extension MarkdownNative.NSCMarkdownComposerMark : Swift.RawRepresentable {}
+extension MarkdownNative.NSCMarkdownSyntaxToken : Swift.Equatable {}
+extension MarkdownNative.NSCMarkdownSyntaxToken : Swift.Hashable {}
+extension MarkdownNative.NSCMarkdownSyntaxToken : Swift.RawRepresentable {}
+extension MarkdownNative.NSCMarkdownMathVerb : Swift.Equatable {}
+extension MarkdownNative.NSCMarkdownMathVerb : Swift.Hashable {}
+extension MarkdownNative.NSCMarkdownMathVerb : Swift.RawRepresentable {}
+extension MarkdownNative.NSCMarkdownMathPaint : Swift.Equatable {}
+extension MarkdownNative.NSCMarkdownMathPaint : Swift.Hashable {}
+extension MarkdownNative.NSCMarkdownMathPaint : Swift.RawRepresentable {}
+extension MarkdownNative.NSCMarkdownCommand : Swift.Equatable {}
+extension MarkdownNative.NSCMarkdownCommand : Swift.Hashable {}
+extension MarkdownNative.NSCMarkdownCommand : Swift.RawRepresentable {}
