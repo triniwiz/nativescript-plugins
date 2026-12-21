@@ -1,7 +1,7 @@
 import { fromObject, View } from '@nativescript/core';
-import { Native } from '../../native-module';
-import type { NSCMediaStreamTrack } from '../../native-module';
-import { Common, IceConnectionState, IceServer, IceGatheringState, Quality, SignalingState, WebRTCDataChannelMessageType, WebRTCDataChannelState, WebRTCIceCandidate, WebRTCOptions, WebRTCSdp, WebRTCSdpType } from '../../common';
+import { Native } from '../native-module';
+import type { NSCMediaStreamTrack } from '../native-module';
+import { Common, IceConnectionState, IceServer, IceGatheringState, Quality, SignalingState, WebRTCDataChannelMessageType, WebRTCDataChannelState, WebRTCIceCandidate, WebRTCOptions, WebRTCSdp, WebRTCSdpType } from '../common';
 import { TNSRTCConfiguration, TNSRTCDataChannel, TNSRTCIceCandidate, TNSRTCIceServer, TNSRTCMediaDevices, TNSRTCMediaStream, TNSRTCMediaStreamConstraints, TNSRTCMediaStreamTrack, TNSRTCPeerConnection, TNSRTCRtpSender, TNSRTCSessionDescription } from './webrtc';
 import { resolveViewSource } from '../web/view-source';
 

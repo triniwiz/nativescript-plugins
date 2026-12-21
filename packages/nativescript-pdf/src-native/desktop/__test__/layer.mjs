@@ -1,4 +1,4 @@
-// The desktop JS layer (src/desktop), transpiled with a minimal @nativescript/core stand-in.
+// The desktop JS layer (desktop/), transpiled with a minimal @nativescript/core stand-in.
 import { createRequire } from 'node:module';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -72,7 +72,7 @@ module.exports = {
 export function loadLayer(nodePath) {
 	const ts = require(require.resolve('typescript', { paths: [pkg, process.cwd(), ...(process.env.NODE_PATH ?? '').split(':').filter(Boolean)] }));
 	const out = mkdtempSync(join(tmpdir(), 'nsc-pdf-js-'));
-	for (const file of ['common.ts', 'src/desktop/document.ts', 'src/desktop/view.ts', 'src/desktop/index.ts']) {
+	for (const file of ['common.ts', 'desktop/document.ts', 'desktop/view.ts', 'desktop/index.ts']) {
 		const { outputText } = ts.transpileModule(readFileSync(join(pkg, file), 'utf8'), {
 			compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
 			fileName: file,
@@ -84,5 +84,5 @@ export function loadLayer(nodePath) {
 	writeFileSync(join(out, 'native-module.js'), `exports.Native = require(${JSON.stringify(nodePath)});\n`);
 	mkdirSync(join(out, 'node_modules', '@nativescript', 'core'), { recursive: true });
 	writeFileSync(join(out, 'node_modules', '@nativescript', 'core', 'index.js'), CORE);
-	return { ...require(join(out, 'common.js')), ...require(join(out, 'src/desktop/index.js')), core: require(join(out, 'node_modules', '@nativescript', 'core', 'index.js')) };
+	return { ...require(join(out, 'common.js')), ...require(join(out, 'desktop/index.js')), core: require(join(out, 'node_modules', '@nativescript', 'core', 'index.js')) };
 }

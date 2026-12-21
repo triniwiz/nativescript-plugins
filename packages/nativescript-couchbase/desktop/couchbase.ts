@@ -1,7 +1,7 @@
-import { Native } from '../../native-module';
-import type { NSCBlob, NSCBlobReader, NSCCollection, NSCDatabase, NSCListenerToken, NSCQuery, NSCReplicator, NativeReplicatedDocuments, NativeReplicatorStatus } from '../../native-module';
-import { ConcurrencyMode, getExtension, QueryLogicalOperator, QueryMeta, ReplicatorConfiguration } from '../../common';
-import type { ObjectType, QueryComparisonOperator, QueryOrderItem, QueryWhereItem, ValueType } from '../../index';
+import { Native } from '../native-module';
+import type { NSCBlob, NSCBlobReader, NSCCollection, NSCDatabase, NSCListenerToken, NSCQuery, NSCReplicator, NativeReplicatedDocuments, NativeReplicatorStatus } from '../native-module';
+import { ConcurrencyMode, getExtension, QueryLogicalOperator, QueryMeta, ReplicatorConfiguration } from '../common';
+import type { ObjectType, QueryComparisonOperator, QueryOrderItem, QueryWhereItem, ValueType } from '../index';
 import { appPath, documentsPath, joinPath } from './paths';
 
 const isArray = globalThis.Array.isArray;

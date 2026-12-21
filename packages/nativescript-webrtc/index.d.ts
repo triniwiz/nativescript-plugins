@@ -45,5 +45,5 @@ export declare class WebRTCView extends View {
     readonly videoHeight: number;
 }
 
-export * from './src';
-export * from './src/web';
+export * from './types';
+export * from './web';

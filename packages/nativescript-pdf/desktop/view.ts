@@ -29,11 +29,11 @@ import {
 	viewCopy,
 	viewForms,
 	zoomEnabledProperty,
-} from '../../common';
-import type { DocumentPolicy } from '../../common';
-import type { PDFDestination, PDFLink, PDFOutlineItem, PDFSearchMatch, PDFSearchOptions } from '../..';
-import { Native } from '../../native-module';
-import type { NativeViewEvent, NSCPdfView } from '../../native-module';
+} from '../common';
+import type { DocumentPolicy } from '../common';
+import type { PDFDestination, PDFLink, PDFOutlineItem, PDFSearchMatch, PDFSearchOptions } from '..';
+import { Native } from '../native-module';
+import type { NativeViewEvent, NSCPdfView } from '../native-module';
 import { argb, destinationFrom, native_, PDFDocument, rectAt, rectsOf, resolvePath } from './document';
 
 let downloads = 0;

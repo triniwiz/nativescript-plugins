@@ -16,17 +16,13 @@
 					"packages/nativescript-webrtc/index.d.ts",
 					"packages/nativescript-webrtc/native-module.d.ts",
 					"packages/nativescript-webrtc/winui.d.ts",
+					"packages/nativescript-webrtc/types.d.ts",
 					"packages/nativescript-webrtc/nativescript.config.ts",
 					"LICENSE",
 					{
 						"glob": "**/*",
 						"input": "packages/nativescript-webrtc/platforms/",
 						"output": "./platforms/"
-					},
-					{
-						"glob": "index.d.ts",
-						"input": "packages/nativescript-webrtc/src/",
-						"output": "./src/"
 					}
 				]
 			},

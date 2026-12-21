@@ -1,9 +1,9 @@
-import { PDFViewDesktop } from './src/desktop';
+import { PDFViewDesktop } from './desktop';
 
 declare const interop: any;
 
 export { PageBreak, RotationDirection, TextAlignment, TextBaseline } from './common';
-export { CellHookData, HookData, PDFDocument, PdfImage } from './src/desktop';
+export { CellHookData, HookData, PDFDocument, PdfImage } from './desktop';
 
 export class PDFView extends PDFViewDesktop {
 	protected readonly _mode = 'gtk';

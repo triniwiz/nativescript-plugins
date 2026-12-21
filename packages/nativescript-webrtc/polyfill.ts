@@ -1,5 +1,5 @@
 import './index';
-import * as web from './src/web';
+import * as web from './web';
 
 const SPEC_GLOBALS = [
 	'RTCPeerConnection',

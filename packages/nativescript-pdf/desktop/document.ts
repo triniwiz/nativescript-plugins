@@ -1,6 +1,6 @@
 import { Color, File, Image, ImageSource, knownFolders } from '@nativescript/core';
-import { assertWritable, DEFAULT_POLICY, documentPolicy, exactBuffer, parseBox, WRITE_ANNOTATE, WRITE_ASSEMBLE, WRITE_CONTENT } from '../../common';
-import type { DocumentPolicy } from '../../common';
+import { assertWritable, DEFAULT_POLICY, documentPolicy, exactBuffer, parseBox, WRITE_ANNOTATE, WRITE_ASSEMBLE, WRITE_CONTENT } from '../common';
+import type { DocumentPolicy } from '../common';
 import type {
 	CellWidth,
 	DrawStyle,
@@ -26,9 +26,9 @@ import type {
 	TableOptions,
 	TextOptions,
 	Units,
-} from '../..';
-import { Native } from '../../native-module';
-import type { NSCPdfDocument, NSCPdfImage, NSCPdfSaveOptions, NSCPdfSearch } from '../../native-module';
+} from '..';
+import { Native } from '../native-module';
+import type { NSCPdfDocument, NSCPdfImage, NSCPdfSaveOptions, NSCPdfSearch } from '../native-module';
 
 export const native_ = Symbol('[[native]]');
 

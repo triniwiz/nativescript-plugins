@@ -14,8 +14,8 @@ import {
 import { Utils, View } from '@nativescript/core';
 import { fromObject } from '@nativescript/core';
 
-import { TNSRTCMediaStream, TNSRTCMediaStreamTrack } from './src/ios';
-import { resolveViewSource } from './src/web/view-source';
+import { TNSRTCMediaStream, TNSRTCMediaStreamTrack } from './ios';
+import { resolveViewSource } from './web/view-source';
 
 export {
     IceConnectionState,
@@ -32,8 +32,8 @@ export {
     WebRTCState
 } from './common';
 
-export * from './src/ios';
-export * from './src/web';
+export * from './ios';
+export * from './web';
 
 interface RTCDataChannelDelegate {
 }

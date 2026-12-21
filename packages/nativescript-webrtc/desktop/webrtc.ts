@@ -1,6 +1,6 @@
 import type { TNSRTCIceCandidateErrorEvent } from '../core/TNSRTCIceCandidateErrorEvent';
-import { Native } from '../../native-module';
-import type { NSCMediaStream, NSCMediaStreamTrack, NSCRTCDataChannel, NSCRTCPeerConnection, NSCRTCRtpReceiver, NSCRTCRtpSender, NSCRTCRtpTransceiver, NativeConfiguration, NativeIceServer, NativeMediaStreamConstraints, NativeRtpCodecCapability, NativeRtpParameters, NativeSessionDescription, NativeTrackConstraints, NativeTrackSettings } from '../../native-module';
+import { Native } from '../native-module';
+import type { NSCMediaStream, NSCMediaStreamTrack, NSCRTCDataChannel, NSCRTCPeerConnection, NSCRTCRtpReceiver, NSCRTCRtpSender, NSCRTCRtpTransceiver, NativeConfiguration, NativeIceServer, NativeMediaStreamConstraints, NativeRtpCodecCapability, NativeRtpParameters, NativeSessionDescription, NativeTrackConstraints, NativeTrackSettings } from '../native-module';
 import { TNSRTCConfigurationBase } from '../base/TNSRTCConfigurationBase';
 import { TNSRTCDataChannelBase } from '../base/TNSRTCDataChannelBase';
 import { TNSRTCDataChannelEventBase } from '../base/TNSRTCDataChannelEventBase';
