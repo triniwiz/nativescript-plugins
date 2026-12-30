@@ -2,6 +2,8 @@ package io.github.triniwiz.plugins.webrtc;
 
 import android.content.Context;
 import android.util.AttributeSet;
+import android.view.Gravity;
+import android.widget.FrameLayout;
 
 import org.webrtc.MediaStream;
 import org.webrtc.MediaStreamTrack;
@@ -12,13 +14,18 @@ import org.webrtc.VideoTrack;
 /**
  * Created by Osei Fortune on 8/15/18
  */
-public class NSCWebRTCView extends SurfaceViewRenderer {
+public class NSCWebRTCView extends FrameLayout {
+    private final SurfaceViewRenderer renderer;
     private MediaStreamTrack track;
     private MediaStream mediaStream;
 
     public NSCWebRTCView(Context context, AttributeSet attrs) {
         super(context, attrs);
-        initialize();
+        renderer = new SurfaceViewRenderer(context);
+        renderer.init(NSCWebRTCEglUtils.getRootEglBaseContext(), null);
+        renderer.setEnableHardwareScaler(true);
+        addView(renderer);
+        setScaling(Scaling.FIT);
     }
 
     public static enum Scaling {
@@ -30,30 +37,30 @@ public class NSCWebRTCView extends SurfaceViewRenderer {
     public void setScaling(Scaling scaling) {
         switch (scaling) {
             case FIT:
-                setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FIT);
+                renderer.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FIT);
                 break;
             case FILL:
-                setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL);
+                renderer.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL);
                 break;
             default:
-                setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_BALANCED);
+                renderer.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_BALANCED);
                 break;
         }
+        int size = scaling == Scaling.FIT ? LayoutParams.WRAP_CONTENT : LayoutParams.MATCH_PARENT;
+        renderer.setLayoutParams(new LayoutParams(size, size, Gravity.CENTER));
     }
 
-    private void initialize() {
-        init(NSCWebRTCEglUtils.getRootEglBaseContext(), null);
-        setEnableHardwareScaler(true);
+    public SurfaceViewRenderer getRenderer() {
+        return renderer;
     }
 
-    @Override
     public void setMirror(boolean mirror) {
-        super.setMirror(mirror);
+        renderer.setMirror(mirror);
     }
 
     private void detach() {
         if (track instanceof VideoTrack && !track.isDisposed()) {
-            ((VideoTrack) track).removeSink(this);
+            ((VideoTrack) track).removeSink(renderer);
         }
         track = null;
     }
@@ -61,7 +68,7 @@ public class NSCWebRTCView extends SurfaceViewRenderer {
     private void attach(VideoTrack videoTrack) {
         detach();
         track = videoTrack;
-        videoTrack.addSink(this);
+        videoTrack.addSink(renderer);
     }
 
     public void setVideoTrack(VideoTrack track) {
@@ -91,6 +98,6 @@ public class NSCWebRTCView extends SurfaceViewRenderer {
     public void clearSrcObject() {
         detach();
         mediaStream = null;
-        clearImage();
+        renderer.clearImage();
     }
 }
