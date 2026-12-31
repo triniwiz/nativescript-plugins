@@ -422,13 +422,14 @@ export class TNSRTCAudioTrack extends TNSRTCMediaStreamTrack {
 		return track ? new TNSRTCAudioTrack(track) : null;
 	}
 
-	/** Not applied on desktop; use `enabled`. */
+	/** Not applied on Linux, Windows and Xbox; use `enabled`. */
 	get volume(): number {
 		return this._volume;
 	}
 
 	set volume(value: number) {
 		this._volume = value;
+		this.instance.setVolume?.(value);
 	}
 
 	applyConstraints(constraints: TNSMediaTrackConstraints): Promise<any> {
@@ -543,15 +544,14 @@ export class TNSRTCMediaDevices {
 	}
 
 	static enumerateDevices(): Promise<TNSMediaDevicesInfo[]> {
-		try {
-			return Promise.resolve(Native.NSCMediaDevices.enumerateDevices().map((d) => new TNSMediaDevicesInfo(d.deviceId, d.groupId, d.kind, d.label)));
-		} catch (e) {
-			return Promise.reject(toDomError(e));
-		}
+		return wrapPromise(async () => Native.NSCMediaDevices.enumerateDevices()).then((devices) => devices.map((d) => new TNSMediaDevicesInfo(d.deviceId, d.groupId, d.kind, d.label)));
 	}
 }
 
+const openConnections = new Set<object>();
+
 export class TNSRTCDataChannel extends TNSRTCDataChannelBase {
+	_holder: Set<TNSRTCDataChannel> | null = null;
 	private _channel: NSCRTCDataChannel;
 	private _callbacks: { [type: string]: (...args: any[]) => void } = {};
 
@@ -561,6 +561,7 @@ export class TNSRTCDataChannel extends TNSRTCDataChannelBase {
 		const ref = new WeakRef(this);
 		channel.setEventHandler((e) => {
 			const owner = ref.deref();
+			if (e.type === 'close') owner?._holder?.delete(owner);
 			const callback = owner?._callbacks[e.type];
 			if (!callback) return;
 			if (e.type === 'message') callback(e.data);
@@ -796,8 +797,8 @@ export class TNSRTCRtpSender extends TNSRTCRtpSenderBase {
 	}
 
 	replaceTrack(track: TNSRTCMediaStreamTrack | null): void {
-		if (track) {
-			this._sender.replaceTrack(track.instance);
+		if (track || !Native.NSCRTCVideoSource) {
+			this._sender.replaceTrack(track?.instance ?? null);
 			return;
 		}
 		const current = this._sender.track;
@@ -990,12 +991,19 @@ export class TNSRTCPeerConnection {
 	private _configuration: TNSRTCConfiguration;
 	private _callbacks: { [name: string]: (...args: any[]) => void } = {};
 	private _announcedStreams = new Set<string>();
+	private _channels = new Set<TNSRTCDataChannel>();
 
 	constructor(config?: TNSRTCConfiguration) {
 		this._configuration = config instanceof TNSRTCConfiguration ? config : new TNSRTCConfiguration();
 		this._connection = new Native.NSCRTCPeerConnection(this._configuration.instance);
 		const ref = new WeakRef(this);
 		this._connection.setEventHandler((e) => ref.deref()?._dispatch(e));
+	}
+
+	private _hold(channel: TNSRTCDataChannel): TNSRTCDataChannel {
+		channel._holder = this._channels;
+		this._channels.add(channel);
+		return channel;
 	}
 
 	private _dispatch(e: { type: string; [key: string]: any }) {
@@ -1022,9 +1030,12 @@ export class TNSRTCPeerConnection {
 			case 'icecandidateerror':
 				cb.icecandidateerror?.({ address: e.address ?? '', port: e.port ?? 0, url: e.url ?? '', errorCode: e.errorCode ?? 0, errorText: e.errorText ?? '' });
 				break;
-			case 'datachannel':
-				cb.datachannel?.(TNSRTCDataChannelEvent.fromNative(e as any));
+			case 'datachannel': {
+				const event = TNSRTCDataChannelEvent.fromNative(e as any);
+				this._hold(event.channel);
+				cb.datachannel?.(event);
 				break;
+			}
 			case 'track': {
 				const event = TNSRTCTrackEvent.fromNative(e);
 				cb.track?.(event);
@@ -1146,6 +1157,8 @@ export class TNSRTCPeerConnection {
 
 	close(): void {
 		this._connection.close();
+		this._channels.clear();
+		openConnections.delete(this);
 	}
 
 	createDataChannel(label: string, channelInit: TNSRTCDataChannelInit = {}): TNSRTCDataChannel {
@@ -1158,7 +1171,7 @@ export class TNSRTCPeerConnection {
 			id: channelInit.id,
 		};
 		try {
-			return TNSRTCDataChannel.fromNative(this._connection.createDataChannel(label, init));
+			return this._hold(TNSRTCDataChannel.fromNative(this._connection.createDataChannel(label, init)));
 		} catch (e) {
 			throw toDomError(e);
 		}
@@ -1173,10 +1186,12 @@ export class TNSRTCPeerConnection {
 	}
 
 	setLocalDescription(sdp: TNSRTCSessionDescription): Promise<any> {
+		if (this.connectionState !== 'closed') openConnections.add(this);
 		return wrapPromise(() => this._connection.setLocalDescription(sdp.instance));
 	}
 
 	setRemoteDescription(sdp: TNSRTCSessionDescription): Promise<any> {
+		if (this.connectionState !== 'closed') openConnections.add(this);
 		return wrapPromise(() => this._connection.setRemoteDescription(sdp.instance));
 	}
 
@@ -1229,6 +1244,7 @@ export class TNSRTCVideoSource {
 	private _source: InstanceType<typeof Native.NSCRTCVideoSource>;
 
 	constructor(width: number, height: number, isScreencast = false) {
+		if (!Native.NSCRTCVideoSource) throw notSupported('Video sources are not supported on this platform');
 		this._source = new Native.NSCRTCVideoSource(width, height, isScreencast);
 	}
 
@@ -1246,6 +1262,7 @@ export class TNSRTCAudioSource {
 	private _source: InstanceType<typeof Native.NSCRTCAudioSource>;
 
 	constructor(sampleRate = 48000, channels = 1) {
+		if (!Native.NSCRTCAudioSource) throw notSupported('Audio sources are not supported on this platform');
 		this._source = new Native.NSCRTCAudioSource(sampleRate, channels);
 	}
 
@@ -1274,6 +1291,7 @@ export class TNSRTCVideoFrameReader {
 	private _callback: ((frame: TNSRTCVideoFrame) => void) | null = null;
 
 	constructor(track?: TNSRTCMediaStreamTrack | null) {
+		if (typeof this._renderer.readPixels !== 'function') throw notSupported('Reading video frames is not supported on this platform');
 		const ref = new WeakRef(this);
 		this._renderer.setEventHandler((e) => e.type === 'frame' && ref.deref()?._read());
 		if (track) this.track = track;

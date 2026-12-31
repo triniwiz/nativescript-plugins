@@ -2,7 +2,7 @@
 //   cd packages/nativescript-webrtc
 //   npx tsc src/desktop/index.ts --outDir /tmp/tns-desktop --rootDir . --module commonjs --target es2021 --skipLibCheck
 //   echo "exports.Native = require('$PWD/src-native/desktop/target/debug/webrtc.node');" > /tmp/tns-desktop/native-module.js
-//   TNS_DESKTOP=/tmp/tns-desktop/src/desktop/index.js node --test src-native/desktop/__test__/tns-layer.test.cjs
+//   TNS_DESKTOP=/tmp/tns-desktop/src/desktop/index.js node --expose-gc --test src-native/desktop/__test__/tns-layer.test.cjs
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const T = require(process.env.TNS_DESKTOP);
@@ -267,4 +267,50 @@ test('setCodecPreferences reorders the offer', async () => {
   } finally {
     pc.dispose();
   }
+});
+
+test('open channels keep receiving when nothing else references them', async () => {
+  const config = () => new T.TNSRTCConfiguration({ iceServers: [new T.TNSRTCIceServer(['stun:127.0.0.1:9'])] });
+  const a = new T.TNSRTCPeerConnection(config());
+  const b = new T.TNSRTCPeerConnection(config());
+  const early = [];
+  let described = false;
+  a.onIceCandidate((c) => (described ? b.addIceCandidate(c).catch(() => {}) : early.push(c)));
+  b.onIceCandidate((c) => a.addIceCandidate(c).catch(() => {}));
+  let received = 0;
+  let far;
+  b.onDataChannel(({ channel }) => {
+    far = new WeakRef(channel);
+    channel.onMessage(() => received++);
+  });
+  const near = a.createDataChannel('kept');
+  const opened = new Promise((r) => near.onOpen(r));
+  const collect = async () => {
+    for (let i = 0; i < 5; i++) {
+      global.gc?.();
+      await new Promise((r) => setTimeout(r, 20));
+    }
+  };
+  try {
+    const offer = await a.createOffer({});
+    await a.setLocalDescription(offer);
+    await b.setRemoteDescription(offer);
+    described = true;
+    early.forEach((c) => b.addIceCandidate(c).catch(() => {}));
+    const answer = await b.createAnswer({});
+    await b.setLocalDescription(answer);
+    await a.setRemoteDescription(answer);
+    await timeout(opened, 10000, 'open');
+    for (let i = 0; i < 5; i++) {
+      await collect();
+      near.send('x');
+    }
+    await collect();
+    assert.equal(received, 5);
+  } finally {
+    a.close();
+    b.close();
+  }
+  await collect();
+  if (global.gc) assert.equal(far.deref(), undefined);
 });

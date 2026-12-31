@@ -83,6 +83,7 @@ export declare class NSCMediaStreamTrack {
 	readonly readyState: 'live' | 'ended';
 	readonly remote: boolean;
 	getSettings(): NativeTrackSettings;
+	setVolume?(volume: number): void;
 	/** Same source, new id; throws `NotSupportedError` for remote tracks. */
 	clone(): NSCMediaStreamTrack;
 	stop(): void;
@@ -201,7 +202,7 @@ export declare class NSCRTCPeerConnection {
 }
 
 export declare class NSCMediaDevices {
-	static enumerateDevices(): NativeMediaDeviceInfo[];
+	static enumerateDevices(): NativeMediaDeviceInfo[] | Promise<NativeMediaDeviceInfo[]>;
 	static getUserMedia(constraints: NativeMediaStreamConstraints): Promise<NSCMediaStream>;
 	static getDisplayMedia(constraints?: NativeMediaStreamConstraints): Promise<NSCMediaStream>;
 }
@@ -253,8 +254,8 @@ export interface NativeModule {
 	NSCRTCRtpTransceiver: typeof NSCRTCRtpTransceiver;
 	NSCRTCPeerConnection: typeof NSCRTCPeerConnection;
 	NSCMediaDevices: typeof NSCMediaDevices;
-	NSCRTCVideoSource: typeof NSCRTCVideoSource;
-	NSCRTCAudioSource: typeof NSCRTCAudioSource;
+	NSCRTCVideoSource?: typeof NSCRTCVideoSource;
+	NSCRTCAudioSource?: typeof NSCRTCAudioSource;
 	NSCVideoRenderer: typeof NSCVideoRenderer;
 }
 

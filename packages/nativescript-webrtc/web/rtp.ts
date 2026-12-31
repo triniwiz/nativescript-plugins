@@ -177,7 +177,7 @@ export class RTCRtpTransceiver {
 		return this._stopped ? 'stopped' : ((this._tns.direction as RTCRtpTransceiverDirection) ?? 'inactive');
 	}
 
-	/** Linux, Windows and Xbox can't change a transceiver's direction after it is created. */
+	/** HarmonyOS, Linux, Windows and Xbox can't change a transceiver's direction after it is created. */
 	set direction(value: RTCRtpTransceiverDirection) {
 		if (value === this.direction) return;
 		if (value === 'stopped') throw new TypeError("Use stop() to stop a transceiver");

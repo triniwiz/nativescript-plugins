@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "@ohos/webrtc": "1.0.5"
+  }
+}
