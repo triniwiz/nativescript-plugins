@@ -251,9 +251,9 @@ Both can be built from the plain objects that `JSON.stringify` produces, which i
 | Linux, Windows | `webrtc.node` (Node-API, [src-native/desktop](src-native/desktop)) |
 | Xbox | `webrtc.node` built against a custom libwebrtc ([src-native/desktop/xbox](src-native/desktop/xbox)) |
 
-Windows and Xbox decode and draw H.264 video on the GPU, and decode in software when the GPU cannot take the stream.
+Windows, Xbox and Linux (VA-API, GTK 4.14 or later) decode and draw H.264 video on the GPU, and decode in software when the GPU cannot take the stream.
 
-Remote video is normally held back for a moment to even out the network. For live video such as game streaming, call `setZeroPlayoutDelay(true)` before the first connection to show each frame as soon as it is decoded (Windows and Xbox).
+Remote video is normally held back for a moment to even out the network. For live video such as game streaming, call `setZeroPlayoutDelay(true)` before the first connection to show each frame as soon as it is decoded (Windows, Xbox and Linux).
 
 | `getDisplayMedia` | |
 | --- | --- |
@@ -310,7 +310,7 @@ cd packages/nativescript-webrtc/src-native/desktop
 LK_CUSTOM_WEBRTC=C:/wx/xbox-x64-release ./build.sh xbox   # -> platforms/xbox/x64/
 ```
 
-Requirements: Rust (stable) and a C++ toolchain. Linux needs clang 21+ and the glib/gio development headers; `linux-portable` instead needs the `ns-linux-portable` image from the Linux runtime. Windows uses LiveKit's prebuilt libwebrtc, which is downloaded on the first build; keep the checkout path short or enable long paths, since its headers nest deeply. For Xbox, build libwebrtc first as described in [xbox/README.md](src-native/desktop/xbox/README.md).
+Requirements: Rust (stable) and a C++ toolchain. Linux needs clang 21+ and the glib/gio and libva development headers (without libva the module decodes in software only); `linux-portable` instead needs the `ns-linux-portable` image from the Linux runtime. Windows uses LiveKit's prebuilt libwebrtc, which is downloaded on the first build; keep the checkout path short or enable long paths, since its headers nest deeply. For Xbox, build libwebrtc first as described in [xbox/README.md](src-native/desktop/xbox/README.md).
 
 The tests in [src-native/desktop/\_\_test\_\_](src-native/desktop/__test__) run the desktop layer and the web API in Node against a local build; each file lists its commands.
 

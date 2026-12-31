@@ -3,7 +3,7 @@
 #   TARGET   linux (host arch) | linux-portable (host arch, glibc 2.28) | x86_64-pc-windows-msvc | aarch64-pc-windows-msvc | xbox
 #   PROFILE  release-napi (default) | dev
 #
-# Linux needs glib/gobject/gio headers (pkg-config or NS_SYSROOT).
+# Linux needs glib/gobject/gio and libva headers (pkg-config or NS_SYSROOT).
 # linux-portable runs `linux` in the runtime's manylinux_2_28 image (NS_LINUX_PORTABLE_IMAGE, built from
 # linux-runtime/scripts/release.Dockerfile) via podman or docker; ship these builds.
 # Xbox needs LK_CUSTOM_WEBRTC from xbox/build_xbox.ps1; XBOX_AUDIT_BASELINE is optional.

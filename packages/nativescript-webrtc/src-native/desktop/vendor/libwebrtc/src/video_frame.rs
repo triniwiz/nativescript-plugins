@@ -599,7 +599,28 @@ pub mod native {
         pub full_range: bool,
     }
 
+    #[cfg(target_os = "linux")]
+    #[repr(C)]
+    #[derive(Debug, Clone, Copy)]
+    pub struct DmaBufPicture {
+        pub fourcc: u32,
+        pub width: u32,
+        pub height: u32,
+        pub planes: u32,
+        pub modifier: u64,
+        pub fds: [DmaBufFileDescriptor; 4],
+        pub offsets: [u32; 4],
+        pub strides: [u32; 4],
+        pub bt709: bool,
+        pub full_range: bool,
+    }
+
     impl NativeBuffer {
+        #[cfg(target_os = "linux")]
+        pub fn get_dmabuf_picture(&self) -> Option<DmaBufPicture> {
+            self.handle.get_dmabuf_picture()
+        }
+
         #[cfg(target_os = "windows")]
         pub fn get_d3d11_picture(&self) -> Option<D3d11Picture> {
             self.handle.get_d3d11_picture()

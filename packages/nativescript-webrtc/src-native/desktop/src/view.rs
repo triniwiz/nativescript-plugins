@@ -4,12 +4,11 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
+use libwebrtc::video_frame::BoxVideoBuffer;
 use nsc_view::ObjectFit;
 use parking_lot::Mutex;
 
-use crate::renderer::RendererShared;
-#[cfg(target_os = "windows")]
-use crate::renderer::Pixels;
+use crate::renderer::{Pixels, RendererShared};
 
 #[derive(Default)]
 pub(crate) struct ViewShared {
@@ -17,15 +16,43 @@ pub(crate) struct ViewShared {
     pub fit: Mutex<ObjectFit>,
     #[cfg(target_os = "linux")]
     pub sink: Mutex<Option<nsc_view::gtk::FrameSink>>,
-    #[cfg(target_os = "windows")]
     pub gpu: AtomicBool,
 }
 
-#[cfg(target_os = "windows")]
 impl ViewShared {
     pub fn draws_gpu_frames(&self) -> bool {
         self.gpu.load(Ordering::Relaxed) && !self.mirror.load(Ordering::Relaxed)
     }
+}
+
+pub(crate) fn is_gpu_picture(buffer: &BoxVideoBuffer) -> bool {
+    #[cfg(target_os = "windows")]
+    return buffer.as_native().is_some_and(|b| b.get_d3d11_picture().is_some());
+    #[cfg(target_os = "linux")]
+    return buffer.as_native().is_some_and(|b| b.get_dmabuf_picture().is_some());
+    #[cfg(not(any(target_os = "windows", target_os = "linux")))]
+    {
+        let _ = buffer;
+        false
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn gpu_frame(buffer: Arc<BoxVideoBuffer>) -> Option<nsc_view::gtk::GpuFrame> {
+    let picture = buffer.as_native()?.get_dmabuf_picture()?;
+    Some(nsc_view::gtk::GpuFrame {
+        fourcc: picture.fourcc,
+        width: picture.width,
+        height: picture.height,
+        planes: picture.planes,
+        modifier: picture.modifier,
+        fds: picture.fds,
+        offsets: picture.offsets,
+        strides: picture.strides,
+        bt709: picture.bt709,
+        full_range: picture.full_range,
+        owner: Arc::new(buffer),
+    })
 }
 
 #[derive(Default)]
@@ -42,6 +69,15 @@ pub(crate) fn on_frame(shared: &Arc<RendererShared>) {
         let sink = shared.view.sink.lock().clone();
         if let Some(sink) = sink {
             let mut latest = shared.frame.lock();
+            if let Pixels::Gpu(buffer) = &latest.pixels {
+                if let Some(frame) = gpu_frame(buffer.clone()) {
+                    drop(latest);
+                    if !sink.push_gpu(frame) {
+                        shared.view.gpu.store(false, Ordering::Relaxed);
+                    }
+                    return;
+                }
+            }
             let rgba = latest.rgba();
             if !rgba.is_empty() {
                 let frame = nsc_view::gtk::Frame { width: latest.width, height: latest.height, rgba };
@@ -62,6 +98,7 @@ pub(crate) fn widget(shared: &Arc<RendererShared>, owner: &mut ViewOwner) -> usi
             picture.set_mirror(shared.view.mirror.load(Ordering::Relaxed));
             picture.set_object_fit(*shared.view.fit.lock());
             *shared.view.sink.lock() = Some(picture.sink());
+            shared.view.gpu.store(nsc_view::gtk::draws_gpu_frames(), Ordering::Relaxed);
             owner.picture = Some(picture);
             on_frame(shared);
         }
@@ -111,13 +148,13 @@ pub(crate) fn attach_surface(shared: &RendererShared, owner: &mut ViewOwner, key
 }
 
 pub(crate) fn detach_surface(shared: &RendererShared, owner: &mut ViewOwner) {
+    shared.view.gpu.store(false, Ordering::Relaxed);
     #[cfg(target_os = "windows")]
     {
-        shared.view.gpu.store(false, Ordering::Relaxed);
         owner.surface = None;
     }
     #[cfg(not(target_os = "windows"))]
-    let _ = (shared, owner);
+    let _ = owner;
 }
 
 pub(crate) fn present(shared: &Arc<RendererShared>, owner: &mut ViewOwner) -> Result<bool, String> {

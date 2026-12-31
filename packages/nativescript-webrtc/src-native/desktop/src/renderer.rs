@@ -21,7 +21,6 @@ use crate::view::{self, ViewOwner, ViewShared};
 pub(crate) enum Pixels {
     /// Upright, tightly packed RGBA.
     Rgba(Arc<Vec<u8>>),
-    #[cfg(target_os = "windows")]
     Gpu(Arc<BoxVideoBuffer>),
 }
 
@@ -41,7 +40,6 @@ pub(crate) struct LatestFrame {
 
 impl LatestFrame {
     pub fn rgba(&mut self) -> Arc<Vec<u8>> {
-        #[cfg(target_os = "windows")]
         if let Pixels::Gpu(buffer) = &self.pixels {
             let mut rgba = Vec::new();
             to_rgba(buffer, &mut rgba);
@@ -49,7 +47,6 @@ impl LatestFrame {
         }
         match &self.pixels {
             Pixels::Rgba(rgba) => rgba.clone(),
-            #[cfg(target_os = "windows")]
             Pixels::Gpu(_) => unreachable!(),
         }
     }
@@ -73,11 +70,8 @@ fn to_rgba(buffer: &BoxVideoBuffer, rgba: &mut Vec<u8>) -> (u32, u32) {
     (w, h)
 }
 
-#[cfg(target_os = "windows")]
 fn stays_on_gpu(shared: &RendererShared, buffer: &BoxVideoBuffer, rotation: VideoRotation) -> bool {
-    rotation == VideoRotation::VideoRotation0
-        && shared.view.draws_gpu_frames()
-        && buffer.as_native().is_some_and(|b| b.get_d3d11_picture().is_some())
+    rotation == VideoRotation::VideoRotation0 && shared.view.draws_gpu_frames() && view::is_gpu_picture(buffer)
 }
 
 pub(crate) struct RendererShared {
@@ -205,18 +199,9 @@ impl NSCVideoRenderer {
                             _ = stop_rx => None,
                         };
                         let Some(frame) = frame else { break };
-                        #[cfg(target_os = "windows")]
-                        let on_gpu = stays_on_gpu(&shared, &frame.buffer, frame.rotation);
-                        #[cfg(not(target_os = "windows"))]
-                        let on_gpu = false;
-                        let (pixels, w, h) = if on_gpu {
-                            #[cfg(target_os = "windows")]
-                            {
-                                let (w, h) = (frame.buffer.width(), frame.buffer.height());
-                                (Pixels::Gpu(Arc::new(frame.buffer)), w, h)
-                            }
-                            #[cfg(not(target_os = "windows"))]
-                            unreachable!()
+                        let (pixels, w, h) = if stays_on_gpu(&shared, &frame.buffer, frame.rotation) {
+                            let (w, h) = (frame.buffer.width(), frame.buffer.height());
+                            (Pixels::Gpu(Arc::new(frame.buffer)), w, h)
                         } else {
                             let mut rgba = Vec::new();
                             let (w, h) = to_rgba(&frame.buffer, &mut rgba);
