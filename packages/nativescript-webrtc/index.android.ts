@@ -38,6 +38,10 @@ export {
 
 declare var co, org;
 
+export function setZeroPlayoutDelay(enabled: boolean): boolean {
+    return io.github.triniwiz.plugins.webrtc.NSCRTCPeerConnection.setZeroPlayoutDelay(enabled);
+}
+
 export class WebRTC extends Common {
     private webrtc: any /* io.github.triniwiz.plugins.webrtc.NSCWebRTC */;
 

@@ -35,6 +35,10 @@ export {
 export * from './ios';
 export * from './web';
 
+export function setZeroPlayoutDelay(enabled: boolean): boolean {
+    return NSCRTCPeerConnection.setZeroPlayoutDelay(enabled);
+}
+
 interface RTCDataChannelDelegate {
 }
 

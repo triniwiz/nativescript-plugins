@@ -52,6 +52,7 @@ public class NSCRTCPeerConnection {
     private NSCRTCConfiguration configuration;
     private PeerConnection connection;
     static volatile PeerConnectionFactory factory;
+    private static volatile boolean zeroPlayoutDelay;
     private Context context;
     static final ExecutorService executor = Executors.newSingleThreadExecutor();
     // WebRTC reports on its own threads; JS listeners run on the main thread.
@@ -83,11 +84,24 @@ public class NSCRTCPeerConnection {
     // Signaling thread only: onTrack is followed by onAddTrack, which carries the streams.
     private RtpTransceiver pendingTrack;
 
+    public static synchronized boolean setZeroPlayoutDelay(boolean enabled) {
+        zeroPlayoutDelay = enabled;
+        return factory == null;
+    }
+
+    static PeerConnectionFactory.Builder factoryBuilder() {
+        PeerConnectionFactory.Builder builder = PeerConnectionFactory.builder();
+        if (zeroPlayoutDelay) {
+            builder.setFieldTrials("WebRTC-ForcePlayoutDelay/min_ms:0,max_ms:0/");
+        }
+        return builder;
+    }
+
     // libwebrtc has to be initialized with a context before the factory is built.
     static synchronized PeerConnectionFactory ensureFactory(Context context) {
         if (factory == null) {
             PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(context.getApplicationContext()).createInitializationOptions());
-            PeerConnectionFactory.Builder builder = PeerConnectionFactory.builder();
+            PeerConnectionFactory.Builder builder = factoryBuilder();
             PeerConnectionFactory.Options options = new PeerConnectionFactory.Options();
             builder.setOptions(options);
             VideoEncoderFactory encoderFactory;

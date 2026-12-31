@@ -111,7 +111,7 @@ public class NSCWebRTC {
         executor.execute(new Runnable() {
             @Override
             public void run() {
-                PeerConnectionFactory.Builder builder = PeerConnectionFactory.builder();
+                PeerConnectionFactory.Builder builder = NSCRTCPeerConnection.factoryBuilder();
                 PeerConnectionFactory.Options options = new PeerConnectionFactory.Options();
                 builder.setOptions(options);
                 factory = builder.createPeerConnectionFactory();

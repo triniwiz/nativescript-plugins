@@ -253,7 +253,7 @@ Both can be built from the plain objects that `JSON.stringify` produces, which i
 
 Windows, Xbox and Linux (VA-API, GTK 4.14 or later) decode and draw H.264 video on the GPU, and decode in software when the GPU cannot take the stream.
 
-Remote video is normally held back for a moment to even out the network. For live video such as game streaming, call `setZeroPlayoutDelay(true)` before the first connection to show each frame as soon as it is decoded (Windows, Xbox and Linux).
+Remote video is normally held back for a moment to even out the network. For live video such as game streaming, call `setZeroPlayoutDelay(true)` before the first connection to show each frame as soon as it is decoded.
 
 | `getDisplayMedia` | |
 | --- | --- |

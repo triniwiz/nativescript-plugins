@@ -52,6 +52,13 @@ import WebRTC
     }
     
     private static var _factory: RTCPeerConnectionFactory?
+    private static var zeroPlayoutDelay = false
+
+    @objc public static func setZeroPlayoutDelay(_ enabled: Bool) -> Bool {
+        zeroPlayoutDelay = enabled
+        return _factory == nil
+    }
+
     static var factory: RTCPeerConnectionFactory {
         get {
             if self._factory == nil {
@@ -59,6 +66,9 @@ import WebRTC
                 let decoderFactory = RTCDefaultVideoDecoderFactory()
                 encoderFactory.preferredCodec = getSupportedVideoEncoder(factory: encoderFactory)
                 
+                if zeroPlayoutDelay {
+                    RTCPeerConnectionFactory.configureFieldTrials("WebRTC-ForcePlayoutDelay/min_ms:0,max_ms:0/")
+                }
                 self._factory = RTCPeerConnectionFactory(
                     encoderFactory: encoderFactory
                     , decoderFactory: decoderFactory)
