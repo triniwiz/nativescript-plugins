@@ -26,6 +26,7 @@ export declare class WebRTC extends Common {
     enableTrack(trackId: string, enable: boolean): void;
     getUserMedia(quality?: Quality): Promise<any>;
 }
+export declare function setZeroPlayoutDelay(enabled: boolean): boolean;
 export declare enum TNSRTCScaling {
     FIT = 'fit',
     FILL = 'fill',

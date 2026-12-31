@@ -27,6 +27,10 @@ import { TNSRTCRtpTransceiverDirection } from '../core/TNSRTCRtpTransceiverDirec
 
 const DEFAULT_ICE_SERVERS = ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302', 'stun:stun3.l.google.com:19302', 'stun:stun4.l.google.com:19302'];
 
+export function setZeroPlayoutDelay(enabled: boolean): boolean {
+	return Native.setZeroPlayoutDelay?.(enabled) ?? false;
+}
+
 /** Native errors read `NotFoundError: ...`; the prefix becomes `error.name`. */
 export function toDomError(error: any): Error {
 	if (error instanceof Error) {

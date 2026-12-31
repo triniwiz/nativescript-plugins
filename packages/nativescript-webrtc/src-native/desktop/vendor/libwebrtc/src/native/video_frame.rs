@@ -166,6 +166,15 @@ impl NativeBuffer {
         unsafe { vfb_sys::ffi::native_buffer_to_platform_image_buffer(&self.sys_handle) as *mut _ }
     }
 
+    #[cfg(target_os = "windows")]
+    pub fn get_d3d11_picture(&self) -> Option<vf::native::D3d11Picture> {
+        let picture = unsafe {
+            vfb_sys::ffi::native_buffer_to_platform_image_buffer(&self.sys_handle)
+                as *const vf::native::D3d11Picture
+        };
+        unsafe { picture.as_ref() }.copied()
+    }
+
     #[cfg(target_os = "linux")]
     pub fn from_dmabuf(
         dmabuf_fd: vf::native::DmaBufFileDescriptor,

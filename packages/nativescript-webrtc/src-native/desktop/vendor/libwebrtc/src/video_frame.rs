@@ -590,7 +590,21 @@ pub mod native {
         YUV420M = 1,
     }
 
+    #[cfg(target_os = "windows")]
+    #[repr(C)]
+    #[derive(Debug, Clone, Copy)]
+    pub struct D3d11Picture {
+        pub texture: *mut std::ffi::c_void,
+        pub bt709: bool,
+        pub full_range: bool,
+    }
+
     impl NativeBuffer {
+        #[cfg(target_os = "windows")]
+        pub fn get_d3d11_picture(&self) -> Option<D3d11Picture> {
+            self.handle.get_d3d11_picture()
+        }
+
         /// Creates a `NativeBuffer` from a `CVPixelBufferRef` pointer.
         ///
         /// This function does not bump the reference count of the pixel buffer.

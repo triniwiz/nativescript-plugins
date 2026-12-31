@@ -251,6 +251,10 @@ Both can be built from the plain objects that `JSON.stringify` produces, which i
 | Linux, Windows | `webrtc.node` (Node-API, [src-native/desktop](src-native/desktop)) |
 | Xbox | `webrtc.node` built against a custom libwebrtc ([src-native/desktop/xbox](src-native/desktop/xbox)) |
 
+Windows and Xbox decode and draw H.264 video on the GPU, and decode in software when the GPU cannot take the stream.
+
+Remote video is normally held back for a moment to even out the network. For live video such as game streaming, call `setZeroPlayoutDelay(true)` before the first connection to show each frame as soon as it is decoded (Windows and Xbox).
+
 | `getDisplayMedia` | |
 | --- | --- |
 | Android | The whole screen through `MediaProjection`. Android asks the user each time, and from Android 10 the app must be running a foreground service of type `mediaProjection`. |
