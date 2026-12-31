@@ -244,6 +244,7 @@ export declare class NSCVideoRenderer {
 
 export interface NativeModule {
 	version(): string;
+	setZeroPlayoutDelay?(enabled: boolean): boolean;
 	NSCMediaStreamTrack: typeof NSCMediaStreamTrack;
 	NSCMediaStream: typeof NSCMediaStream;
 	NSCRTCDataChannel: typeof NSCRTCDataChannel;

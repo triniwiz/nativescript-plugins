@@ -3,6 +3,7 @@
 #[macro_use]
 extern crate napi_derive;
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
 
 use libwebrtc::peer_connection_factory::native::PeerConnectionFactoryExt;
@@ -21,6 +22,7 @@ mod rtp;
 mod view;
 
 static FACTORY: OnceLock<PeerConnectionFactory> = OnceLock::new();
+static ZERO_PLAYOUT_DELAY: AtomicBool = AtomicBool::new(false);
 static RUNTIME: OnceLock<tokio::runtime::Runtime> = OnceLock::new();
 
 /// Some libwebrtc constructors spawn tokio tasks and panic outside a runtime.
@@ -45,7 +47,7 @@ pub(crate) fn new_video_source(
 
 pub(crate) fn factory() -> &'static PeerConnectionFactory {
     FACTORY.get_or_init(|| {
-        let factory = PeerConnectionFactory::default();
+        let factory = PeerConnectionFactory::with_options(ZERO_PLAYOUT_DELAY.load(Ordering::Relaxed), false);
         // Acquiring the platform ADM stops webrtc-sys's playout pump, which cpal audio relies on.
         let use_platform_adm = !cfg!(feature = "cpal-audio") && std::env::var_os("NSC_WEBRTC_DISABLE_ADM").is_none();
         if use_platform_adm && factory.acquire_platform_adm() {
@@ -54,6 +56,12 @@ pub(crate) fn factory() -> &'static PeerConnectionFactory {
         }
         factory
     })
+}
+
+#[napi]
+pub fn set_zero_playout_delay(enabled: bool) -> bool {
+    ZERO_PLAYOUT_DELAY.store(enabled, Ordering::Relaxed);
+    FACTORY.get().is_none()
 }
 
 #[napi]
