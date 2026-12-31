@@ -23,8 +23,6 @@ import WebRTC
     var _connection: RTCPeerConnection
     var configuration: NSCRTCConfiguration
 
-    /// The states as last announced, main thread only. Asking the connection waits for whatever it
-    /// is doing, such as opening the audio device, which can take seconds.
     private var currentConnectionState = RTCPeerConnectionState.new
     private var currentIceConnectionState = RTCIceConnectionState.new
     private var currentIceGatheringState = RTCIceGatheringState.new
