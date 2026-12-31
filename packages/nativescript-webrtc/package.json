@@ -1,7 +1,7 @@
 {
   "name": "@triniwiz/nativescript-webrtc",
-  "version": "1.4.0",
-  "description": "WebRTC for NativeScript with the browser API: RTCPeerConnection, RTCDataChannel, MediaStream and navigator.mediaDevices on iOS, Android, Linux, Windows and Xbox.",
+  "version": "1.5.0",
+  "description": "WebRTC for NativeScript with the browser API: RTCPeerConnection, RTCDataChannel, MediaStream and navigator.mediaDevices on iOS, Android, HarmonyOS, Linux, Windows and Xbox.",
   "main": "index",
   "typings": "index.d.ts",
   "nativescript": {
@@ -10,7 +10,8 @@
       "android": "8.0.0",
       "windows": "9.1.0",
       "xbox": "0.1.0",
-      "linux": "0.1.0-alpha.2"
+      "linux": "0.1.0-alpha.2",
+      "harmonyos": "0.1.0-alpha.1"
     }
   },
   "repository": {
@@ -23,6 +24,7 @@
     "TypeScript",
     "iOS",
     "Android",
+    "HarmonyOS",
     "Windows",
     "Linux",
     "Xbox",
