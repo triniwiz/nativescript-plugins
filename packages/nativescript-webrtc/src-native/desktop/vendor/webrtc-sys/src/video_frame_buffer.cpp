@@ -19,6 +19,10 @@
 #include "api/make_ref_counted.h"
 #include "livekit/dmabuf_video_frame_buffer.h"
 
+#ifdef _WIN32
+#include "windows/d3d11_frame_buffer.h"
+#endif
+
 namespace livekit_ffi {
 
 VideoFrameBuffer::VideoFrameBuffer(
@@ -388,6 +392,11 @@ std::unique_ptr<VideoFrameBuffer> new_native_buffer_from_platform_image_buffer(
 PlatformImageBuffer* native_buffer_to_platform_image_buffer(
     const std::unique_ptr<VideoFrameBuffer> &buffer
 ) {
+#ifdef _WIN32
+  if (buffer->buffer_type() == VideoFrameBufferType::Native) {
+    return static_cast<D3D11FrameBuffer*>(buffer->get().get())->picture();
+  }
+#endif
   return nullptr;
 }
 

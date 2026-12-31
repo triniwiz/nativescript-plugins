@@ -7,7 +7,7 @@ use std::thread::JoinHandle;
 use futures::channel::oneshot;
 use futures::{FutureExt, StreamExt};
 use libwebrtc::native::yuv_helper;
-use libwebrtc::video_frame::{VideoBuffer, VideoRotation};
+use libwebrtc::video_frame::{BoxVideoBuffer, VideoBuffer, VideoRotation};
 use libwebrtc::video_stream::native::NativeVideoStream;
 use napi::bindgen_prelude::*;
 use parking_lot::Mutex;
@@ -17,13 +17,67 @@ use crate::events::{EventSink, EventValue, JsEvent};
 use crate::media::NSCMediaStreamTrack;
 use crate::view::{self, ViewOwner, ViewShared};
 
-/// Upright, tightly packed RGBA.
+#[derive(Clone)]
+pub(crate) enum Pixels {
+    /// Upright, tightly packed RGBA.
+    Rgba(Arc<Vec<u8>>),
+    #[cfg(target_os = "windows")]
+    Gpu(Arc<BoxVideoBuffer>),
+}
+
+impl Default for Pixels {
+    fn default() -> Self {
+        Self::Rgba(Arc::default())
+    }
+}
+
 #[derive(Default)]
 pub(crate) struct LatestFrame {
     pub width: u32,
     pub height: u32,
-    pub rgba: Arc<Vec<u8>>,
+    pub pixels: Pixels,
     pub id: u64,
+}
+
+impl LatestFrame {
+    pub fn rgba(&mut self) -> Arc<Vec<u8>> {
+        #[cfg(target_os = "windows")]
+        if let Pixels::Gpu(buffer) = &self.pixels {
+            let mut rgba = Vec::new();
+            to_rgba(buffer, &mut rgba);
+            self.pixels = Pixels::Rgba(Arc::new(rgba));
+        }
+        match &self.pixels {
+            Pixels::Rgba(rgba) => rgba.clone(),
+            #[cfg(target_os = "windows")]
+            Pixels::Gpu(_) => unreachable!(),
+        }
+    }
+}
+
+fn to_rgba(buffer: &BoxVideoBuffer, rgba: &mut Vec<u8>) -> (u32, u32) {
+    let converted;
+    let i420 = match buffer.as_i420() {
+        Some(b) => b,
+        None => {
+            converted = buffer.to_i420();
+            &converted
+        }
+    };
+    let (w, h) = (i420.width(), i420.height());
+    let (sy, su, sv) = i420.strides();
+    let (y, u, v) = i420.data();
+    rgba.resize(w as usize * h as usize * 4, 0);
+    // libyuv "ABGR" is R,G,B,A in memory.
+    yuv_helper::i420_to_abgr(y, sy, u, su, v, sv, rgba, w * 4, w as i32, h as i32);
+    (w, h)
+}
+
+#[cfg(target_os = "windows")]
+fn stays_on_gpu(shared: &RendererShared, buffer: &BoxVideoBuffer, rotation: VideoRotation) -> bool {
+    rotation == VideoRotation::VideoRotation0
+        && shared.view.draws_gpu_frames()
+        && buffer.as_native().is_some_and(|b| b.get_d3d11_picture().is_some())
 }
 
 pub(crate) struct RendererShared {
@@ -152,27 +206,29 @@ impl NSCVideoRenderer {
                             _ = stop_rx => None,
                         };
                         let Some(frame) = frame else { break };
-                        let converted;
-                        let i420 = match frame.buffer.as_i420() {
-                            Some(b) => b,
-                            None => {
-                                converted = frame.buffer.to_i420();
-                                &converted
+                        #[cfg(target_os = "windows")]
+                        let on_gpu = stays_on_gpu(&shared, &frame.buffer, frame.rotation);
+                        #[cfg(not(target_os = "windows"))]
+                        let on_gpu = false;
+                        let (pixels, w, h) = if on_gpu {
+                            #[cfg(target_os = "windows")]
+                            {
+                                let (w, h) = (frame.buffer.width(), frame.buffer.height());
+                                (Pixels::Gpu(Arc::new(frame.buffer)), w, h)
                             }
+                            #[cfg(not(target_os = "windows"))]
+                            unreachable!()
+                        } else {
+                            let (w, h) = to_rgba(&frame.buffer, &mut scratch);
+                            let (rgba, w, h) = rotate_rgba(&scratch, w, h, frame.rotation);
+                            (Pixels::Rgba(Arc::new(rgba)), w, h)
                         };
-                        let (w, h) = (i420.width(), i420.height());
-                        let (sy, su, sv) = i420.strides();
-                        let (y, u, v) = i420.data();
-                        scratch.resize(w as usize * h as usize * 4, 0);
-                        // libyuv "ABGR" is R,G,B,A in memory.
-                        yuv_helper::i420_to_abgr(y, sy, u, su, v, sv, &mut scratch, w * 4, w as i32, h as i32);
-                        let (rgba, w, h) = rotate_rgba(&scratch, w, h, frame.rotation);
 
                         let id = shared.frame_counter.fetch_add(1, Ordering::Relaxed) + 1;
                         let resized = {
                             let mut latest = shared.frame.lock();
                             let resized = latest.width != w || latest.height != h;
-                            *latest = LatestFrame { width: w, height: h, rgba: Arc::new(rgba), id };
+                            *latest = LatestFrame { width: w, height: h, pixels, id };
                             resized
                         };
                         if resized {
@@ -225,13 +281,13 @@ impl NSCVideoRenderer {
     #[napi]
     pub fn read_pixels(&self, mut dst: Uint8Array) -> bool {
         self.shared.notified.store(false, Ordering::Release);
-        let latest = self.shared.frame.lock();
-        if latest.rgba.is_empty() || dst.len() < latest.rgba.len() {
+        let rgba = self.shared.frame.lock().rgba();
+        if rgba.is_empty() || dst.len() < rgba.len() {
             return false;
         }
         // SAFETY: called synchronously on the JS thread; no other view of `dst` is live in Rust.
         let out = unsafe { dst.as_mut() };
-        out[..latest.rgba.len()].copy_from_slice(&latest.rgba);
+        out[..rgba.len()].copy_from_slice(&rgba);
         true
     }
 
@@ -272,12 +328,12 @@ impl NSCVideoRenderer {
     /// at the video size. Throws elsewhere.
     #[napi]
     pub fn attach_surface_image_source(&self, key: String, width: u32, height: u32) -> Result<()> {
-        view::attach_surface(&mut self.owner.borrow_mut(), &key, width, height).map_err(Error::from_reason)
+        view::attach_surface(&self.shared, &mut self.owner.borrow_mut(), &key, width, height).map_err(Error::from_reason)
     }
 
     #[napi]
     pub fn detach_surface_image_source(&self) {
-        view::detach_surface(&mut self.owner.borrow_mut());
+        view::detach_surface(&self.shared, &mut self.owner.borrow_mut());
     }
 
     #[napi]
@@ -301,6 +357,7 @@ impl NSCVideoRenderer {
             *self.shared.view.sink.lock() = None;
         }
         if let Ok(mut owner) = self.owner.try_borrow_mut() {
+            view::detach_surface(&self.shared, &mut owner);
             *owner = ViewOwner::default();
         }
     }

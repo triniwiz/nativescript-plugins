@@ -8,6 +8,8 @@ use nsc_view::ObjectFit;
 use parking_lot::Mutex;
 
 use crate::renderer::RendererShared;
+#[cfg(target_os = "windows")]
+use crate::renderer::Pixels;
 
 #[derive(Default)]
 pub(crate) struct ViewShared {
@@ -15,6 +17,15 @@ pub(crate) struct ViewShared {
     pub fit: Mutex<ObjectFit>,
     #[cfg(target_os = "linux")]
     pub sink: Mutex<Option<nsc_view::gtk::FrameSink>>,
+    #[cfg(target_os = "windows")]
+    pub gpu: AtomicBool,
+}
+
+#[cfg(target_os = "windows")]
+impl ViewShared {
+    pub fn draws_gpu_frames(&self) -> bool {
+        self.gpu.load(Ordering::Relaxed) && !self.mirror.load(Ordering::Relaxed)
+    }
 }
 
 #[derive(Default)]
@@ -30,9 +41,10 @@ pub(crate) fn on_frame(shared: &Arc<RendererShared>) {
     {
         let sink = shared.view.sink.lock().clone();
         if let Some(sink) = sink {
-            let latest = shared.frame.lock();
-            if !latest.rgba.is_empty() {
-                let frame = nsc_view::gtk::Frame { width: latest.width, height: latest.height, rgba: latest.rgba.clone() };
+            let mut latest = shared.frame.lock();
+            let rgba = latest.rgba();
+            if !rgba.is_empty() {
+                let frame = nsc_view::gtk::Frame { width: latest.width, height: latest.height, rgba };
                 drop(latest);
                 sink.push(frame);
             }
@@ -83,41 +95,70 @@ pub(crate) fn set_object_fit(shared: &Arc<RendererShared>, owner: &ViewOwner, fi
     let _ = owner;
 }
 
-pub(crate) fn attach_surface(owner: &mut ViewOwner, key: &str, width: u32, height: u32) -> Result<(), String> {
+pub(crate) fn attach_surface(shared: &RendererShared, owner: &mut ViewOwner, key: &str, width: u32, height: u32) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
         owner.surface = None;
         owner.surface = Some(nsc_view::xaml::SurfaceView::attach(key, width, height)?);
+        shared.view.gpu.store(true, Ordering::Relaxed);
         Ok(())
     }
     #[cfg(not(target_os = "windows"))]
     {
-        let _ = (owner, key, width, height);
+        let _ = (shared, owner, key, width, height);
         Err("SurfaceImageSource views are only available on Windows and Xbox".into())
     }
 }
 
-pub(crate) fn detach_surface(owner: &mut ViewOwner) {
+pub(crate) fn detach_surface(shared: &RendererShared, owner: &mut ViewOwner) {
     #[cfg(target_os = "windows")]
     {
+        shared.view.gpu.store(false, Ordering::Relaxed);
         owner.surface = None;
     }
     #[cfg(not(target_os = "windows"))]
-    let _ = owner;
+    let _ = (shared, owner);
 }
 
 pub(crate) fn present(shared: &Arc<RendererShared>, owner: &mut ViewOwner) -> Result<bool, String> {
     #[cfg(target_os = "windows")]
     {
         let Some(surface) = owner.surface.as_mut() else { return Ok(false) };
-        let (width, height, rgba) = {
+        let mirror = shared.view.mirror.load(Ordering::Relaxed);
+        let (width, height, pixels) = {
             let latest = shared.frame.lock();
-            (latest.width, latest.height, latest.rgba.clone())
+            (latest.width, latest.height, latest.pixels.clone())
+        };
+        if let Pixels::Gpu(buffer) = &pixels {
+            if let Some(picture) = buffer.as_native().and_then(|b| b.get_d3d11_picture()).filter(|_| !mirror) {
+                let picture = nsc_view::xaml::Picture {
+                    texture: picture.texture,
+                    bt709: picture.bt709,
+                    full_range: picture.full_range,
+                };
+                match surface.present_picture(width, height, &picture) {
+                    Ok(drawn) => return Ok(drawn),
+                    Err(e) => {
+                        log::warn!("drawing on the CPU instead: {e}");
+                        shared.view.gpu.store(false, Ordering::Relaxed);
+                    }
+                }
+            }
+        }
+        let rgba = match pixels {
+            Pixels::Rgba(rgba) => rgba,
+            Pixels::Gpu(_) => {
+                let mut latest = shared.frame.lock();
+                if (latest.width, latest.height) != (width, height) {
+                    return Ok(false);
+                }
+                latest.rgba()
+            }
         };
         if rgba.is_empty() {
             return Ok(false);
         }
-        surface.present(width, height, &rgba, shared.view.mirror.load(Ordering::Relaxed))
+        surface.present(width, height, &rgba, mirror)
     }
     #[cfg(not(target_os = "windows"))]
     {

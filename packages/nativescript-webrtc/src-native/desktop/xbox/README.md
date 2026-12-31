@@ -36,7 +36,7 @@ decided by its import table, which `audit_imports.py` checks.
 
 ```powershell
 cd packages\nativescript-webrtc\src-native\desktop
-cargo fetch                       # LiveKit's patches are taken from the webrtc-sys crate
+cargo fetch
 cd xbox
 .\build_xbox.ps1 -WorkDir C:\wx   # output: C:\wx\xbox-x64-release
 ```

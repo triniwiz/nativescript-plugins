@@ -39,6 +39,10 @@
 #include "nvidia/nvidia_decoder_factory.h"
 #endif
 
+#ifdef _WIN32
+#include "windows/h264_decoder.h"
+#endif
+
 namespace livekit_ffi {
 
 namespace {
@@ -169,8 +173,13 @@ std::unique_ptr<webrtc::VideoDecoder> VideoDecoderFactory::Create(
   if (absl::EqualsIgnoreCase(format.name, webrtc::kVp9CodecName))
     return webrtc::VP9Decoder::Create();
   if (absl::EqualsIgnoreCase(format.name, webrtc::kH264CodecName) &&
-      internal_h264_decoder_works_)
+      internal_h264_decoder_works_) {
+#ifdef _WIN32
+    return CreateWindowsH264Decoder(env, format, webrtc::H264Decoder::Create());
+#else
     return webrtc::H264Decoder::Create();
+#endif
+  }
 
 
 #if defined(RTC_DAV1D_IN_INTERNAL_DECODER_FACTORY)
