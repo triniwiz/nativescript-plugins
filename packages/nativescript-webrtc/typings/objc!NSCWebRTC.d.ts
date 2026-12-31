@@ -402,6 +402,8 @@ declare class NSCRTCPeerConnection extends NSObject implements RTCDataChannelDel
 
 	static new(): NSCRTCPeerConnection; // inherited from NSObject
 
+	static setZeroPlayoutDelay(enabled: boolean): boolean;
+
 	readonly connection: RTCPeerConnection;
 
 	readonly connectionState: NSCRTCPeerConnectionState;

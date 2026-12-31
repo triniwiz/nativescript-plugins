@@ -483,6 +483,7 @@ declare module io {
 				export module webrtc {
 					export class NSCRTCPeerConnection {
 						public static class: java.lang.Class<io.github.triniwiz.plugins.webrtc.NSCRTCPeerConnection>;
+						public static setZeroPlayoutDelay(param0: boolean): boolean;
 						public setOnConnectionStateChange(param0: io.github.triniwiz.plugins.webrtc.NSCRTCPeerConnection.NSCOnConnectionStateChangeListener): void;
 						public getConnectionState(): io.github.triniwiz.plugins.webrtc.NSCRTCPeerConnectionState;
 						public setOnAddStreamListener(param0: io.github.triniwiz.plugins.webrtc.NSCRTCPeerConnection.NSCOnAddStreamListener): void;
