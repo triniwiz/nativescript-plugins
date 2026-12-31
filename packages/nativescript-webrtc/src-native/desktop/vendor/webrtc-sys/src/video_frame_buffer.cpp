@@ -23,6 +23,10 @@
 #include "windows/d3d11_frame_buffer.h"
 #endif
 
+#ifdef USE_VAAPI_DECODER
+#include "linux/vaapi_frame_buffer.h"
+#endif
+
 namespace livekit_ffi {
 
 VideoFrameBuffer::VideoFrameBuffer(
@@ -395,6 +399,12 @@ PlatformImageBuffer* native_buffer_to_platform_image_buffer(
 #ifdef _WIN32
   if (buffer->buffer_type() == VideoFrameBufferType::Native) {
     return static_cast<D3D11FrameBuffer*>(buffer->get().get())->picture();
+  }
+#endif
+#ifdef USE_VAAPI_DECODER
+  if (buffer->buffer_type() == VideoFrameBufferType::Native &&
+      native_buffer_to_dmabuf_fd(buffer) < 0) {
+    return static_cast<VaapiFrameBuffer*>(buffer->get().get())->picture();
   }
 #endif
   return nullptr;

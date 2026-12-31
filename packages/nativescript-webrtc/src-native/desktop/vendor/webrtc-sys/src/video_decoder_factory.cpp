@@ -43,6 +43,10 @@
 #include "windows/h264_decoder.h"
 #endif
 
+#ifdef USE_VAAPI_DECODER
+#include "linux/h264_decoder.h"
+#endif
+
 namespace livekit_ffi {
 
 namespace {
@@ -176,6 +180,8 @@ std::unique_ptr<webrtc::VideoDecoder> VideoDecoderFactory::Create(
       internal_h264_decoder_works_) {
 #ifdef _WIN32
     return CreateWindowsH264Decoder(env, format, webrtc::H264Decoder::Create());
+#elif defined(USE_VAAPI_DECODER)
+    return CreateLinuxH264Decoder(env, format, webrtc::H264Decoder::Create());
 #else
     return webrtc::H264Decoder::Create();
 #endif

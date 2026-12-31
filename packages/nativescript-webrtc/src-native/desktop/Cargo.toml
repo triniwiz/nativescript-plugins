@@ -44,5 +44,5 @@ strip = "none"
 napi-sys = { path = "vendor/napi-sys" }
 # Adds get_stats_json(): the crate otherwise only exposes the stats it parses.
 libwebrtc = { path = "vendor/libwebrtc" }
-# Decodes H.264 on the GPU on Windows.
+# Decodes H.264 on the GPU on Windows and Linux.
 webrtc-sys = { path = "vendor/webrtc-sys" }

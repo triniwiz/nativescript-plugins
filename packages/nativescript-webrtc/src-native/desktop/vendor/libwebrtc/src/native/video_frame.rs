@@ -176,6 +176,15 @@ impl NativeBuffer {
     }
 
     #[cfg(target_os = "linux")]
+    pub fn get_dmabuf_picture(&self) -> Option<vf::native::DmaBufPicture> {
+        let picture = unsafe {
+            vfb_sys::ffi::native_buffer_to_platform_image_buffer(&self.sys_handle)
+                as *const vf::native::DmaBufPicture
+        };
+        unsafe { picture.as_ref() }.copied()
+    }
+
+    #[cfg(target_os = "linux")]
     pub fn from_dmabuf(
         dmabuf_fd: vf::native::DmaBufFileDescriptor,
         resolution: crate::video_source::VideoResolution,

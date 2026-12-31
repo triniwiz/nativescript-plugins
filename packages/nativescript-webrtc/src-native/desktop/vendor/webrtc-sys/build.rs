@@ -204,7 +204,27 @@ fn main() {
             let x86 = target_arch == "x86_64" || target_arch == "i686";
             let arm = target_arch == "aarch64" || target_arch.contains("arm");
 
-            if x86 {
+            if x86 || arm {
+                if let Ok(libva_include) = pkg_config::get_variable("libva", "includedir") {
+                    builder
+                        .include(libva_include)
+                        .file("src/linux/h264_decoder.cpp")
+                        .file("src/linux/h264_references.cpp")
+                        .file("src/linux/h264_syntax.cpp")
+                        .file("src/linux/vaapi_frame_buffer.cpp")
+                        .flag("-DUSE_VAAPI_DECODER=1");
+                    add_lazy_load_so(
+                        &mut builder,
+                        "vaapi",
+                        ["va", "va-drm"].map(String::from).to_vec(),
+                    );
+                } else {
+                    println!("cargo:warning=libva not found; building without hardware H.264 decoding");
+                }
+            }
+
+            println!("cargo:rerun-if-env-changed=LK_VAAPI_ENCODER");
+            if x86 && env::var_os("LK_VAAPI_ENCODER").is_some() {
                 if let Some(libva_include) = pkg_config::get_variable("libva", "includedir").ok() {
                     // Do not use pkg_config::probe_library because libva is dlopened
                     // and pkg_config::probe_library would link it.
@@ -215,12 +235,6 @@ fn main() {
                         .file("src/vaapi/vaapi_encoder_factory.cpp")
                         .file("src/vaapi/h264_encoder_impl.cpp")
                         .flag("-DUSE_VAAPI_VIDEO_CODEC=1");
-
-                    add_lazy_load_so(
-                        &mut builder,
-                        "vaapi",
-                        ["va", "va-drm"].map(String::from).to_vec(),
-                    );
                 } else {
                     println!("cargo:warning=libva not found; building without hardware accelerated video codecs");
                 }
