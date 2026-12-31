@@ -22,6 +22,14 @@ import WebRTC
     
     var _connection: RTCPeerConnection
     var configuration: NSCRTCConfiguration
+
+    /// The states as last announced, main thread only. Asking the connection waits for whatever it
+    /// is doing, such as opening the audio device, which can take seconds.
+    private var currentConnectionState = RTCPeerConnectionState.new
+    private var currentIceConnectionState = RTCIceConnectionState.new
+    private var currentIceGatheringState = RTCIceGatheringState.new
+    private var currentSignalingState = RTCSignalingState.stable
+    private var isClosed = false
     
     private static func getSupportedVideoDecoder(factory: RTCDefaultVideoDecoderFactory) -> RTCVideoCodecInfo{
         let supportedCodecs: [RTCVideoCodecInfo] = factory.supportedCodecs()
@@ -125,12 +133,12 @@ import WebRTC
     
     public var connectionState: NSCRTCPeerConnectionState {
         get {
-            return NSCRTCPeerConnectionState(state: connection.connectionState)
+            return NSCRTCPeerConnectionState(state: currentConnectionState)
         }
     }
 
     public var iceConnectionState: String {
-        switch _connection.iceConnectionState {
+        switch currentIceConnectionState {
         case .new:
             return "new"
         case .checking:
@@ -151,7 +159,7 @@ import WebRTC
     }
 
     public var iceGatheringState: String {
-        switch _connection.iceGatheringState {
+        switch currentIceGatheringState {
         case .gathering:
             return "gathering"
         case .complete:
@@ -162,7 +170,7 @@ import WebRTC
     }
 
     public var signalingState: String {
-        switch _connection.signalingState {
+        switch currentSignalingState {
         case .stable:
             return "stable"
         case .haveLocalOffer:
@@ -283,12 +291,14 @@ import WebRTC
     
     public func peerConnection(_ peerConnection: RTCPeerConnection, didChange newState: RTCIceConnectionState) {
         DispatchQueue.main.async {
+            if !self.isClosed { self.currentIceConnectionState = newState }
             self.onIceConnectionStateChangeListener?()
         }
     }
     
     public func peerConnection(_ peerConnection: RTCPeerConnection, didChange newState: RTCIceGatheringState) {
         DispatchQueue.main.async {
+            if !self.isClosed { self.currentIceGatheringState = newState }
             if(self.onIceGatheringStateChangeListener != nil){
                 self.onIceGatheringStateChangeListener!()
             }
@@ -297,6 +307,7 @@ import WebRTC
     
     public func peerConnection(_ peerConnection: RTCPeerConnection, didChange newState: RTCPeerConnectionState) {
         DispatchQueue.main.async {
+            if !self.isClosed { self.currentConnectionState = newState }
             if(self.onConnectionStateChangeListener != nil){
                 self.onConnectionStateChangeListener!()
             }
@@ -305,6 +316,7 @@ import WebRTC
     
     public func peerConnection(_ peerConnection: RTCPeerConnection, didChange stateChanged: RTCSignalingState) {
         DispatchQueue.main.async {
+            if !self.isClosed { self.currentSignalingState = stateChanged }
             if(self.onSignalingStateChangeListener != nil){
                 self.onSignalingStateChangeListener!()
             }
@@ -479,6 +491,10 @@ import WebRTC
     }
     
     public func close() {
+        isClosed = true
+        currentConnectionState = .closed
+        currentIceConnectionState = .closed
+        currentSignalingState = .closed
         _connection.close()
     }
     
