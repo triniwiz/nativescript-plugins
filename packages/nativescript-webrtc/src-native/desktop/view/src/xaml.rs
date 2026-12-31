@@ -219,6 +219,8 @@ impl SurfaceView {
             return Ok(false);
         }
         self.draw_picture(picture).map_err(|e| e.message())?;
+        self.upload = None;
+        self.scratch = Vec::new();
         Ok(true)
     }
 

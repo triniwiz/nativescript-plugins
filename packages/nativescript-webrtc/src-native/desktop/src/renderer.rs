@@ -116,10 +116,10 @@ pub struct NSCVideoRenderer {
     owner: RefCell<ViewOwner>,
 }
 
-fn rotate_rgba(src: &[u8], w: u32, h: u32, rotation: VideoRotation) -> (Vec<u8>, u32, u32) {
+fn rotate_rgba(src: Vec<u8>, w: u32, h: u32, rotation: VideoRotation) -> (Vec<u8>, u32, u32) {
     let (w, h) = (w as usize, h as usize);
     match rotation {
-        VideoRotation::VideoRotation0 => (src.to_vec(), w as u32, h as u32),
+        VideoRotation::VideoRotation0 => (src, w as u32, h as u32),
         VideoRotation::VideoRotation180 => {
             let mut out = vec![0u8; src.len()];
             for (i, px) in src.chunks_exact(4).enumerate() {
@@ -199,7 +199,6 @@ impl NSCVideoRenderer {
                 let mut stream = NativeVideoStream::new(video);
                 let mut stop_rx = stop_rx.fuse();
                 futures::executor::block_on(async {
-                    let mut scratch: Vec<u8> = Vec::new();
                     loop {
                         let frame = futures::select! {
                             frame = stream.next().fuse() => frame,
@@ -219,8 +218,9 @@ impl NSCVideoRenderer {
                             #[cfg(not(target_os = "windows"))]
                             unreachable!()
                         } else {
-                            let (w, h) = to_rgba(&frame.buffer, &mut scratch);
-                            let (rgba, w, h) = rotate_rgba(&scratch, w, h, frame.rotation);
+                            let mut rgba = Vec::new();
+                            let (w, h) = to_rgba(&frame.buffer, &mut rgba);
+                            let (rgba, w, h) = rotate_rgba(rgba, w, h, frame.rotation);
                             (Pixels::Rgba(Arc::new(rgba)), w, h)
                         };
 
